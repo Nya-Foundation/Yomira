@@ -109,7 +109,7 @@ fn build_state(app: &tauri::App) -> Result<Built, Box<dyn std::error::Error>> {
             cookies_path,
             tag_db,
             downloads,
-            signin_tx: Mutex::new(None),
+            signin_lock: tokio::sync::Mutex::new(()),
             session_check: Mutex::new(None),
         },
         remote_requests,

@@ -32,7 +32,6 @@ pub fn all() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         auth::sign_in_with_cookies,
         auth::sign_in_with_webview,
         auth::sign_out,
-        auth::__cookie_probe,
         app::image_base_url,
         app::get_history,
         app::record_history,
