@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import type { GalleryDetail } from "../../lib/types";
 import { categoryLabel, useT } from "../../lib/i18n";
 import { useBadgeColors } from "../../lib/categories";
@@ -14,6 +15,7 @@ import { CategoryBadge } from "../ui/badge";
 export function GalleryHeader({ d, children }: { d: GalleryDetail; children?: ReactNode }) {
   const badge = useBadgeColors();
   const t = useT();
+  const uploader = d.uploader.trim();
   return (
     <div className="flex flex-col gap-6 sm:flex-row sm:gap-8">
       {/* cover column (sticky on large screens) */}
@@ -41,8 +43,20 @@ export function GalleryHeader({ d, children }: { d: GalleryDetail; children?: Re
 
         {/* meta grid */}
         <dl className="grid max-w-lg grid-cols-2 gap-x-6 gap-y-2 text-base sm:grid-cols-3">
+          <div>
+            <dt className="text-caption text-faint-foreground">{t("detail.uploader")}</dt>
+            <dd className="truncate font-medium">
+              {uploader && (
+                <Link
+                  to={`/?search=${encodeURIComponent(`uploader:${uploader.replace(/\s+/g, "_")}`)}`}
+                  className="text-accent underline-offset-2 hover:underline focus-visible:underline"
+                >
+                  {uploader}
+                </Link>
+              )}
+            </dd>
+          </div>
           {[
-            [t("detail.uploader"), d.uploader],
             [t("detail.language"), d.language],
             [t("detail.pages"), `${d.pages}`],
             [t("detail.size"), formatBytes(d.size)],
