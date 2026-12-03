@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Skeleton } from "../ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -14,24 +14,27 @@ export function PreviewPager({
   token,
   total,
   initial,
+  historyKey,
 }: {
   gid: number;
   token: string;
   total: number;
   initial: PreviewSet;
+  historyKey: string;
 }) {
   const t = useT();
-  const [group, setGroup] = useState(0);
   const groups = Math.ceil(total / 20);
+  const storageKey = `exviewer.preview.${historyKey}.${gid}`;
+  const [group, updateGroup] = useState(() => restoreGroup(storageKey, groups));
+  const setGroup = (next: number) => {
+    updateGroup(next);
+    try { sessionStorage.setItem(storageKey, String(next)); } catch { /* Best effort. */ }
+  };
   const query = useQuery({
     queryKey: ["preview-set", gid, group],
     queryFn: () => getPreviewSet(gid, token, group),
     placeholderData: group === 0 ? () => initial : undefined,
   });
-
-  useEffect(() => {
-    setGroup(0);
-  }, [gid]);
 
   return (
     <div>
@@ -98,6 +101,17 @@ export function PreviewPager({
       )}
     </div>
   );
+}
+
+function restoreGroup(key: string, groups: number): number {
+  try {
+    const saved = sessionStorage.getItem(key);
+    if (saved !== null) {
+      const group = Number(saved);
+      if (Number.isInteger(group) && group >= 0) return Math.min(group, Math.max(0, groups - 1));
+    }
+  } catch { /* Start at the first group if storage is unavailable. */ }
+  return 0;
 }
 
 /**

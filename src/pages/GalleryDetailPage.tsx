@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { BookOpen, Download, StickyNote } from "lucide-react";
 import {
   addDownload,
@@ -34,6 +34,10 @@ import { DetailSkeleton } from "../components/gallery/detail-skeleton";
 export function GalleryDetailPage() {
   const { gid = "0", token = "" } = useParams();
   const gidNum = Number(gid);
+  const { key: historyKey } = useLocation();
+  const scrollKey = `exviewer.detail-scroll.${historyKey}.${gidNum}`;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const restoredScrollKey = useRef<string | null>(null);
   const navigate = useNavigate();
   const t = useT();
 
@@ -46,6 +50,23 @@ export function GalleryDetailPage() {
     },
     staleTime: 60_000,
   });
+
+  useLayoutEffect(() => {
+    const scroll = scrollRef.current;
+    if (!scroll || restoredScrollKey.current === scrollKey) return;
+    try {
+      const top = Number(sessionStorage.getItem(scrollKey));
+      scroll.scrollTop = Number.isFinite(top) ? Math.max(0, top) : 0;
+    } catch {
+      scroll.scrollTop = 0;
+    }
+    restoredScrollKey.current = scrollKey;
+  }, [query.data, scrollKey]);
+
+  // Navigation can unmount the page before a pending scroll event is dispatched.
+  const saveScroll = (top: number) => {
+    try { sessionStorage.setItem(scrollKey, String(top)); } catch { /* Best effort. */ }
+  };
 
   const favMutation = useToastedMutation({
     mutationFn: (slot: number) => toggleFavorite(gidNum, token, slot),
@@ -147,7 +168,12 @@ export function GalleryDetailPage() {
   const progress = Math.min(readProgress(gidNum), Math.max(0, d.pages - 1));
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div
+      ref={scrollRef}
+      onScroll={(event) => saveScroll(event.currentTarget.scrollTop)}
+      onClickCapture={(event) => saveScroll(event.currentTarget.scrollTop)}
+      className="h-full overflow-y-auto"
+    >
       <div className="mx-auto max-w-6xl p-4 pb-8 sm:p-6">
         <GalleryHeader d={d}>
           {/* rating + actions */}
@@ -260,7 +286,14 @@ export function GalleryDetailPage() {
               {t("detail.viewAll")}
             </Button>
           </div>
-          <PreviewPager gid={d.gid} token={d.token} total={d.pages} initial={d.previewSet} />
+          <PreviewPager
+            key={`${historyKey}:${d.gid}:${d.token}`}
+            historyKey={historyKey}
+            gid={d.gid}
+            token={d.token}
+            total={d.pages}
+            initial={d.previewSet}
+          />
         </section>
 
         <CommentsSection

@@ -122,7 +122,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
   const [imgSearchOpen, setImgSearchOpen] = useState(false);
   const [imageResults, setImageResults] = useState<ImageSearchResult | null>(null);
   const [histFocused, setHistFocused] = useState(false);
-  const [startPage, setStartPage] = useState(saved?.startPage ?? 0);
+  const [startPage, setStartPage] = useState(saved && saved.params.search === params.search ? saved.startPage : 0);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [jumpValue, setJumpValue] = useState("1");
   // The quick-search row costs a full band; with nothing saved it held only a
