@@ -9,8 +9,7 @@
    [Android signing](BUILDS.md#android) and
    [Tauri's signing guide](https://v2.tauri.app/distribute/sign/android/).
 3. Set the repository Actions variable `RELEASE_ENABLED` to `true` when ready
-   to distribute packages. Until then, CI builds all platforms and automatic
-   publishing is skipped.
+   to distribute packages. Until then, running the Release workflow does nothing.
 4. Allow the release job's `GITHUB_TOKEN` to write repository contents. If main
    is protected, the release bot needs permission to push its version commit;
    adapt your ruleset or use a narrowly scoped GitHub App token. Do not give
@@ -36,6 +35,23 @@ This identity differs from the earlier local test-build key. Those installations
 cannot update directly to release APKs; switching requires uninstalling the test
 build first, which removes its private app data. Preserve anything you need
 before switching. Future release APKs use this same release identity.
+
+## Cutting a release
+
+Merging a pull request never publishes anything. Changes collect on `main`
+until a maintainer decides they are worth a version:
+
+1. Wait for CI to pass on the tip of `main`, and hold further merges until the
+   release finishes.
+2. Optionally preview the version with `bun run release:plan`.
+3. Run the **Release** workflow on `main` from the Actions tab, or
+   `gh workflow run release.yml --ref main`.
+
+One run releases every commit since the previous `v*` tag under a single
+version, with release notes for all of them. The largest change decides the
+bump: several fixes and one feature make one minor release. When nothing since
+the last tag calls for a version, planning reports that no release is needed
+and the run ends. A run started from any other branch is skipped.
 
 ## Version policy
 
@@ -69,20 +85,15 @@ for repository hygiene, local links, and script syntax. Changes to application
 code, dependencies, workflows, or bundled license notices still run full CI.
 Manual CI dispatch always runs the full pipeline.
 
-Release planning still runs on every main push when releases are enabled. A
-documentation-only commit does not itself request a version bump, so it does not
-start release builds unless there are unreleased feature or fix commits. Keeping
-planning enabled lets a newer documentation push recover a pending release when
-the previous build's source commit is no longer the tip of main.
-
 If branch protection is enabled later, do not require the path-filtered CI or
 Documentation workflows on every PR: GitHub leaves skipped workflow checks
 pending. See [GitHub's path-filter documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore).
 
-1. On a main push or manual dispatch, plan the next version without publishing.
+1. When a maintainer runs the Release workflow, plan the next version without
+   publishing.
 2. Run repository hygiene, frontend, browser and Rust checks.
 3. Build Windows x64, Linux x64, macOS ARM64, macOS x64 and Android ARM packages
-   from the triggering commit. Stamp the planned version into `package.json`,
+   from the tip of `main`. Stamp the planned version into `package.json`,
    `Cargo.toml`, `Cargo.lock` and `tauri.conf.json` before each build.
 4. Sign and verify the universal Android APK. No signing key is available to PR
    builds, and the key is materialized only in a temporary signing directory.
@@ -95,8 +106,8 @@ pending. See [GitHub's path-filter documentation](https://docs.github.com/en/act
    including the lockfiles, license notices and build scripts.
 
 The release workflow serializes publication; it does not cancel an active
-release. If main advances while a build runs, that run stops before publication
-and the queued newer run builds the new source. The normal CI workflow cancels
+release. If main advances while a build runs, that run stops before publication;
+run the workflow again once main has settled. The normal CI workflow cancels
 superseded runs. Third-party Actions are pinned to commit SHAs and Dependabot
 checks those pins monthly.
 
