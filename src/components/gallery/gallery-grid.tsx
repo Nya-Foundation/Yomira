@@ -129,7 +129,7 @@ export function GalleryGrid({
   // whole number of pixels tall: a fractional box resamples the cover and
   // puts every line of text beneath it on a half pixel.
   const colW = view === "detail" ? Math.floor(fillW) : Math.floor(Math.min(fillW, minCol * 1.25) / 3) * 3;
-  const rowH = view === "detail" ? 170 * scale + gap : colW * (4 / 3) + 130 * scale + gap;
+  const rowH = view === "detail" ? 101 * scale : colW * (4 / 3) + 100 * scale + gap;
   const rows = Math.ceil(galleries.length / cols);
 
   const virtualizer = useVirtualizer({
@@ -229,7 +229,7 @@ export function GalleryGrid({
                 style={{
                   top: Math.round(row.start),
                   width,
-                  padding: `0 ${PAD_X}px ${gap}px`,
+                  padding: `0 ${PAD_X}px ${view === "detail" ? 0 : gap}px`,
                   gridTemplateColumns: `repeat(${cols}, ${colW}px)`,
                   justifyContent: "center",
                   gap,
@@ -246,13 +246,22 @@ export function GalleryGrid({
         </div>
       )}
 
-      {loading && (
+      {loading && width > 0 && (
+        // Laid out on the real row's template, with one pulse for the lot
+        // rather than an animation per card.
         <div
-          className="grid gap-4 p-4"
-          style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+          aria-hidden
+          className="grid animate-pulse"
+          style={{
+            padding: `0 ${PAD_X}px`,
+            gridTemplateColumns: `repeat(${cols}, ${colW}px)`,
+            justifyContent: "center",
+            columnGap: gap,
+            rowGap: view === "detail" ? 0 : gap,
+          }}
         >
-          {Array.from({ length: cols * 2 }, (_, i) => (
-            <GalleryCardSkeleton key={i} />
+          {Array.from({ length: view === "detail" ? 6 : cols * 2 }, (_, i) => (
+            <GalleryCardSkeleton key={i} detail={view === "detail"} />
           ))}
         </div>
       )}

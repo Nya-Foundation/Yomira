@@ -15,6 +15,7 @@ import { useTagAutocomplete } from "../components/search/tag-autocomplete";
 import { Button, GhostLink } from "../components/ui/button";
 import { Dialog } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
+import { Spinner } from "../components/ui/spinner";
 import { Tabs, tabButtonId, tabPanelId } from "../components/ui/tabs";
 import { Tooltip } from "../components/ui/tooltip";
 import {
@@ -170,6 +171,9 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
    */
   const commitSearch = () => {
     const term = searchInput.trim();
+    // Enter and leaving the field are explicit: they do not wait out the
+    // typing debounce.
+    setParams((p) => (p.search === term ? p : { ...p, search: term }));
     if (!term) return;
     void Promise.resolve(recordSearch(term)).then(() =>
       queryClient.invalidateQueries({ queryKey: ["search-history"] }),
@@ -210,6 +214,8 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
     getNextPageParam: (last, _pages, _param, params) => nextListPage(last.nextPage, params),
     retry: 1,
   });
+
+  const searchPending = searchInput.trim() !== params.search || (query.isFetching && !query.isFetchingNextPage);
 
   // e-hentai caps search browsing around page 50; fall back to an estimate
   // from the result total when the backend does not report a page count.
@@ -280,10 +286,14 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
         <div className="flex flex-wrap items-center gap-2">
           {caps.query && (<>
           <div className="app-search relative w-full min-w-0 sm:w-auto sm:min-w-72 sm:flex-1">
-            <Search
-              size={14}
-              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint-foreground"
-            />
+            {searchPending ? (
+              <Spinner size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" />
+            ) : (
+              <Search
+                size={14}
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint-foreground"
+              />
+            )}
             <Input
               {...autocomplete.inputProps}
               ref={searchRef}
@@ -560,7 +570,8 @@ function SignInBanner() {
     () => sessionStorage.getItem("exviewer.signin-banner") === "1",
   );
   const { data: signedIn } = useQuery({ queryKey: ["signin"], queryFn: checkSignIn });
-  if (dismissed || signedIn) return null;
+  // Until the check answers, a member would otherwise see the guest banner.
+  if (dismissed || signedIn !== false) return null;
   return (
     <div className="flex shrink-0 items-center gap-3 border-b border-accent/20 bg-accent/5 px-4 py-2">
       <Info size={15} className="shrink-0 text-accent" />

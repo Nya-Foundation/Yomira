@@ -9,6 +9,8 @@ test.describe("gallery detail", () => {
       sessionStorage.setItem("exviewer.liststate.home", JSON.stringify({
         params: { search: "garden" }, searchInput: "garden", startPage: 5,
       }));
+      // List rows name the uploader; grid cards do not.
+      localStorage.setItem("exviewer.settings", JSON.stringify({ galleryView: "detail" }));
     });
     await page.goto("/gallery/1000001/486ef");
     await page.getByRole("link", { name: "sakura_scans", exact: true }).click();

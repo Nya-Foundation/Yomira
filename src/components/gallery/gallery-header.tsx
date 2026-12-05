@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import type { GalleryDetail } from "../../lib/types";
+import type { GalleryInfo } from "../../lib/types";
 import { categoryLabel, useT } from "../../lib/i18n";
 import { useBadgeColors } from "../../lib/categories";
 import { uploaderSearch } from "../../lib/search-tokens";
@@ -13,7 +13,12 @@ import { CategoryBadge } from "../ui/badge";
  * title (plus Japanese title) and the meta grid. `children` continue the
  * info column (rating + action buttons).
  */
-export function GalleryHeader({ d, children }: { d: GalleryDetail; children?: ReactNode }) {
+export function GalleryHeader({ d, partial = false, children }: {
+  d: GalleryInfo;
+  /** `d` is a list entry: the figures only the gallery page knows are still loading. */
+  partial?: boolean;
+  children?: ReactNode;
+}) {
   const badge = useBadgeColors();
   const t = useT();
   const uploader = d.uploader.trim();
@@ -59,15 +64,17 @@ export function GalleryHeader({ d, children }: { d: GalleryDetail; children?: Re
             </dd>
           </div>
           {[
-            [t("detail.language"), d.language],
+            [t("detail.language"), partial && !d.language ? null : d.language],
             [t("detail.pages"), `${d.pages}`],
-            [t("detail.size"), formatBytes(d.size)],
-            [t("detail.favorited"), formatCount(d.favorited)],
-            [t("detail.rated"), formatCount(d.ratedCount)],
+            [t("detail.size"), partial ? null : formatBytes(d.size)],
+            [t("detail.favorited"), partial ? null : formatCount(d.favorited)],
+            [t("detail.rated"), partial ? null : formatCount(d.ratedCount)],
           ].map(([k, v]) => (
             <div key={k}>
               <dt className="text-caption text-faint-foreground">{k}</dt>
-              <dd className="truncate font-medium tabular-nums">{v}</dd>
+              <dd className="truncate font-medium tabular-nums">
+                {v ?? <span className="inline-block w-12 animate-pulse rounded bg-surface-2">&nbsp;</span>}
+              </dd>
             </div>
           ))}
         </dl>

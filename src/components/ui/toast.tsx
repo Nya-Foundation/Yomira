@@ -43,7 +43,7 @@ export function ToastViewport() {
         return (
           <div
             key={t.id}
-            className="pointer-events-auto flex items-start gap-2.5 rounded-lg border border-border bg-elevated p-3 shadow-lg shadow-black/40 animate-[toast-in_180ms_cubic-bezier(0.16,1,0.3,1)]"
+            className="pointer-events-auto flex items-start gap-2.5 rounded-lg border border-border bg-elevated p-3 shadow-lg shadow-black/40 animate-[toast-in_180ms_cubic-bezier(0.16,1,0.3,1),toast-out_200ms_ease-in_4000ms_forwards]"
           >
             <Icon size={16} strokeWidth={1.75} className={cn("mt-0.5 shrink-0", colors[t.kind])} />
             <div className="min-w-0 flex-1">

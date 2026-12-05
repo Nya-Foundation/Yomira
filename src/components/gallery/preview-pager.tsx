@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Skeleton } from "../ui/skeleton";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { getPreviewSet } from "../../lib/api";
 import type { PreviewSet } from "../../lib/types";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "../../lib/i18n";
 import { CachedImage } from "../ui/cached-image";
+import { cn } from "../../lib/utils";
 
 /** Preview thumbnail grid with a pager over the site's preview pages. */
 export function PreviewPager({
@@ -34,12 +35,21 @@ export function PreviewPager({
     // The first page came with the gallery detail; asking again would spend
     // a request on what is already here.
     initialData: group === 0 ? initial.previews : undefined,
+    // Keep the page being left in place until the next one is here, so the
+    // grid and the pager under the pointer do not collapse in between.
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
 
   return (
     <div>
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
+      <div
+        aria-busy={query.isPlaceholderData}
+        className={cn(
+          "grid grid-cols-4 gap-2 transition-opacity duration-150 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10",
+          query.isPlaceholderData && "opacity-50",
+        )}
+      >
         {query.data?.map((p) => (
           <Link
             key={p.index}

@@ -1,13 +1,18 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
 import { getPageData } from "../../lib/api";
 
 export const OfflineContext = createContext(false);
 
-export function usePageQuery(gid: number, token: string, index: number, enabled: boolean) {
+/** With `keepPrevious`, the page being left stays as placeholder data until
+ * the one asked for arrives. */
+export function usePageQuery(gid: number, token: string, index: number, enabled: boolean, keepPrevious = false) {
   const localOnly = useContext(OfflineContext);
   const queryClient = useQueryClient();
-  const query = useQuery(pageQueryOptions(gid, token, index, localOnly, enabled));
+  const query = useQuery({
+    ...pageQueryOptions(gid, token, index, localOnly, enabled),
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
+  });
   return {
     query,
     retry: async () => {

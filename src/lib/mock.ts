@@ -316,8 +316,8 @@ function getDetail(gid: number): GalleryDetail {
     commentCount: commentPoolSize(gid),
     hasMoreComments: commentPoolSize(gid) > COMMENT_PAGE_SIZE,
     previewSet: { gid, previews, pages: Math.ceil(base.pages / PREVIEWS_PER_PAGE) },
-    isFavorited: favoriteEntries().some((f) => f.gid === gid),
-    favoriteSlot: favoriteEntries().find((f) => f.gid === gid)?.slot ?? -1,
+    isFavorited: false,
+    favoriteSlot: -1,
     myRating: 0,
   };
   detailCache.set(gid, d);
@@ -573,7 +573,8 @@ export const mock = {
 
   async getGalleryDetail(gid: number): Promise<GalleryDetail> {
     await delay();
-    return structuredClone(getDetail(gid));
+    const favorite = favoriteEntries().find((f) => f.gid === gid);
+    return { ...structuredClone(getDetail(gid)), isFavorited: !!favorite, favoriteSlot: favorite?.slot ?? -1 };
   },
 
   async getPreviewSet(gid: number, index: number): Promise<PreviewPage[]> {
