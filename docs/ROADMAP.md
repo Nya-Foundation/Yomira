@@ -1,54 +1,51 @@
-# Yomira roadmap
+# Roadmap
 
-Priorities based on the current implementation and the original EhViewer workflows.
+Planned work, grouped by area and roughly ordered by priority within each
+group. What already ships is listed in the [README](../README.md). An item is
+done when the workflow is usable from the interface, not when a table, parser
+or command for it exists.
 
-See [CHANGELOG.md](../CHANGELOG.md) for the initial development milestones.
+## Search and organization
 
-What already ships is listed in the [README](../README.md); the interface
-conventions behind it are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Local
-favorites, MyTags editing and data migration are **not** complete. A database
-table, parser or placeholder command does not constitute a finished feature.
+- Saved searches that keep categories, rating and page limits, not only the
+  keyword.
+- Named online favorite collections, search within favorites, and batch move
+  and delete.
+- Local favorites.
+- Search, status filter and sorting in Downloads.
+- MyTags and site settings using the existing session.
 
-## Extend the offline library
+## Reading
 
-What offline reading already does, and the constraints it works under, are in
-[OFFLINE_READING.md](OFFLINE_READING.md). Remaining:
+- Fullscreen and keep-awake.
+- Two-page spreads, per-gallery settings, saving or sharing an image, and page
+  bookmarks.
+- One preload budget shared between the reader and downloads, aware of the
+  image quota.
+- Reading position in the database, shown in History and Downloads.
 
-- Rich offline gallery details (tags, comments and other metadata), rather than just reader metadata.
-- Optional checksum/decode verification and explicit repair tools for corrupted images.
-- Store reading progress in a versioned shared repository; surface it in detail/history/library.
-- Add native folder selection/open-folder and a safe strategy for existing files when the destination changes.
+## Offline library
 
-## Make discovery and organization complete
+- Tags, comments and other details for downloaded galleries without the site.
+- Image verification and repair for corrupted files.
+- A native folder picker, and a safe way to move existing downloads when the
+  folder changes.
+- Background downloads on Android through a foreground service.
 
-- Restore whole saved-search objects, including categories/rating/page limits.
-- Add local favorites, online favorite names/search and batch move/delete.
-- Add download search, status/category filters, sorting and priority.
-- Provide MyTags/site settings access with the existing session.
+## Data and distribution
 
-Acceptance: users can save a specific search, reopen its exact criteria, organize results and retrieve them later without remembering syntax or numeric collection slots.
+- Session storage in the operating system's keychain.
+- Backup and import of application data, excluding credentials by default.
+- Import of existing folders and archives, verified against real `.ehviewer`
+  files from the original application.
+- In-app update checks.
+- Signed Windows and notarized macOS packages.
+- iOS.
 
-## Improve reading comfort
+## Quality
 
-- Fit width/height/original size, fullscreen and native keep-awake. RTL and swipe navigation are already available.
-- Optional spreads, per-gallery overrides, image save/share and page bookmarks.
-- Unified prefetch limits and quota-aware coordination with downloads.
-- Profile pointer transforms, long sessions and image decoding before changing rendering architecture.
-
-Acceptance: paged and continuous modes preserve the same position through resize, settings changes and restart, with consistent controls on keyboard and touch.
-
-## Portability and release readiness
-
-- Versioned backup/import of app data, excluding credentials by default.
-- Import existing folders and local archives; verify upstream `.ehviewer` interoperability with real fixtures.
-- An Android migration path, with optional LAN transfer after file import is reliable.
-- Redacted diagnostics export, documented storage paths, cache controls.
-- Signed desktop releases/update flow and actual native smoke tests on all three desktop platforms.
-- Android device validation and platform-specific behavior; an iOS project and device checks remain outstanding.
-- Rust formatting drift is resolved; preserve the formatting, type, unit-test and browser-test gates.
-
-## Differentiators after the core is reliable
-
-Continue-reading shelf, smart local collections, search scoped to online/library/history, private page bookmarks, optional metadata sync and desktop URL/file-opening conveniences.
-
-The first production-renderer and optimized storage measurements are recorded in [PERFORMANCE.md](PERFORMANCE.md). Further performance claims need measurements: cold/warm startup, first usable grid, page-turn latency, scroll frame times, memory growth and request counts under fixed workloads. Framework choice is not a benchmark.
+- Native smoke tests on Windows, Linux and macOS for each release.
+- An accessibility audit: contrast across tag and category colors, focus
+  order, screen-reader announcements, large CJK text and touch targets.
+- Measurements on real devices before performance claims; see
+  [PERFORMANCE.md](PERFORMANCE.md).
