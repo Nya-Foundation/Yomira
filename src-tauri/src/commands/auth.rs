@@ -1,28 +1,20 @@
-//! Auth commands: cookie-paste sign-in, webview sign-in, sign-out, probes.
+//! Auth commands: cookie-paste sign-in, native webview sign-in and sign-out.
 
+use std::collections::HashMap;
+use std::future::Future;
+use std::sync::Arc;
 use std::time::Duration;
 
+use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, State};
 
-use crate::app_state::{AppState, SignInOutcome};
-use crate::cookies;
+use crate::app_state::{AppState, NetworkConfig};
+use crate::cookies::{self, SessionKeys};
 use crate::core::error::EhError;
-use crate::core::EhCookieStore;
+use crate::core::{EhClient, EhCookieStore, InMemoryCookieStore};
 
-/// Sign-in window label (a second capability file scopes what it may do).
 pub const SIGNIN_WINDOW_LABEL: &str = "signin";
-
-/// JS evaluated in the sign-in webview every poll tick: when the forums
-/// cookie jar shows the member id, hand the whole `document.cookie` string to
-/// the hidden `__cookie_probe` command.
-const COOKIE_PROBE_JS: &str = r#"
-try {
-    var c = document.cookie;
-    if (c && /(^|;\s*)ipb_member_id=/.test(c)) {
-        window.__TAURI_INTERNALS__.invoke('__cookie_probe', { cookies: c });
-    }
-} catch (e) { }
-"#;
+const SIGNIN_COOKIE_URL: &str = "https://forums.e-hentai.org/";
 
 /// Report whether the app holds a session the site still accepts.
 ///
@@ -94,56 +86,82 @@ pub async fn sign_out(state: State<'_, AppState>) -> Result<(), EhError> {
     Ok(())
 }
 
-/// Hidden command invoked from the sign-in webview once it holds member
-/// cookies. Applies them exactly like `sign_in_with_cookies`, reports the
-/// outcome to the awaiting `sign_in_with_webview`, then closes the window.
-/// Returning `Result<(), String>` keeps a failed probe from surfacing as an
-/// unhandled rejection inside the eval'd snippet.
-#[tauri::command]
-pub async fn __cookie_probe(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    cookies: String,
-) -> Result<(), String> {
-    let outcome: SignInOutcome =
-        cookies::sign_in_with_cookies(&state.client, &state.cookie_store, &cookies).await;
-    if outcome.is_ok() {
-        *state
-            .session_check
-            .lock()
-            .unwrap_or_else(|p| p.into_inner()) = Some((true, std::time::Instant::now()));
-        let _ = cookies::persist(&state.cookie_store, &state.cookies_path);
-    }
-    if let Some(tx) = state
-        .signin_tx
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .take()
-    {
-        let _ = tx.send(outcome.clone());
-    }
-    if let Some(window) = app.get_webview_window(SIGNIN_WINDOW_LABEL) {
-        let _ = window.close();
-    }
-    outcome.map_err(|e| e.to_string())
+/// Select only session credentials from the URL-scoped native cookie result.
+/// Missing/empty credentials mean the user is still completing the login.
+fn webview_session(cookies: Vec<tauri::webview::Cookie<'static>>) -> Option<SessionKeys> {
+    let values = cookies
+        .into_iter()
+        .filter(|cookie| {
+            matches!(
+                cookie.name(),
+                cookies::KEY_MEMBER_ID | cookies::KEY_PASS_HASH | cookies::KEY_IGNEOUS
+            )
+        })
+        .map(|cookie| (cookie.name().to_owned(), cookie.value().to_owned()))
+        .collect();
+    cookies::session_keys(&values).ok()
 }
 
-/// Open the forums login page in a child webview window and wait until the
-/// session cookies appear (polled via `__cookie_probe`), the window is
-/// closed, or five minutes pass.
+/// One sequential collector/validator per window. Dropping this future on
+/// close/timeout drops validation too; it never writes to the application jar.
+async fn await_webview_session<T, Collect, Collected, Verify, Verified>(
+    mut collect: Collect,
+    mut verify: Verify,
+    mut closed: tokio::sync::watch::Receiver<bool>,
+) -> Result<T, EhError>
+where
+    Collect: FnMut() -> Collected,
+    Collected: Future<Output = Result<Option<SessionKeys>, EhError>>,
+    Verify: FnMut(SessionKeys) -> Verified,
+    Verified: Future<Output = Result<T, EhError>>,
+{
+    if *closed.borrow() {
+        return Err(EhError::Cancelled);
+    }
+    let polling = async {
+        let mut poll = tokio::time::interval(Duration::from_secs(2));
+        poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        loop {
+            poll.tick().await;
+            if let Some(keys) = collect().await? {
+                return verify(keys).await;
+            }
+        }
+    };
+    tokio::select! {
+        biased;
+        _ = closed.changed() => Err(EhError::Cancelled),
+        result = tokio::time::timeout(Duration::from_secs(300), polling) => {
+            result.unwrap_or(Err(EhError::Cancelled))
+        }
+    }
+}
+
+/// Open the forums login page, read its native cookie store (including
+/// HttpOnly), and validate a complete session before importing it.
 #[tauri::command]
 pub async fn sign_in_with_webview(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), EhError> {
+    // Held through cleanup: a cancelled/slow attempt cannot close or commit
+    // into a newer window that happens to reuse the same label.
+    let _attempt = state
+        .signin_lock
+        .try_lock()
+        .map_err(|_| EhError::Eh("sign-in is already in progress".into()))?;
     if app.get_webview_window(SIGNIN_WINDOW_LABEL).is_some() {
         return Err(EhError::Eh("sign-in is already in progress".into()));
     }
-
-    let (tx, rx) = tokio::sync::oneshot::channel::<SignInOutcome>();
-    *state.signin_tx.lock().unwrap_or_else(|p| p.into_inner()) = Some(tx);
-
-    let _window = tauri::WebviewWindowBuilder::new(
+    let cookie_url = tauri::Url::parse(SIGNIN_COOKIE_URL)
+        .map_err(|_| EhError::Cookie("invalid sign-in cookie URL".into()))?;
+    let config = NetworkConfig::load(&state.db)?.to_client_config()?;
+    // Reading the native cookie store pumps GTK's main loop on Linux: wry
+    // iterates it until the cookie manager answers. Doing that while the window
+    // is still navigating makes WebKit cancel the page it is loading and render
+    // "Operation was cancelled", so reads wait for a finished https page.
+    let (loaded_tx, loaded_rx) = tokio::sync::watch::channel(false);
+    let window = tauri::WebviewWindowBuilder::new(
         &app,
         SIGNIN_WINDOW_LABEL,
         tauri::WebviewUrl::External(
@@ -152,60 +170,84 @@ pub async fn sign_in_with_webview(
         ),
     )
     .title("Sign in — Yomira")
+    .on_page_load(move |_window, payload| {
+        // `Finished` for the blank document that precedes the navigation is
+        // not a usable page; only an https page carries the session.
+        let finished =
+            matches!(payload.event(), PageLoadEvent::Finished) && payload.url().scheme() == "https";
+        let _ = loaded_tx.send(finished);
+    })
     .inner_size(1000.0, 800.0)
     .resizable(true)
     .build()
-    .map_err(|e| {
-        // Registration failed; clear the pending slot.
-        if let Some(tx) = state
-            .signin_tx
+    .map_err(|e| EhError::Eh(format!("could not open sign-in window: {e}")))?;
+
+    let (closed_tx, closed_rx) = tokio::sync::watch::channel(false);
+    window.on_window_event(move |event| {
+        if matches!(
+            event,
+            tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed
+        ) {
+            let _ = closed_tx.send(true);
+        }
+    });
+    let result = await_webview_session(
+        || {
+            let window = window.clone();
+            let url = cookie_url.clone();
+            let loaded = loaded_rx.clone();
+            async move {
+                // Nothing has finished loading yet, so the page is either still
+                // arriving or mid-redirect; reading now would cancel it.
+                if !*loaded.borrow() {
+                    return Ok(None);
+                }
+                // Tauri dispatches this synchronous API to the native UI
+                // thread; keep its wait off the async executor and event handler.
+                let found =
+                    tauri::async_runtime::spawn_blocking(move || window.cookies_for_url(url))
+                        .await
+                        .map_err(|_| {
+                            EhError::Cookie("native cookie collection task failed".into())
+                        })?
+                        .map_err(|_| EhError::Cookie("native cookie collection failed".into()))?;
+                Ok(webview_session(found))
+            }
+        },
+        |keys| {
+            let config = config.clone();
+            let hosts = state.hosts.clone();
+            async move {
+                // Failed, cancelled or slow validation must leave the user's
+                // existing session intact. Never verify in the shared jar.
+                let candidate = Arc::new(InMemoryCookieStore::new());
+                cookies::apply_session(&candidate, &keys)?;
+                let client = EhClient::new(config, candidate.clone(), hosts)?;
+                cookies::verify_sign_in(&client).await?;
+                candidate.dump()
+            }
+        },
+        closed_rx.clone(),
+    )
+    .await;
+
+    let result = result.and_then(|dump: HashMap<String, String>| {
+        if *closed_rx.borrow() {
+            return Err(EhError::Cancelled);
+        }
+        state.cookie_store.restore(dump)?;
+        *state
+            .session_check
             .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .take()
-        {
-            let _ = tx.send(Err(EhError::Cancelled));
-        }
-        EhError::Eh(format!("could not open sign-in window: {e}"))
-    })?;
-
-    let app_clone = app.clone();
-    let mut poll = tokio::time::interval(Duration::from_secs(2));
-    // Poll loop: only returns when the window disappears (user closed it);
-    // otherwise it keeps evaluating the probe snippet until `rx` resolves.
-    let poll_loop = async {
-        loop {
-            poll.tick().await;
-            if app_clone.get_webview_window(SIGNIN_WINDOW_LABEL).is_none() {
-                return Err(EhError::Cancelled);
-            }
-            if let Some(window) = app_clone.get_webview_window(SIGNIN_WINDOW_LABEL) {
-                let _ = window.eval(COOKIE_PROBE_JS);
-            }
-        }
-    };
-    let mut poll_loop = Box::pin(poll_loop);
-
-    let mut rx = rx;
-    let result = tokio::time::timeout(Duration::from_secs(300), async {
-        tokio::select! {
-            res = &mut rx => res.unwrap_or(Err(EhError::Cancelled)),
-            poll_res = &mut poll_loop => poll_res,
-        }
-    })
-    .await
-    .unwrap_or(Err(EhError::Cancelled));
-
-    // Whatever happened, make sure the window is gone and the slot is free.
-    if let Some(window) = app.get_webview_window(SIGNIN_WINDOW_LABEL) {
-        let _ = window.destroy();
-    }
-    if let Some(tx) = state
-        .signin_tx
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .take()
-    {
-        let _ = tx.send(Err(EhError::Cancelled));
-    }
+            .unwrap_or_else(|p| p.into_inner()) = Some((true, std::time::Instant::now()));
+        let _ = cookies::persist(&state.cookie_store, &state.cookies_path);
+        Ok(())
+    });
+    // Use this attempt's handle, never look up another window by label.
+    let _ = window.destroy();
     result
 }
+
+#[cfg(test)]
+#[path = "auth_tests.rs"]
+mod tests;
