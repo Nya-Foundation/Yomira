@@ -12,7 +12,7 @@ import type {
   ListParams,
   NewsItem,
   PageData,
-  PreviewSet,
+  PreviewPage,
   Quota,
   TagGroup,
   TorrentInfo,
@@ -294,21 +294,28 @@ function previewFor(gid: number, index: number) {
   return { index, thumb: demoCover(gid * 1000 + index, w, h), width: w, height: h };
 }
 
+const PREVIEWS_PER_PAGE = 20;
+
+function previewPage(gid: number, index: number) {
+  const start = index * PREVIEWS_PER_PAGE;
+  const length = Math.max(0, Math.min(PREVIEWS_PER_PAGE, getGallery(gid).pages - start));
+  return Array.from({ length }, (_, i) => previewFor(gid, start + i));
+}
+
 const detailCache = new Map<number, GalleryDetail>();
 
 function getDetail(gid: number): GalleryDetail {
   let d = detailCache.get(gid);
   if (d) return d;
   const base = getGallery(gid);
-  const total = base.pages;
-  const previews = Array.from({ length: Math.min(total, 40) }, (_, i) => previewFor(gid, i));
+  const previews = previewPage(gid, 0);
   d = {
     ...base,
     tags: galleryTags(gid),
     comments: galleryComments(gid, 1),
     commentCount: commentPoolSize(gid),
     hasMoreComments: commentPoolSize(gid) > COMMENT_PAGE_SIZE,
-    previewSet: { gid, previews, total },
+    previewSet: { gid, previews, pages: Math.ceil(base.pages / PREVIEWS_PER_PAGE) },
     isFavorited: favoriteEntries().some((f) => f.gid === gid),
     favoriteSlot: favoriteEntries().find((f) => f.gid === gid)?.slot ?? -1,
     myRating: 0,
@@ -569,15 +576,9 @@ export const mock = {
     return structuredClone(getDetail(gid));
   },
 
-  async getPreviewSet(gid: number, index: number): Promise<PreviewSet> {
+  async getPreviewSet(gid: number, index: number): Promise<PreviewPage[]> {
     await delay(120, 260);
-    const total = getGallery(gid).pages;
-    const start = index * 20;
-    const previews = Array.from(
-      { length: Math.min(20, total - start) },
-      (_, i) => previewFor(gid, start + i),
-    );
-    return { gid, previews, total };
+    return previewPage(gid, index);
   },
 
   async getPageData(gid: number, index: number): Promise<PageData> {

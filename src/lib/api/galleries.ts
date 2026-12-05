@@ -7,7 +7,7 @@ import type {
   ListParams,
   ListPage,
   PageData,
-  PreviewSet,
+  PreviewPage,
   ToplistTimespan
 } from "../types";
 
@@ -31,7 +31,7 @@ export async function getGalleryDetail(gid: number, token: string): Promise<Gall
   return invokeOrThrow("get_gallery_detail", { gid, token });
 }
 
-export async function getPreviewSet(gid: number, token: string, index: number): Promise<PreviewSet> {
+export async function getPreviewSet(gid: number, token: string, index: number): Promise<PreviewPage[]> {
   if (!isTauri()) return (await loadMock()).mock.getPreviewSet(gid, index);
   return invokeOrThrow("get_preview_set", { gid, token, index });
 }

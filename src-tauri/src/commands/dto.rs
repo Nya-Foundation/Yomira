@@ -101,7 +101,17 @@ pub struct PreviewPageDto {
 pub struct PreviewSetDto {
     pub gid: u64,
     pub previews: Vec<PreviewPageDto>,
-    pub total: i32,
+    /// Preview pages the site splits the gallery into.
+    pub pages: i32,
+}
+
+pub fn preview_page_dtos(set: &PreviewSet) -> impl Iterator<Item = PreviewPageDto> + '_ {
+    set.rows.iter().map(|row| PreviewPageDto {
+        index: row.position,
+        thumb: row.url.clone(),
+        width: row.xres,
+        height: row.yres,
+    })
 }
 
 /// `types.ts` `GalleryDetail`.
@@ -148,14 +158,7 @@ pub fn gallery_detail_dto(detail: &GalleryDetail) -> GalleryDetailDto {
     let previews: Vec<PreviewPageDto> = detail
         .preview_sets
         .iter()
-        .flat_map(|set: &PreviewSet| {
-            set.rows.iter().map(|row| PreviewPageDto {
-                index: row.position,
-                thumb: row.url.clone(),
-                width: row.xres,
-                height: row.yres,
-            })
-        })
+        .flat_map(preview_page_dtos)
         .collect();
 
     GalleryDetailDto {
@@ -173,7 +176,7 @@ pub fn gallery_detail_dto(detail: &GalleryDetail) -> GalleryDetailDto {
         preview_set: PreviewSetDto {
             gid: detail.info.gid,
             previews,
-            total: detail.preview_pages,
+            pages: detail.preview_pages.max(1),
         },
         is_favorited: (0..=9).contains(&detail.info.favorite_slot),
         favorite_slot: detail.info.favorite_slot,
