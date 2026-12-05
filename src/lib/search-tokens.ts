@@ -35,3 +35,11 @@ export function insertTagSuggestion(text: string, token: SearchToken, suggestion
   const inserted = tag + separator;
   return { text: text.slice(0, token.start) + inserted + suffix, caret: token.start + inserted.length };
 }
+
+/** The search for an uploader's galleries, or null when there is nobody to
+ * search for: the site prints "(Disowned)" where an uploader gave the gallery up. */
+export function uploaderSearch(uploader: string): string | null {
+  const name = uploader.trim();
+  if (!name || name === "(Disowned)") return null;
+  return `uploader:${name.replace(/\s+/g, "_")}`;
+}

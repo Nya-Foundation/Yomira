@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { GalleryDetail } from "../../lib/types";
 import { categoryLabel, useT } from "../../lib/i18n";
 import { useBadgeColors } from "../../lib/categories";
+import { uploaderSearch } from "../../lib/search-tokens";
 import { formatBytes, formatCount, formatRelativeTime } from "../../lib/utils";
 import { CachedImage } from "../ui/cached-image";
 import { CategoryBadge } from "../ui/badge";
@@ -16,6 +17,7 @@ export function GalleryHeader({ d, children }: { d: GalleryDetail; children?: Re
   const badge = useBadgeColors();
   const t = useT();
   const uploader = d.uploader.trim();
+  const uploaderQuery = uploaderSearch(uploader);
   return (
     <div className="flex flex-col gap-6 sm:flex-row sm:gap-8">
       {/* cover column (sticky on large screens) */}
@@ -46,14 +48,14 @@ export function GalleryHeader({ d, children }: { d: GalleryDetail; children?: Re
           <div>
             <dt className="text-caption text-faint-foreground">{t("detail.uploader")}</dt>
             <dd className="truncate font-medium">
-              {uploader && (
+              {uploaderQuery ? (
                 <Link
-                  to={`/?search=${encodeURIComponent(`uploader:${uploader.replace(/\s+/g, "_")}`)}`}
+                  to={`/?search=${encodeURIComponent(uploaderQuery)}`}
                   className="text-accent underline-offset-2 hover:underline focus-visible:underline"
                 >
                   {uploader}
                 </Link>
-              )}
+              ) : uploader}
             </dd>
           </div>
           {[
