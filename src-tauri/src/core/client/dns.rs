@@ -285,7 +285,7 @@ mod tests {
     fn built_in_table_matches_original_hosts() {
         let table = built_in_hosts();
         assert!(table["e-hentai.org"].contains(&"104.20.18.168".parse().unwrap()));
-        assert!(table["ehgt.org"].contains(&"109.236.85.28".parse().unwrap()));
+        assert!(table["ehgt.org"].contains(&"185.132.132.79".parse().unwrap()));
         assert!(table["exhentai.org"].contains(&"178.175.128.254".parse().unwrap()));
         assert_eq!(table["forums.e-hentai.org"].len(), 2);
     }
