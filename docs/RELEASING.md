@@ -82,8 +82,12 @@ Documentation-only pushes and pull requests skip the full CI checks and platform
 builds. READMEs, contribution/changelog documents, `docs/`, issue/PR templates,
 and the screenshot capture script run only the lightweight Documentation checks
 for repository hygiene, local links, and script syntax. Changes to application
-code, dependencies, workflows, or bundled license notices still run full CI.
-Manual CI dispatch always runs the full pipeline.
+code, dependencies, workflows, or bundled license notices still run the full
+checks. Platform packages are built only for pull requests that change
+something outside `src/`, `e2e/` and `tests/`: the checks already make the
+production frontend build, and nothing else in a package depends on those
+directories. Pushes to main run the checks alone, because a release run builds
+every platform. Manual CI dispatch always runs the full pipeline.
 
 If branch protection is enabled later, do not require the path-filtered CI or
 Documentation workflows on every PR: GitHub leaves skipped workflow checks
