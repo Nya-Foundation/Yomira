@@ -70,7 +70,7 @@ export function DownloadOptionsSection({
             onClick={() => setTorrentsOpen(true)}
             className="gap-1.5"
           >
-            <Download size={14} strokeWidth={1.75} /> {t("detail.torrents", { n: torrentCount })}
+            <Download size={16} /> {t("detail.torrents", { n: torrentCount })}
           </Button>
         </span>
       </Tooltip>
@@ -82,7 +82,7 @@ export function DownloadOptionsSection({
             onClick={() => setArchiverOpen(true)}
             className="gap-1.5"
           >
-            <Archive size={14} strokeWidth={1.75} /> {t("detail.archiver")}
+            <Archive size={16} /> {t("detail.archiver")}
           </Button>
         </span>
       </Tooltip>
@@ -125,9 +125,9 @@ export function DownloadOptionsSection({
                   aria-label={`${t("detail.torrentDownload")} ${tor.name}`}
                 >
                   {torrentMutation.isPending && torrentMutation.variables === tor.url ? (
-                    <Spinner size={13} />
+                    <Spinner size={16} />
                   ) : (
-                    <Download size={13} strokeWidth={1.75} />
+                    <Download size={16} />
                   )}
                   {t("detail.torrentDownload")}
                 </Button>
@@ -159,7 +159,7 @@ export function DownloadOptionsSection({
                 onClick={() => archiveMutation.mutate("res")}
               >
                 {archiveMutation.isPending && archiveMutation.variables === "res" && (
-                  <Spinner size={13} />
+                  <Spinner size={16} />
                 )}
                 {t("detail.downloadRes")}
               </Button>
@@ -169,7 +169,7 @@ export function DownloadOptionsSection({
                 onClick={() => archiveMutation.mutate("org")}
               >
                 {archiveMutation.isPending && archiveMutation.variables === "org" && (
-                  <Spinner size={13} />
+                  <Spinner size={16} />
                 )}
                 {t("detail.downloadOrg")}
               </Button>

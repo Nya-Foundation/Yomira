@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { HardDrive } from "lucide-react";
+import { Gauge } from "lucide-react";
 import { getQuota } from "../../lib/api";
 import { useT } from "../../lib/i18n";
 import { formatCount } from "../../lib/utils";
@@ -28,8 +28,8 @@ export function QuotaBar() {
   const pct = total ? Math.min(100, (quota.imagesUsed / total) * 100) : null;
 
   return (
-    <div className="flex shrink-0 items-center gap-2.5 border-b border-border px-4 py-1.5">
-      <HardDrive size={13} strokeWidth={1.75} className="shrink-0 text-faint-foreground" />
+    <div className="flex shrink-0 items-center gap-2.5">
+      <Gauge size={16} className="shrink-0 text-faint-foreground" />
       <span className="shrink-0 text-caption text-muted-foreground">
         {t("quota.images", { a: formatCount(quota.imagesUsed), b: total != null ? formatCount(total) : "?" })}
       </span>

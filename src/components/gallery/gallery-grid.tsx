@@ -277,7 +277,7 @@ export function GalleryGrid({
       <div data-load-more className="flex h-14 items-center justify-center">
         {hasNextPage && !loading && !error && (
           <Button variant="ghost" size="sm" onClick={onLoadMore} disabled={isFetchingNextPage} className="gap-2">
-            {isFetchingNextPage && <Spinner size={18} />}
+            {isFetchingNextPage && <Spinner size={20} />}
             {t(isFetchingNextPage ? "list.loadingMore" : "list.loadMore")}
           </Button>
         )}

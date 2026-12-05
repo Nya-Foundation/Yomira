@@ -157,7 +157,7 @@ body {
 .app-modal[open]::backdrop { animation: fade-in 180ms ease-out; }
 .app-dialog {
   margin: auto;
-  padding: 1.25rem;
+  padding: calc(var(--spacing) * 5);
   max-width: min(32rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
@@ -198,6 +198,28 @@ button:focus-visible { opacity: 1; }
     button.opacity-0 { opacity: 1; }
   }
 }
+
+/* Compact controls keep their drawn size on touch screens and get the 44px
+   target as an invisible area around them. Growing the box itself turned
+   chips and tag pills into bubbles. Not for absolutely positioned elements. */
+@layer components {
+  .tap-44 { position: relative; }
+  @media (pointer: coarse) {
+    .tap-44 { min-height: 0; min-width: 0; }
+    .tap-44::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
+/* A field already marks focus with its border; a detached ring doubles it. */
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: -1px; }
 
 ::selection {
   background: color-mix(in srgb, var(--color-accent) 30%, transparent);

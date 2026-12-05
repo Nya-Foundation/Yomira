@@ -109,7 +109,7 @@ function AccountRow() {
     >
       {signedIn ? (
         <Button variant="outline" size="sm" onClick={() => mutation.mutate()} className="gap-1.5">
-          <LogOut size={13} /> {t("common.signOut")}
+          <LogOut size={16} /> {t("common.signOut")}
         </Button>
       ) : (
         <Button variant="outline" size="sm" onClick={() => navigate("/signin")}>

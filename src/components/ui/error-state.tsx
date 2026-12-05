@@ -29,7 +29,7 @@ export function ErrorState({
       )}
     >
       <div className="mb-1 flex h-12 w-12 items-center justify-center rounded-full border border-danger/25 bg-danger/10">
-        <AlertTriangle size={22} className="text-danger" strokeWidth={1.75} />
+        <AlertTriangle size={24} className="text-danger" />
       </div>
       <p className="text-emphasis font-medium tracking-tight">{title ?? t("common.errorTitle")}</p>
       {description && (

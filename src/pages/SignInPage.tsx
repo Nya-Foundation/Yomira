@@ -68,7 +68,7 @@ export function SignInPage() {
         </p>
 
         <Button className="mt-5 w-full gap-2" onClick={() => void onWebview()} disabled={webviewLoading || cookieLoading}>
-          {webviewLoading ? <Loader2 size={15} className="animate-spin" /> : <Globe size={15} strokeWidth={1.75} />}
+          {webviewLoading ? <Loader2 size={16} className="animate-spin" /> : <Globe size={16} />}
           {webviewLoading ? t("signin.webviewWaiting") : t("signin.webview")}
         </Button>
 
@@ -92,7 +92,7 @@ export function SignInPage() {
           onClick={() => void onCookies()}
           disabled={cookieLoading || webviewLoading || !cookies.trim()}
         >
-          {cookieLoading && <Loader2 size={15} className="animate-spin" />}
+          {cookieLoading && <Loader2 size={16} className="animate-spin" />}
           {t("signin.submit")}
         </Button>
         {cookieError && (

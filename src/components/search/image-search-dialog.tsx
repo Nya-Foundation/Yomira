@@ -103,7 +103,7 @@ export function ImageSearchDialog({
           className="flex w-full items-center gap-3 rounded-lg border border-dashed border-border bg-surface p-3 text-left transition-colors duration-150 hover:border-accent/40"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-2 text-muted-foreground">
-            <ImagePlus size={16} strokeWidth={1.75} />
+            <ImagePlus size={16} />
           </span>
           <span className="min-w-0">
             <span className="block truncate text-base font-medium">

@@ -56,7 +56,7 @@ export function CachedImage({
           title={t("image.retryTitle")}
           className="rounded-full p-1.5 text-faint-foreground transition-colors hover:bg-surface hover:text-foreground"
         >
-          <RotateCw size={15} strokeWidth={1.75} />
+          <RotateCw size={16} />
         </button>
       </div>
     );

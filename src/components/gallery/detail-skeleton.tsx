@@ -5,11 +5,11 @@ export function DetailSkeleton() {
   return (
     <div className="h-full overflow-y-auto">
       <div className="mx-auto max-w-6xl p-4 pb-8 sm:p-6">
-        <div className="flex flex-col gap-6 sm:flex-row sm:gap-8">
-          <div className="w-32 shrink-0 sm:w-44 lg:w-60">
+        <div className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-5 sm:grid-cols-[11rem_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-8 sm:gap-y-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
+          <div className="sm:row-span-2">
             <Skeleton className="aspect-[3/4] w-full rounded-lg" />
           </div>
-          <div className="min-w-0 flex-1 space-y-4">
+          <div className="min-w-0 space-y-2 sm:space-y-4">
             <div className="flex items-center gap-2">
               <Skeleton className="h-5 w-20 rounded" />
               <Skeleton className="h-3 w-16 rounded" />
@@ -18,7 +18,9 @@ export function DetailSkeleton() {
               <Skeleton className="h-6 w-3/4 rounded" />
               <Skeleton className="h-4 w-1/2 rounded" />
             </div>
-            <div className="grid max-w-lg grid-cols-2 gap-x-6 gap-y-3 pt-1 sm:grid-cols-3">
+          </div>
+          <div className="col-span-2 min-w-0 sm:col-span-1 sm:col-start-2">
+            <div className="grid max-w-lg grid-cols-3 gap-x-6 gap-y-3">
               {Array.from({ length: 6 }, (_, i) => (
                 <div key={i} className="space-y-1.5">
                   <Skeleton className="h-3 w-12 rounded" />

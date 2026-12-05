@@ -49,7 +49,7 @@ function BlockedContent() {
     <section className="py-3" aria-label={t("settings.privacy.blocked")}>
       <div className="mb-1 flex items-center justify-between">
         <p className="text-base font-medium">{t("settings.privacy.blocked")}</p>
-        <span className="font-mono text-caption text-faint-foreground tabular-nums">
+        <span className="text-caption text-faint-foreground tabular-nums">
           {entries.length === 1
             ? t("settings.privacy.blockedOne", { n: entries.length })
             : t("settings.privacy.blockedMany", { n: entries.length })}
@@ -108,7 +108,7 @@ function BlockedContent() {
                 onClick={() => remove.mutate(b.id)}
                 className="rounded-md p-1 text-faint-foreground opacity-0 transition-all duration-150 hover:bg-danger/10 hover:text-danger focus:opacity-100 group-hover:opacity-100"
               >
-                <X size={13} strokeWidth={1.75} />
+                <X size={16} />
               </button>
             </li>
           ))}

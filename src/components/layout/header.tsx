@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Search, Command } from "lucide-react";
+import { Compass, Search } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useT, type TFunction, type TKey } from "../../lib/i18n";
 import { hasOwnSearch } from "../../lib/list-modes";
@@ -43,7 +43,7 @@ export function Header({ onOpenPalette }: { onOpenPalette: () => void }) {
   return (
     <header className="flex h-16 shrink-0 items-center gap-1.5 border-b border-border bg-background px-2 sm:gap-3 sm:px-5">
       <NavigationControls />
-      <h1 className="min-w-0 truncate text-title font-semibold tracking-tight">{title}</h1>
+      <h1 className="min-w-0 truncate text-emphasis font-semibold">{title}</h1>
       <div className="flex-1" />
       {!ownsSearch && (
         <button
@@ -54,7 +54,7 @@ export function Header({ onOpenPalette }: { onOpenPalette: () => void }) {
             "text-small text-faint-foreground transition-colors duration-150 hover:border-border-strong hover:text-muted-foreground",
           )}
         >
-          <Search size={14} strokeWidth={1.75} />
+          <Search size={16} />
           <span className="hidden min-w-0 flex-1 truncate text-left sm:block">{t("header.searchPlaceholder")}</span>
           <kbd className="hidden sm:block rounded border border-border bg-surface-2 px-1 font-mono text-[10px] text-faint-foreground">
             /
@@ -70,7 +70,7 @@ export function Header({ onOpenPalette }: { onOpenPalette: () => void }) {
         )}
       >
         <span className="hidden sm:inline">{t("header.jumpTo")}</span>
-        <Command size={17} className="sm:hidden" />
+        <Compass size={20} className="sm:hidden" />
         <kbd className="hidden sm:block rounded border border-border bg-surface-2 px-1 font-mono text-[10px] text-faint-foreground">
           {/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}
         </kbd>

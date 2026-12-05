@@ -15,7 +15,7 @@ export function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "h-7 rounded-full border px-2.5 text-small transition-colors duration-150",
+        "tap-44 h-7 rounded-full border px-2.5 text-small transition-colors duration-150 pointer-coarse:h-9 pointer-coarse:px-3.5",
         active
           ? "border-accent/40 bg-accent/15 text-accent"
           : "border-border bg-surface text-muted-foreground hover:text-foreground",

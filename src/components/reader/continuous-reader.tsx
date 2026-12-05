@@ -216,7 +216,7 @@ function ContinuousPage({
       className="mb-6 flex items-center justify-center bg-surface"
       style={{ width, height: width * 1.41 }}
     >
-      {pageQuery.isPending && <Spinner size={22} />}
+      {pageQuery.isPending && <Spinner size={24} />}
       {pageQuery.isError && (
         <PageErrorCard error={pageQuery.error} onRetry={() => void retry()} />
       )}

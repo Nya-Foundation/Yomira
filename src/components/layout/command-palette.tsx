@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CornerDownLeft, Search, Clock } from "lucide-react";
+import { CornerDownLeft, Search, Clock, type LucideIcon } from "lucide-react";
 import { Dialog } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { getHistory } from "../../lib/api";
 import { ROUTE_META } from "./header";
+import { NAV } from "./sidebar";
 import { useT } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
 
@@ -13,7 +14,7 @@ interface Item {
   key: string;
   label: string;
   hint: string;
-  isRecent: boolean;
+  icon: LucideIcon;
   run: () => void;
 }
 
@@ -48,15 +49,15 @@ export function CommandPalette({
     const routes = ROUTE_META.filter((r) => r.path.split("/").length <= 2).map((r) => ({
       key: `route:${r.path}`,
       label: t(r.labelKey),
-      hint: r.path,
-      isRecent: false,
+      hint: "",
+      icon: NAV.find((nav) => nav.to === r.path)?.icon ?? CornerDownLeft,
       run: () => navigate(r.path),
     }));
     const recents = (historyQuery.data ?? []).slice(0, 8).map((h) => ({
       key: `gallery:${h.gid}`,
       label: h.title,
       hint: t("palette.recent"),
-      isRecent: true,
+      icon: Clock,
       run: () => navigate(`/gallery/${h.gid}/${h.token}`),
     }));
     const all = [...routes, ...recents];
@@ -79,9 +80,9 @@ export function CommandPalette({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="" className="max-w-lg">
-      <div className="-m-4">
+      <div className="-m-5">
         <div className="flex items-center gap-2 border-b border-border px-3">
-          <Search size={15} strokeWidth={1.75} className="shrink-0 text-faint-foreground" />
+          <Search size={16} className="shrink-0 text-faint-foreground" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -98,7 +99,7 @@ export function CommandPalette({
               }
             }}
             placeholder={t("palette.placeholder")}
-            className="h-11 rounded-none border-0 bg-transparent px-0 hover:border-0 focus:border-0"
+            className="h-11 rounded-none border-0 bg-transparent px-0 hover:border-0 focus:border-0 focus-visible:outline-none"
             autoFocus
           />
         </div>
@@ -117,11 +118,7 @@ export function CommandPalette({
                 i === index ? "bg-surface-2 text-foreground" : "text-muted-foreground",
               )}
             >
-              {item.isRecent ? (
-                <Clock size={14} strokeWidth={1.75} className="shrink-0 text-faint-foreground" />
-              ) : (
-                <CornerDownLeft size={14} strokeWidth={1.75} className="shrink-0 text-faint-foreground" />
-              )}
+              <item.icon size={16} className="shrink-0 text-faint-foreground" />
               <span className="flex-1 truncate">{item.label}</span>
               <span className="shrink-0 text-caption text-faint-foreground">{item.hint}</span>
             </button>

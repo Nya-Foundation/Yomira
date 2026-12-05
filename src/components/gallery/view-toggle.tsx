@@ -1,7 +1,8 @@
 import { LayoutGrid, List } from "lucide-react";
 import { useT } from "../../lib/i18n";
 import { useSettings } from "../../lib/settings";
-import { Button } from "../ui/button";
+import { SEGMENTED, segmentClass } from "../ui/tabs";
+import { cn } from "../../lib/utils";
 
 /**
  * Thumbnail / detailed-list switch. It lives in each page's existing toolbar
@@ -14,18 +15,17 @@ export function GalleryViewToggle() {
   const view = useSettings((s) => s.settings.galleryView);
   const update = useSettings((s) => s.update);
   return (
-    <div className="flex shrink-0 items-center gap-1" role="group" aria-label={t("list.galleryView")}>
+    <div className={cn(SEGMENTED, "shrink-0 p-0.5")} role="group" aria-label={t("list.galleryView")}>
       {(["thumbnail", "detail"] as const).map((mode) => (
-        <Button
+        <button
           key={mode}
-          variant={view === mode ? "subtle" : "ghost"}
-          size="md"
           aria-pressed={view === mode}
           onClick={() => update({ galleryView: mode })}
           aria-label={t(mode === "thumbnail" ? "list.thumbnailView" : "list.detailView")}
+          className={cn("flex h-7.5 items-center justify-center px-2.5", segmentClass(view === mode))}
         >
-          {mode === "thumbnail" ? <LayoutGrid size={14} /> : <List size={14} />}
-        </Button>
+          {mode === "thumbnail" ? <LayoutGrid size={16} /> : <List size={16} />}
+        </button>
       ))}
     </div>
   );

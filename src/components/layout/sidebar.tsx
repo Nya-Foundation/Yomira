@@ -10,7 +10,7 @@ import {
   History,
   Newspaper,
   Settings,
-  Menu,
+  Ellipsis,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useT, type TKey } from "../../lib/i18n";
@@ -18,7 +18,7 @@ import { Sheet } from "../ui/sheet";
 import { ThemeToggle } from "./theme-toggle";
 import { UserButton } from "./user-button";
 
-const NAV: { to: string; labelKey: TKey; icon: typeof Home; end?: boolean }[] = [
+export const NAV: { to: string; labelKey: TKey; icon: typeof Home; end?: boolean }[] = [
   { to: "/", labelKey: "nav.home", icon: Home, end: true },
   { to: "/popular", labelKey: "nav.popular", icon: Flame },
   { to: "/watched", labelKey: "nav.watched", icon: Eye },
@@ -49,7 +49,7 @@ export function Sidebar() {
             <NavLink key={to} to={to} end={end} aria-label={t(labelKey)} title={t(labelKey)}
               className={({ isActive }) => cn(navLink, "justify-center xl:justify-start", index === 4 && "mt-5",
                 isActive ? "bg-accent/10 text-accent" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground")}>
-              <Icon size={19} strokeWidth={1.75} className="shrink-0" />
+              <Icon size={20} className="shrink-0" />
               <span className="hidden xl:block">{t(labelKey)}</span>
             </NavLink>
           ))}
@@ -57,7 +57,7 @@ export function Sidebar() {
         <div className="space-y-2 border-t border-border px-2 py-3">
           <NavLink to="/settings" aria-label={t("nav.settings")} title={t("nav.settings")}
             className={({ isActive }) => cn(navLink, "justify-center xl:justify-start", isActive ? "bg-accent/10 text-accent" : "text-muted-foreground hover:bg-surface-2 hover:text-foreground")}>
-            <Settings size={19} strokeWidth={1.75} className="shrink-0" /><span className="hidden xl:block">{t("nav.settings")}</span>
+            <Settings size={20} className="shrink-0" /><span className="hidden xl:block">{t("nav.settings")}</span>
           </NavLink>
           <div className="flex flex-col items-center gap-2 xl:flex-row xl:justify-between xl:px-2"><UserButton /><ThemeToggle /></div>
         </div>
@@ -67,12 +67,12 @@ export function Sidebar() {
         {primary.map(({ to, labelKey, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} aria-label={t(labelKey)}
             className={({ isActive }) => cn("flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 text-caption transition-colors", isActive ? "text-accent" : "text-muted-foreground")}>
-            <Icon size={20} strokeWidth={1.75} /><span className="max-w-full truncate px-1">{t(labelKey)}</span>
+            <Icon size={20} /><span className="max-w-full truncate px-1">{t(labelKey)}</span>
           </NavLink>
         ))}
         <button onClick={() => setMoreOpen(true)} aria-haspopup="dialog" aria-expanded={moreOpen}
           className={cn("flex min-h-16 flex-col items-center justify-center gap-1 text-caption hover:text-foreground", secondary.some((item) => item.to === pathname) ? "text-accent" : "text-muted-foreground")}>
-          <Menu size={20} strokeWidth={1.75} /><span className="max-w-full truncate px-1">{t("nav.more")}</span>
+          <Ellipsis size={20} /><span className="max-w-full truncate px-1">{t("nav.more")}</span>
         </button>
       </nav>
       <Sheet open={moreOpen} onOpenChange={setMoreOpen} title={t("nav.more")}>
@@ -80,7 +80,7 @@ export function Sidebar() {
           {secondary.map(({ to, labelKey, icon: Icon }) => (
             <NavLink key={to} to={to} onClick={() => setMoreOpen(false)}
               className={({ isActive }) => cn(navLink, isActive ? "bg-accent/10 text-accent" : "text-muted-foreground hover:bg-surface-2")}>
-              <Icon size={20} strokeWidth={1.75} /><span className="max-w-full truncate px-1">{t(labelKey)}</span>
+              <Icon size={20} /><span className="max-w-full truncate px-1">{t(labelKey)}</span>
             </NavLink>
           ))}
         </nav>

@@ -212,18 +212,18 @@ export function PagedReader({
       {/* hover arrows */}
       {index > 0 && (
         <div className={cn("pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded-full border border-border bg-elevated/80 p-2 text-muted-foreground", direction === "rtl" ? "right-3" : "left-3")}>
-          {direction === "rtl" ? <ChevronRight size={18} strokeWidth={1.75} /> : <ChevronLeft size={18} strokeWidth={1.75} />}
+          {direction === "rtl" ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
         </div>
       )}
       {index < pageCount - 1 && (
         <div className={cn("pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded-full border border-border bg-elevated/80 p-2 text-muted-foreground", direction === "rtl" ? "left-3" : "right-3")}>
-          {direction === "rtl" ? <ChevronLeft size={18} strokeWidth={1.75} /> : <ChevronRight size={18} strokeWidth={1.75} />}
+          {direction === "rtl" ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
         </div>
       )}
 
       {pageQuery.isPending && !error && (
         <div className="flex h-full w-full items-center justify-center">
-          <Spinner size={26} />
+          <Spinner size={24} />
         </div>
       )}
 
@@ -276,19 +276,19 @@ export function PagedReader({
       {pageQuery.isPlaceholderData && !error && (
         // Delayed, so a page that arrives promptly never shows it.
         <div className="pointer-events-none absolute bottom-4 right-4 z-20 rounded-full border border-border bg-elevated/90 p-2 animate-[fade-in_150ms_ease-out_200ms_both]">
-          <Spinner size={18} />
+          <Spinner size={20} />
         </div>
       )}
 
       {zoom !== 1 && (
         <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-elevated/90 px-2.5 py-1 text-caption text-muted-foreground">
-          <ZoomIn size={12} strokeWidth={1.75} />
+          <ZoomIn size={12} />
           {Math.round(zoom * 100)}%
           <button
             onClick={() => applyZoom(1)}
             className="ml-1 flex items-center gap-1 rounded px-1 font-medium text-accent hover:underline"
           >
-            <RefreshCw size={11} strokeWidth={1.75} /> {t("reader.resetZoom")}
+            <RefreshCw size={12} /> {t("reader.resetZoom")}
           </button>
         </div>
       )}

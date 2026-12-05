@@ -45,7 +45,7 @@ export function ToastViewport() {
             key={t.id}
             className="pointer-events-auto flex items-start gap-2.5 rounded-lg border border-border bg-elevated p-3 shadow-lg shadow-black/40 animate-[toast-in_180ms_cubic-bezier(0.16,1,0.3,1),toast-out_200ms_ease-in_4000ms_forwards]"
           >
-            <Icon size={16} strokeWidth={1.75} className={cn("mt-0.5 shrink-0", colors[t.kind])} />
+            <Icon size={16} className={cn("mt-0.5 shrink-0", colors[t.kind])} />
             <div className="min-w-0 flex-1">
               <p className="text-base font-medium leading-5">{t.title}</p>
               {t.description && (
@@ -57,7 +57,7 @@ export function ToastViewport() {
               aria-label={tr("common.dismiss")}
               className="shrink-0 rounded p-0.5 text-faint-foreground transition-colors hover:text-foreground"
             >
-              <X size={14} strokeWidth={1.75} />
+              <X size={16} />
             </button>
           </div>
         );

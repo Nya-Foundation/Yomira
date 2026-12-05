@@ -199,7 +199,7 @@ export function GalleryDetailPage() {
               >
                 <RatingHearts value={d.myRating || d.rating} />
               </button>
-              <span className="font-mono text-caption text-faint-foreground tabular-nums">
+              <span className="text-caption text-faint-foreground tabular-nums">
                 {d.rating.toFixed(1)} / 5
               </span>
               {d.myRating > 0 && (
@@ -223,7 +223,7 @@ export function GalleryDetailPage() {
               onClick={() => navigate(`/read/${d.gid}/${d.token}`)}
               className="gap-1.5"
             >
-              <BookOpen size={15} strokeWidth={1.75} />
+              <BookOpen size={16} />
               {progress > 0 ? t("detail.continue", { n: progress + 1 }) : t("detail.readNow")}
             </Button>
             {progress > 0 && <Button variant="ghost" onClick={() => navigate(`/read/${d.gid}/${d.token}?p=0`)}>{t("detail.startOver")}</Button>}
@@ -233,7 +233,7 @@ export function GalleryDetailPage() {
               disabled={downloadMutation.isPending}
               className="gap-1.5"
             >
-              <Download size={15} strokeWidth={1.75} />
+              <Download size={16} />
               {t("detail.addToDownloads")}
             </Button>
             {d.isFavorited && (
@@ -245,7 +245,7 @@ export function GalleryDetailPage() {
                 }}
                 className="gap-1.5"
               >
-                <StickyNote size={15} strokeWidth={1.75} />
+                <StickyNote size={16} />
                 {t("detail.favNote")}
               </Button>
             )}
@@ -261,6 +261,7 @@ export function GalleryDetailPage() {
               }}
             />
           </div>
+          <TagSection tags={d.tags} translated={translatedTag} />
           </>)}
         </GalleryHeader>
 
@@ -276,8 +277,6 @@ export function GalleryDetailPage() {
           saving={favNoteMutation.isPending}
           onSave={() => favNoteMutation.mutate(favNoteDraft.trim())}
         />
-
-        <TagSection tags={d.tags} translated={translatedTag} />
 
         <DownloadOptionsSection
           gid={d.gid}

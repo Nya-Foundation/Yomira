@@ -19,9 +19,15 @@ Design read: minimalist daily-use media app. Design variance 4/10, motion 2/10, 
 
 Use semantic colors from `src/index.css`, not page-specific gray values. Rose indicates selection and primary action; success/warning/error colors retain their status meanings. Category colors may communicate category identity, but should not compete with every cover.
 
-System sans-serif avoids a network font request and works across Latin/CJK content. Use the existing rem-based title, emphasis, body, small and caption tokens. Monospace is reserved for technical values; tabular numerals are appropriate for page/progress counts. Avoid hard-coded pixel font sizes in scalable content.
+System sans-serif avoids a network font request and works across Latin/CJK content. Use the existing rem-based title, emphasis, body, small and caption tokens: 20, 16, 14, 13 and 12px at the 14px root, each with its own line height. Caption is for metadata, timestamps and badges; small is for secondary controls; do not mix the two inside one component. Monospace is reserved for technical values such as paths, hosts and cookies; counts and ratings use tabular numerals in the text face. Avoid hard-coded pixel font sizes in scalable content.
+
+The spacing step is 4px (`--spacing` in `src/index.css`), not Tailwind's stock quarter-rem, which would be 3.5px at this root and leave borders, icons and text on half pixels. Grid covers are sized to whole pixels for the same reason.
 
 The shared `cn()` utility registers these custom type names with tailwind-merge. Keep that registration in sync with the theme; otherwise a font-size class can be mistaken for a text-color override.
+
+Icons are Lucide at one stroke weight, set once by the provider in `src/main.tsx`, and four sizes: 12 inside chips, 16 in buttons and inline, 20 in navigation and headers, 24 in empty states.
+
+Selection has three looks and no more. A pick-one control (tabs, sort order, view mode) is a neutral segmented group built from `SEGMENTED` and `segmentClass` in `src/components/ui/tabs.tsx`. An active filter or the current location carries the rose tint. Solid rose is the primary action only.
 
 Controls use an 8px radius, covers/panels 10px, tag/filter chips full rounding. Default spacing follows 4/8/12/16/20/24px increments. Prefer space and a restrained separator over nested bordered cards. Cover images keep a predictable 3:4 slot in browsing; visible metadata lives beneath the image.
 
@@ -45,8 +51,10 @@ Controls use an 8px radius, covers/panels 10px, tag/filter chips full rounding. 
 - Reader controls stay visible until explicitly hidden. A visible, named reveal button remains available. Keyboard/touch users must not depend on mouse movement to recover controls.
 - The reader's back action returns to gallery detail for online reading and Downloads for offline reading. Page zero is an explicit request, distinct from an absent page parameter.
 - Destructive operations retain existing confirmation flows. Content filters and navigation do not need confirmation.
-- Touch controls have at least a 44px height where the shared touch rule applies; secondary delete controls become visible on coarse pointers. This is not a complete target-size audit.
-- Subtle 150–180ms state transitions only. Honor `prefers-reduced-motion`; do not animate every cover during hover or scrolling.
+- Touch controls have at least a 44px height where the shared touch rule applies; secondary delete controls become visible on coarse pointers. Compact controls (chips, tag pills, small buttons, segments) take the `tap-44` class instead: they keep their drawn size and get the 44px target as an invisible area around them. This is not a complete target-size audit.
+- Subtle 150–180ms state transitions only, on transform and opacity. Honor `prefers-reduced-motion`; do not animate every cover during hover or scrolling. A cover that had to load fades in once; a placeholder does not pulse.
+- A press dims the control at once, since the tap highlight is off.
+- A loading state occupies the boxes of what replaces it. Skeletons use the real layout's classes, and content that is being replaced (a preview page, a reader page) stays in place until its successor arrives.
 
 ## Review captures
 

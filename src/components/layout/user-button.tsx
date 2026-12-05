@@ -17,14 +17,14 @@ export function UserButton() {
       <Link
         to="/signin"
         aria-label={t("account.aria")}
-        className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-2 text-muted-foreground transition-colors duration-150 hover:text-foreground"
+        className="tap-44 flex h-9 w-9 items-center justify-center rounded-full border border-border bg-surface-2 text-muted-foreground transition-colors duration-150 hover:text-foreground"
       >
         {signedIn ? (
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/20 text-caption font-semibold text-accent">
             U
           </span>
         ) : (
-          <User size={16} strokeWidth={1.75} />
+          <User size={16} />
         )}
       </Link>
     </Tooltip>

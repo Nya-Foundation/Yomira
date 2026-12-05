@@ -109,7 +109,7 @@ export function CategorySheet({ open, onOpenChange, params, setParams }: FilterS
                 }
                 aria-pressed={selected}
                 className={cn(
-                  "rounded-full border px-2.5 py-1 text-small transition-colors duration-150",
+                  "tap-44 rounded-full border px-2.5 py-1 text-small transition-colors duration-150 pointer-coarse:px-3.5 pointer-coarse:py-2",
                   selected
                     ? "border-accent/40 bg-accent/15 text-accent"
                     : "border-border bg-surface text-muted-foreground hover:text-foreground",

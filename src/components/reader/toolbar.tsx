@@ -5,9 +5,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  Rows3,
-  Scan,
-  StretchHorizontal
+  GalleryVertical,
+  Maximize2,
+  MoveHorizontal
 } from "lucide-react";
 import { NavigationControls } from "../layout/navigation-controls";
 import { useT } from "../../lib/i18n";
@@ -67,7 +67,7 @@ export function ReaderToolbar({
   if (hidden) return (
     <button onClick={() => setHidden(false)} aria-label={t("reader.showControls")}
       className="absolute right-3 top-3 z-30 flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-foreground">
-      <ChevronDown size={18} />
+      <ChevronDown size={20} />
     </button>
   );
 
@@ -84,15 +84,15 @@ export function ReaderToolbar({
         </span>
         <Tooltip content={fit === "page" ? t("reader.fitWidth") : t("reader.fitPage")} side="bottom">
           <Button variant="ghost" size="icon" className="min-h-[44px] min-w-[44px]" aria-pressed={fit === "width"} onClick={() => onFitChange(fit === "page" ? "width" : "page")} aria-label={t("reader.toggleFit")}>
-            {fit === "page" ? <StretchHorizontal size={18} /> : <Scan size={18} />}
+            {fit === "page" ? <MoveHorizontal size={20} /> : <Maximize2 size={20} />}
           </Button>
         </Tooltip>
         <Tooltip content={mode === "paged" ? t("reader.toContinuous") : t("reader.toPaged")} side="bottom">
           <Button variant="ghost" size="icon" className="min-h-[44px] min-w-[44px]" onClick={() => onModeChange(mode === "paged" ? "continuous" : "paged")} aria-label={t("reader.toggleMode")}>
-            {mode === "paged" ? <Rows3 size={18} /> : <BookOpen size={18} />}
+            {mode === "paged" ? <GalleryVertical size={20} /> : <BookOpen size={20} />}
           </Button>
         </Tooltip>
-        <Button variant="ghost" size="icon" className="min-h-[44px] min-w-[44px]" onClick={() => setHidden(true)} aria-label={t("reader.hideControls")}><ChevronUp size={18} /></Button>
+        <Button variant="ghost" size="icon" className="min-h-[44px] min-w-[44px]" onClick={() => setHidden(true)} aria-label={t("reader.hideControls")}><ChevronUp size={20} /></Button>
       </div>
       <div className="flex min-h-10 items-center gap-3 px-4 pb-2">
         <Button variant="ghost" size="icon" disabled={index === 0} onClick={() => onIndexChange(index - 1)} aria-label={t("reader.prevPage")}><ChevronLeft size={16} /></Button>

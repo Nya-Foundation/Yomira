@@ -78,9 +78,9 @@ export function PreviewPager({
             onClick={() => setGroup(Math.max(0, group - 1))}
             disabled={group === 0}
             aria-label={t("detail.previewPrevGroup")}
-            className="h-6 rounded-md px-1 text-caption text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-40"
+            className="tap-44 h-6 rounded-md px-1 text-caption text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-40"
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={16} />
           </button>
           {groupWindow(group, groups).map((entry, i) =>
             entry === "gap" ? (
@@ -95,8 +95,8 @@ export function PreviewPager({
                 aria-current={entry === group}
                 className={
                   entry === group
-                    ? "h-6 min-w-6 rounded-md bg-accent/20 px-1 text-caption font-medium text-accent"
-                    : "h-6 min-w-6 rounded-md px-1 text-caption text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+                    ? "tap-44 h-6 min-w-6 rounded-md bg-accent/20 px-1 text-caption font-medium text-accent"
+                    : "tap-44 h-6 min-w-6 rounded-md px-1 text-caption text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
                 }
               >
                 {entry + 1}
@@ -107,9 +107,9 @@ export function PreviewPager({
             onClick={() => setGroup(Math.min(groups - 1, group + 1))}
             disabled={group === groups - 1}
             aria-label={t("detail.previewNextGroup")}
-            className="h-6 rounded-md px-1 text-caption text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-40"
+            className="tap-44 h-6 rounded-md px-1 text-caption text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-40"
           >
-            <ChevronRight size={14} />
+            <ChevronRight size={16} />
           </button>
         </div>
       )}
