@@ -30,12 +30,17 @@ export function installFixture() {
           const page = args.params.page;
           return { galleries: Array.from({length:25}, (_, i) => gallery(page * 25 + i + 1)), total: 1000, pages:40, nextPage: page < 39 ? page + 1 : null };
         }
-        case 'get_image': return args.url;
+        // Thumbnails are then requested from the serving origin, as they are from
+        // the backend's image server.
+        case 'image_base_url': return location.origin;
         case 'list_downloads': return [];
         case 'download_labels': return [];
         case 'get_download_root': return '/profile-downloads';
         case 'check_sign_in': return false;
-        case 'get_quick_searches': case 'search_history': return [];
+        case 'get_quick_searches': case 'search_history': case 'get_history': return [];
+        case 'tag_db_status': return { available: false, version: null, entryCount: 0 };
+        case 'suggest_tags': return [];
+        case 'get_quota': return { imagesUsed: -1, imagesTotal: -1, imageResetSeconds: null };
         case 'get_downloaded_gallery': return {gid:1, token:'fixture', title:'Profile reader', pages:240, availablePages:Array.from({length:240},(_,i)=>i)};
         case 'get_downloaded_page': return {index:args.index, url:image(args.index), width:640, height:900};
         default: throw new Error(`Unexpected profiling IPC command: ${command}`);

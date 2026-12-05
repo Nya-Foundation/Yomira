@@ -13,7 +13,13 @@ const dist = resolve('dist');
 await mkdir(output, { recursive: true });
 const server = createServer(async (req, res) => {
   try {
-    const pathname = new URL(req.url, 'http://localhost').pathname;
+    const { pathname, searchParams } = new URL(req.url, 'http://localhost');
+    if (pathname === '/remote') {
+      // Stands in for the backend image server: the fixture's thumbnails are SVG data URLs.
+      const svg = decodeURIComponent(searchParams.get('u').split(',')[1]);
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' });
+      return res.end(svg);
+    }
     let path = resolve(dist, `.${pathname}`);
     if (!path.startsWith(dist + sep)) path = resolve(dist, 'index.html');
     try { if (!(await stat(path)).isFile()) path = resolve(dist, 'index.html'); }
@@ -31,7 +37,7 @@ const browser = await chromium.launch();
 async function snapshot(cdp) {
   const {metrics} = await cdp.send('Performance.getMetrics');
   const values = Object.fromEntries(metrics.map(m => [m.name, m.value]));
-  return { taskMs: values.TaskDuration * 1000, scriptMs: values.ScriptDuration * 1000, layoutMs: values.LayoutDuration * 1000, nodes: values.Nodes, heapBytes: values.JSHeapUsedSize };
+  return { taskMs: values.TaskDuration * 1000, scriptMs: values.ScriptDuration * 1000, layoutMs: values.LayoutDuration * 1000, styleMs: values.RecalcStyleDuration * 1000, nodes: values.Nodes, heapBytes: values.JSHeapUsedSize };
 }
 const delta = (before, after) => Object.fromEntries(Object.keys(after).map(key=>[key, after[key] - before[key]]));
 const percentile = (values, fraction) => [...values].sort((a,b)=>a-b)[Math.min(values.length-1, Math.floor(values.length*fraction))];
@@ -40,6 +46,16 @@ try {
   for (let run = 0; run < runs; run++) {
     const context = await browser.newContext({viewport:{width:1440,height:900}});
     await context.addInitScript(installFixture);
+    // Timed in the page: waiting from the automation side adds its own polling.
+    await context.addInitScript(() => {
+      new MutationObserver((_records, observer) => {
+        const image = document.querySelector('main a[href^="/gallery/"] img');
+        if (!image) return;
+        observer.disconnect();
+        const loaded = () => { window.__firstImageMs = performance.now(); };
+        if (image.complete) loaded(); else image.addEventListener('load', loaded, { once: true });
+      }).observe(document, { subtree: true, childList: true });
+    });
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     const errors = [];
@@ -50,7 +66,7 @@ try {
     await page.goto(origin);
     await page.locator('main a[href^="/gallery/"] img').first().waitFor();
     await page.locator('main a[href^="/gallery/"] img').first().evaluate(img=>img.decode());
-    const readyMs = await page.evaluate(()=>performance.now());
+    const readyMs = await page.evaluate(()=>window.__firstImageMs);
     const cold = await snapshot(cdp);
     const resources = await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>new URL(r.name).pathname.endsWith('.js')).map(r=>({file:new URL(r.name).pathname, bytes:r.decodedBodySize})));
     const scrollBefore = await snapshot(cdp);

@@ -18,7 +18,8 @@ The UI runner serves the production build on a loopback port with fixed IPC
 fixtures and measures, over five fresh browser contexts (`PROFILE_RUNS`
 changes the count):
 
-1. The home screen up to the first decoded gallery image.
+1. The home screen up to the first loaded gallery image, timed inside the
+   page.
 2. 180 animation frames of gallery scrolling at 70 px per frame.
 3. Offline-reader startup, 30 page turns, a switch to continuous mode and
    5.2 seconds of idling.
@@ -34,27 +35,37 @@ samples, and compare distributions, not a single fast run.
 
 ## Reference measurements
 
-### Desktop renderer, 2026-09-07
+### Desktop renderer, 2026-12-05
 
-Linux x64, AMD Ryzen 7 9800X3D, headless Chromium 151, 1440×900, no
+Linux x64, AMD Ryzen 9 7945HX, headless Chromium 151, 1440×900, no
 throttling. Medians of five runs.
 
 | Measurement | Result |
 | --- | ---: |
-| JavaScript loaded before the first gallery image | 436,596 B |
-| Time to a ready gallery list | 870 ms |
-| Main-thread task time until then | 134 ms |
-| Scroll frame gap, p95 | 18.6 ms |
+| JavaScript loaded before the first gallery image | 455,868 B |
+| Time to the first gallery image | 108 ms |
+| Main-thread task time until then | 109 ms |
+| Main-thread task time over the scroll | 525 ms |
+| Scroll frame gap, p95 | 18.2 ms |
 | Scroll frames over 50 ms | 0 |
-| Page turn, p95, including decode and next frame | 16.0 ms |
+| Page turn, p95, including decode and next frame | 16.2 ms |
 | Requests during 5.2 s of idle offline reading | 0 |
 
-The scroll issued nine list requests for 225 galleries and ended with 42
+The scroll issued nine list requests for 225 galleries and ended with 39
 gallery cards mounted, so the virtualized grid stays bounded in this workload.
+
+Two things this workload has caught:
+
+- A route loaded with `lazy` shows its fallback on first render, and React
+  then holds the content back for 300 ms. The home page is imported directly
+  for that reason; routes reached by navigation are not affected.
+- A gallery card that re-renders with the grid makes every scroll tick cost a
+  full row set. The card is memoized, which more than halved scripting time
+  over the scroll.
 
 ### Download storage, 2026-09-07
 
-Same machine, warm filesystem cache.
+AMD Ryzen 7 9800X3D, warm filesystem cache.
 
 | Stored pages | Header read | Full folder scan |
 | ---: | ---: | ---: |
