@@ -14,7 +14,10 @@ use crate::core::error::EhError;
 use crate::core::{EhClient, EhCookieStore, InMemoryCookieStore};
 
 pub const SIGNIN_WINDOW_LABEL: &str = "signin";
-const SIGNIN_COOKIE_URL: &str = "https://forums.e-hentai.org/";
+/// The forums set the session cookies for the whole domain. They are read for
+/// the domain itself, as the original does: WKWebView returns a cookie only
+/// for a URL whose host equals the cookie's domain exactly.
+const SIGNIN_COOKIE_URL: &str = "https://e-hentai.org/";
 
 /// Report whether the app holds a session the site still accepts.
 ///
@@ -57,16 +60,29 @@ pub async fn sign_in_with_cookies(
     state: State<'_, AppState>,
     cookies: String,
 ) -> Result<(), EhError> {
-    let out = cookies::sign_in_with_cookies(&state.client, &state.cookie_store, &cookies).await;
-    match &out {
-        Ok(()) => eprintln!("[yomira] sign_in_with_cookies OK"),
-        Err(e) => eprintln!(
-            "[yomira] sign_in_with_cookies FAILED: kind={} msg={}",
-            e.kind(),
-            e
-        ),
-    }
-    out?;
+    let keys = cookies::session_keys(&cookies::parse_cookie_paste(&cookies)?)?;
+    let session = verified_session(&state, &keys).await?;
+    adopt_session(&state, session)
+}
+
+/// Verify `keys` against the live site in a jar of their own and return that
+/// jar's cookies. The session in use is not touched, so a rejected, failed or
+/// abandoned attempt leaves it as it was.
+async fn verified_session(
+    state: &AppState,
+    keys: &SessionKeys,
+) -> Result<HashMap<String, String>, EhError> {
+    let config = NetworkConfig::load(&state.db)?.to_client_config()?;
+    let candidate = Arc::new(InMemoryCookieStore::new());
+    cookies::apply_session(&candidate, keys)?;
+    let client = EhClient::new(config, candidate.clone(), state.hosts.clone())?;
+    cookies::verify_sign_in(&client).await?;
+    candidate.dump()
+}
+
+/// Make a verified session the one in use.
+fn adopt_session(state: &AppState, session: HashMap<String, String>) -> Result<(), EhError> {
+    cookies::replace_session(&state.cookie_store, session)?;
     *state
         .session_check
         .lock()
@@ -104,6 +120,8 @@ fn webview_session(cookies: Vec<tauri::webview::Cookie<'static>>) -> Option<Sess
 
 /// One sequential collector/validator per window. Dropping this future on
 /// close/timeout drops validation too; it never writes to the application jar.
+/// A validation that could not reach the site is tried again on the next poll,
+/// since the cookies it was given may well be good.
 async fn await_webview_session<T, Collect, Collected, Verify, Verified>(
     mut collect: Collect,
     mut verify: Verify,
@@ -123,8 +141,12 @@ where
         poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
             poll.tick().await;
-            if let Some(keys) = collect().await? {
-                return verify(keys).await;
+            let Some(keys) = collect().await? else {
+                continue;
+            };
+            match verify(keys).await {
+                Err(EhError::Network(_)) => continue,
+                result => return result,
             }
         }
     };
@@ -155,7 +177,6 @@ pub async fn sign_in_with_webview(
     }
     let cookie_url = tauri::Url::parse(SIGNIN_COOKIE_URL)
         .map_err(|_| EhError::Cookie("invalid sign-in cookie URL".into()))?;
-    let config = NetworkConfig::load(&state.db)?.to_client_config()?;
     // Reading the native cookie store pumps GTK's main loop on Linux: wry
     // iterates it until the cookie manager answers. Doing that while the window
     // is still navigating makes WebKit cancel the page it is loading and render
@@ -170,6 +191,9 @@ pub async fn sign_in_with_webview(
         ),
     )
     .title("Sign in — Yomira")
+    // A store of its own, discarded with the window: signing out leaves no
+    // forum session behind, and the next attempt starts at the login form.
+    .incognito(true)
     .on_page_load(move |_window, payload| {
         // `Finished` for the blank document that precedes the navigation is
         // not a usable page; only an https page carries the session.
@@ -215,33 +239,18 @@ pub async fn sign_in_with_webview(
             }
         },
         |keys| {
-            let config = config.clone();
-            let hosts = state.hosts.clone();
-            async move {
-                // Failed, cancelled or slow validation must leave the user's
-                // existing session intact. Never verify in the shared jar.
-                let candidate = Arc::new(InMemoryCookieStore::new());
-                cookies::apply_session(&candidate, &keys)?;
-                let client = EhClient::new(config, candidate.clone(), hosts)?;
-                cookies::verify_sign_in(&client).await?;
-                candidate.dump()
-            }
+            let state: &AppState = &state;
+            async move { verified_session(state, &keys).await }
         },
         closed_rx.clone(),
     )
     .await;
 
-    let result = result.and_then(|dump: HashMap<String, String>| {
+    let result = result.and_then(|session| {
         if *closed_rx.borrow() {
             return Err(EhError::Cancelled);
         }
-        state.cookie_store.restore(dump)?;
-        *state
-            .session_check
-            .lock()
-            .unwrap_or_else(|p| p.into_inner()) = Some((true, std::time::Instant::now()));
-        let _ = cookies::persist(&state.cookie_store, &state.cookies_path);
-        Ok(())
+        adopt_session(&state, session)
     });
     // Use this attempt's handle, never look up another window by label.
     let _ = window.destroy();
