@@ -32,6 +32,34 @@ concurrency:
 jobs:
   check:
     uses: ./.github/workflows/check.yml
+  scope:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.scope.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          build=true
+          if [ "$EVENT" = push ]; then
+            # A release run builds every platform from main.
+            build=false
+          elif [ "$EVENT" = pull_request ]; then
+            # The checkout is the merge commit; its first parent is the base.
+            changed="$(git diff --name-only HEAD^1 HEAD)"
+            # Frontend sources and tests are covered by the production build
+            # in the checks; anything else can change how a package compiles.
+            if ! grep -qvE '^(src|e2e|tests)/' <<< "$changed"; then
+              build=false
+            fi
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
   build:
-    needs: check
+    needs: [check, scope]
+    if: needs.scope.outputs.build == 'true'
     uses: ./.github/workflows/build.yml
