@@ -8,22 +8,20 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "../../lib/i18n";
 import { CachedImage } from "../ui/cached-image";
 
-/** Preview thumbnail grid with pager buttons for every group of 20 pages. */
+/** Preview thumbnail grid with a pager over the site's preview pages. */
 export function PreviewPager({
   gid,
   token,
-  total,
   initial,
   historyKey,
 }: {
   gid: number;
   token: string;
-  total: number;
   initial: PreviewSet;
   historyKey: string;
 }) {
   const t = useT();
-  const groups = Math.ceil(total / 20);
+  const groups = initial.pages;
   const storageKey = `exviewer.preview.${historyKey}.${gid}`;
   const [group, updateGroup] = useState(() => restoreGroup(storageKey, groups));
   const setGroup = (next: number) => {
@@ -33,13 +31,16 @@ export function PreviewPager({
   const query = useQuery({
     queryKey: ["preview-set", gid, group],
     queryFn: () => getPreviewSet(gid, token, group),
-    placeholderData: group === 0 ? () => initial : undefined,
+    // The first page came with the gallery detail; asking again would spend
+    // a request on what is already here.
+    initialData: group === 0 ? initial.previews : undefined,
+    staleTime: 60_000,
   });
 
   return (
     <div>
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
-        {query.data?.previews.map((p) => (
+        {query.data?.map((p) => (
           <Link
             key={p.index}
             to={`/read/${gid}/${token}?p=${p.index}`}

@@ -275,7 +275,7 @@ export function GalleryDetailPage() {
             <h3 className="text-emphasis font-semibold tracking-tight">
               {t("detail.previews")}{" "}
               <span className="font-normal text-faint-foreground">
-                {t("detail.pageCount", { n: d.previewSet.total })}
+                {t("detail.pageCount", { n: d.pages })}
               </span>
             </h3>
             <Button
@@ -291,7 +291,6 @@ export function GalleryDetailPage() {
             historyKey={historyKey}
             gid={d.gid}
             token={d.token}
-            total={d.pages}
             initial={d.previewSet}
           />
         </section>

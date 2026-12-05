@@ -66,8 +66,10 @@ export interface PreviewPage {
 
 export interface PreviewSet {
   gid: number;
+  /** The first preview page, which arrives with the gallery detail. */
   previews: PreviewPage[];
-  total: number;
+  /** Preview pages the site splits the gallery into. */
+  pages: number;
 }
 
 export interface GalleryDetail extends GalleryInfo {
