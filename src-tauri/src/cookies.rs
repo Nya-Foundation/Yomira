@@ -17,6 +17,7 @@
 //! this module.
 
 use std::collections::HashMap;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -244,29 +245,43 @@ pub fn load_persisted(path: &Path) -> HashMap<String, String> {
 /// Dump the store and persist it as JSON at `path` (fire-and-forget safe:
 /// errors are logged by the caller, never fatal).
 pub fn persist(store: &Arc<InMemoryCookieStore>, path: &Path) -> Result<(), EhError> {
-    let dump = store.dump()?;
+    write_session(&store.dump()?, path)
+}
+
+fn write_session(dump: &HashMap<String, String>, path: &Path) -> Result<(), EhError> {
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(EhError::from)?;
+        std::fs::create_dir_all(parent)?;
     }
-    let bytes = serde_json::to_vec_pretty(&dump).map_err(|e| EhError::Cookie(e.to_string()))?;
+    let bytes = serde_json::to_vec_pretty(dump).map_err(|e| EhError::Cookie(e.to_string()))?;
     // Write via a temp file + rename so a crash mid-write cannot corrupt the
     // only copy of the session.
     let tmp: PathBuf = path.with_extension("json.tmp");
-    std::fs::write(&tmp, bytes).map_err(EhError::from)?;
-    std::fs::rename(&tmp, path).map_err(EhError::from)?;
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    // These are the account's credentials: nobody but the owner reads them.
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options.open(&tmp)?.write_all(&bytes)?;
+    std::fs::rename(&tmp, path)?;
     Ok(())
 }
 
-/// Periodic persistence loop (every 60 s). Spawn it with
-/// `tauri::async_runtime::spawn` — the Tauri setup hook runs outside Tokio's
-/// reactor, so `tokio::spawn` cannot be used from there.
+/// Periodic persistence loop: every 60 s, save the session if it changed.
+/// Spawn it with `tauri::async_runtime::spawn` — the Tauri setup hook runs
+/// outside Tokio's reactor, so `tokio::spawn` cannot be used from there.
 pub async fn persist_loop(store: Arc<InMemoryCookieStore>, path: PathBuf) {
     let mut tick = tokio::time::interval(std::time::Duration::from_secs(60));
-    tick.tick().await; // first tick fires immediately; skip it
+    // What startup restored is what the file already holds.
+    let mut saved = store.dump().ok();
     loop {
         tick.tick().await;
-        if let Err(e) = persist(&store, &path) {
-            eprintln!("[cookies] persistence failed: {e}");
+        let Ok(dump) = store.dump() else { continue };
+        if saved.as_ref() == Some(&dump) {
+            continue;
+        }
+        match write_session(&dump, &path) {
+            Ok(()) => saved = Some(dump),
+            Err(e) => eprintln!("[cookies] persistence failed: {e}"),
         }
     }
 }
@@ -377,6 +392,13 @@ mod tests {
         };
         apply_session(&store, &keys).unwrap();
         persist(&Arc::new(store), &path).unwrap();
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(&path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
 
         let dump = load_persisted(&path);
         assert!(dump.contains_key("e-hentai.org|ipb_member_id"));
