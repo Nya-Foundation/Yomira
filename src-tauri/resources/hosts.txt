@@ -14,9 +14,9 @@
 172.66.140.62 forums.e-hentai.org
 89.149.221.236 upld.e-hentai.org
 95.211.208.236 upld.e-hentai.org
-109.236.85.28 ehgt.org
-62.112.8.21 ehgt.org
-89.39.106.43 ehgt.org
+185.132.132.79 ehgt.org
+62.112.8.152 ehgt.org
+185.132.132.76 ehgt.org
 2a00:7c80:0:123::3a85 ehgt.org
 2a00:7c80:0:12d::38a1 ehgt.org
 2a00:7c80:0:13b::37a4 ehgt.org
