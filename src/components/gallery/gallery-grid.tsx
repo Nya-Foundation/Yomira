@@ -125,7 +125,10 @@ export function GalleryGrid({
   // worst at the low column counts tablets and high scales produce. Cap the
   // overshoot and let the remainder sit in the outer margin instead.
   const fillW = width > 0 ? (width - PAD_X * 2 - gap * (cols - 1)) / cols : minCol;
-  const colW = view === "detail" ? fillW : Math.min(fillW, minCol * 1.25);
+  // Whole pixels, and a multiple of three in the grid so the 3:4 cover is a
+  // whole number of pixels tall: a fractional box resamples the cover and
+  // puts every line of text beneath it on a half pixel.
+  const colW = view === "detail" ? Math.floor(fillW) : Math.floor(Math.min(fillW, minCol * 1.25) / 3) * 3;
   const rowH = view === "detail" ? 170 * scale + gap : colW * (4 / 3) + 130 * scale + gap;
   const rows = Math.ceil(galleries.length / cols);
 
@@ -222,9 +225,9 @@ export function GalleryGrid({
                 key={row.key}
                 data-index={row.index}
                 ref={virtualizer.measureElement}
-                className="absolute left-0 top-0 grid"
+                className="absolute left-0 grid"
                 style={{
-                  transform: `translateY(${row.start}px)`,
+                  top: Math.round(row.start),
                   width,
                   padding: `0 ${PAD_X}px ${gap}px`,
                   gridTemplateColumns: `repeat(${cols}, ${colW}px)`,
