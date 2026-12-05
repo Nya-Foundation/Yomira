@@ -91,7 +91,7 @@ export function CommentsSection({
   return (
     <section aria-label={t("detail.commentsSection")} className="mt-8">
       <h3 className="mb-3 flex items-center gap-1.5 text-emphasis font-semibold tracking-tight">
-        <MessageSquare size={14} strokeWidth={1.75} className="text-muted-foreground" />
+        <MessageSquare size={16} className="text-muted-foreground" />
         {t("detail.comments", { n: commentCount || allComments.length })}
       </h3>
       {allComments.length === 0 ? (
@@ -107,7 +107,7 @@ export function CommentsSection({
                   {c.lastEdited > 0 && (
                     <span className="text-faint-foreground">({t("comment.edited")})</span>
                   )}
-                  <span className="ml-auto flex shrink-0 items-center gap-1 font-mono text-faint-foreground tabular-nums">
+                  <span className="ml-auto flex shrink-0 items-center gap-1 text-faint-foreground tabular-nums">
                     <button
                       onClick={() => void vote(c.id, 1)}
                       disabled={votingComment === c.id || c.id in votedComments}
@@ -116,8 +116,8 @@ export function CommentsSection({
                       className="rounded p-0.5 transition-colors hover:text-accent disabled:pointer-events-none disabled:opacity-50"
                     >
                       <ThumbsUp
-                        size={11}
-                        strokeWidth={1.75}
+                        size={12}
+                       
                         className={votedComments[c.id] === 1 ? "fill-accent text-accent" : ""}
                       />
                     </button>
@@ -130,8 +130,8 @@ export function CommentsSection({
                       className="rounded p-0.5 transition-colors hover:text-danger disabled:pointer-events-none disabled:opacity-50"
                     >
                       <ThumbsDown
-                        size={11}
-                        strokeWidth={1.75}
+                        size={12}
+                       
                         className={votedComments[c.id] === -1 ? "fill-danger text-danger" : ""}
                       />
                     </button>
@@ -178,7 +178,7 @@ export function CommentsSection({
             disabled={sendMutation.isPending || !draft.trim()}
             className="gap-1.5"
           >
-            {sendMutation.isPending ? <Spinner size={13} /> : <Send size={13} strokeWidth={1.75} />}
+            {sendMutation.isPending ? <Spinner size={16} /> : <Send size={16} />}
             {t("comment.submit")}
           </Button>
         </div>

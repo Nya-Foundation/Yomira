@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Skeleton } from "../ui/skeleton";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { getPreviewSet } from "../../lib/api";
 import type { PreviewSet } from "../../lib/types";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "../../lib/i18n";
 import { CachedImage } from "../ui/cached-image";
+import { cn } from "../../lib/utils";
 
 /** Preview thumbnail grid with a pager over the site's preview pages. */
 export function PreviewPager({
@@ -34,17 +35,26 @@ export function PreviewPager({
     // The first page came with the gallery detail; asking again would spend
     // a request on what is already here.
     initialData: group === 0 ? initial.previews : undefined,
+    // Keep the page being left in place until the next one is here, so the
+    // grid and the pager under the pointer do not collapse in between.
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
 
   return (
     <div>
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
+      <div
+        aria-busy={query.isPlaceholderData}
+        className={cn(
+          "grid grid-cols-4 gap-2 transition-opacity duration-150 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10",
+          query.isPlaceholderData && "opacity-50",
+        )}
+      >
         {query.data?.map((p) => (
           <Link
             key={p.index}
             to={`/read/${gid}/${token}?p=${p.index}`}
-            className="block overflow-hidden rounded-md border border-border bg-surface-2 transition-[border-color] duration-150 hover:border-border-strong"
+            className="flex flex-col overflow-hidden rounded-md border border-border bg-surface-2 transition-[border-color] duration-150 hover:border-border-strong"
           >
             <CachedImage
               url={p.thumb}
@@ -52,6 +62,9 @@ export function PreviewPager({
               style={{ aspectRatio: `${p.width}/${p.height}` }}
               className="w-full object-cover"
             />
+            <span aria-hidden className="mt-auto py-0.5 text-center text-caption tabular-nums text-faint-foreground">
+              {p.index + 1}
+            </span>
           </Link>
         ))}
         {query.isLoading &&
@@ -65,9 +78,9 @@ export function PreviewPager({
             onClick={() => setGroup(Math.max(0, group - 1))}
             disabled={group === 0}
             aria-label={t("detail.previewPrevGroup")}
-            className="h-6 rounded-md px-1 text-caption text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-40"
+            className="tap-44 h-6 rounded-md px-1 text-caption text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-40"
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={16} />
           </button>
           {groupWindow(group, groups).map((entry, i) =>
             entry === "gap" ? (
@@ -82,8 +95,8 @@ export function PreviewPager({
                 aria-current={entry === group}
                 className={
                   entry === group
-                    ? "h-6 min-w-6 rounded-md bg-accent/20 px-1 text-caption font-medium text-accent"
-                    : "h-6 min-w-6 rounded-md px-1 text-caption text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
+                    ? "tap-44 h-6 min-w-6 rounded-md bg-accent/20 px-1 text-caption font-medium text-accent"
+                    : "tap-44 h-6 min-w-6 rounded-md px-1 text-caption text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground"
                 }
               >
                 {entry + 1}
@@ -94,9 +107,9 @@ export function PreviewPager({
             onClick={() => setGroup(Math.min(groups - 1, group + 1))}
             disabled={group === groups - 1}
             aria-label={t("detail.previewNextGroup")}
-            className="h-6 rounded-md px-1 text-caption text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-40"
+            className="tap-44 h-6 rounded-md px-1 text-caption text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground disabled:opacity-40"
           >
-            <ChevronRight size={14} />
+            <ChevronRight size={16} />
           </button>
         </div>
       )}

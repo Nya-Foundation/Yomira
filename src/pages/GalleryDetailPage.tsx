@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { BookOpen, Download, StickyNote } from "lucide-react";
 import {
@@ -16,6 +16,7 @@ import {
   translateTags,
 } from "../lib/api";
 import { readProgress } from "../lib/reading-progress";
+import type { GalleryDetail, GalleryInfo } from "../lib/types";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { currentLocale, useT } from "../lib/i18n";
 import { Button, GhostLink } from "../components/ui/button";
@@ -29,16 +30,21 @@ import { TagSection } from "../components/gallery/tag-section";
 import { DownloadOptionsSection } from "../components/gallery/download-options-section";
 import { CommentsSection } from "../components/gallery/comments-section";
 import { PreviewPager } from "../components/gallery/preview-pager";
-import { DetailSkeleton } from "../components/gallery/detail-skeleton";
+import { DetailBodySkeleton, DetailSkeleton } from "../components/gallery/detail-skeleton";
 
 export function GalleryDetailPage() {
   const { gid = "0", token = "" } = useParams();
   const gidNum = Number(gid);
-  const { key: historyKey } = useLocation();
+  const { key: historyKey, state: locationState } = useLocation();
+  // The list hands over the entry that was clicked, so the header can be
+  // painted while the gallery page is still on its way.
+  const listed = (locationState as { preview?: GalleryInfo } | null)?.preview;
+  const preview = listed?.gid === gidNum ? listed : undefined;
   const scrollKey = `exviewer.detail-scroll.${historyKey}.${gidNum}`;
   const scrollRef = useRef<HTMLDivElement>(null);
   const restoredScrollKey = useRef<string | null>(null);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const t = useT();
 
   const query = useQuery({
@@ -53,7 +59,8 @@ export function GalleryDetailPage() {
 
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
-    if (!scroll || restoredScrollKey.current === scrollKey) return;
+    // Restoring against the header alone would clamp to a shorter page.
+    if (!scroll || !query.data || restoredScrollKey.current === scrollKey) return;
     try {
       const top = Number(sessionStorage.getItem(scrollKey));
       scroll.scrollTop = Number.isFinite(top) ? Math.max(0, top) : 0;
@@ -76,6 +83,11 @@ export function GalleryDetailPage() {
       result.isFavorited ? t("detail.slot", { n: result.slot + 1 }) : undefined,
     errorMessage: t("detail.favUpdateFailed"),
     invalidateKeys: [["gallery-detail", gidNum, token], ["favorites"]],
+    // The answer already says where the gallery ended up; the refetch that
+    // follows only confirms it.
+    onSuccess: (result) =>
+      queryClient.setQueryData<GalleryDetail>(["gallery-detail", gidNum, token], (old) =>
+        old && { ...old, isFavorited: result.isFavorited, favoriteSlot: result.slot }),
   });
 
   const rateMutation = useToastedMutation({
@@ -143,8 +155,8 @@ export function GalleryDetailPage() {
   const translatedTag = (namespace: string, name: string): string | null =>
     translationByTag.get(`${namespace}:${name}`) ?? null;
 
-  if (query.isLoading) return <DetailSkeleton />;
-  if (query.isError || !query.data) {
+  if (query.isLoading && !preview) return <DetailSkeleton />;
+  if (query.isError || (!query.data && !preview)) {
     return (
       <div className="p-6">
         <ErrorState
@@ -165,7 +177,7 @@ export function GalleryDetailPage() {
   }
 
   const d = query.data;
-  const progress = Math.min(readProgress(gidNum), Math.max(0, d.pages - 1));
+  const progress = d ? Math.min(readProgress(gidNum), Math.max(0, d.pages - 1)) : 0;
 
   return (
     <div
@@ -175,7 +187,8 @@ export function GalleryDetailPage() {
       className="h-full overflow-y-auto"
     >
       <div className="mx-auto max-w-6xl p-4 pb-8 sm:p-6">
-        <GalleryHeader d={d}>
+        <GalleryHeader d={(d ?? preview)!} partial={!d}>
+          {d && (<>
           {/* rating + actions */}
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
@@ -186,7 +199,7 @@ export function GalleryDetailPage() {
               >
                 <RatingHearts value={d.myRating || d.rating} />
               </button>
-              <span className="font-mono text-caption text-faint-foreground tabular-nums">
+              <span className="text-caption text-faint-foreground tabular-nums">
                 {d.rating.toFixed(1)} / 5
               </span>
               {d.myRating > 0 && (
@@ -210,7 +223,7 @@ export function GalleryDetailPage() {
               onClick={() => navigate(`/read/${d.gid}/${d.token}`)}
               className="gap-1.5"
             >
-              <BookOpen size={15} strokeWidth={1.75} />
+              <BookOpen size={16} />
               {progress > 0 ? t("detail.continue", { n: progress + 1 }) : t("detail.readNow")}
             </Button>
             {progress > 0 && <Button variant="ghost" onClick={() => navigate(`/read/${d.gid}/${d.token}?p=0`)}>{t("detail.startOver")}</Button>}
@@ -220,7 +233,7 @@ export function GalleryDetailPage() {
               disabled={downloadMutation.isPending}
               className="gap-1.5"
             >
-              <Download size={15} strokeWidth={1.75} />
+              <Download size={16} />
               {t("detail.addToDownloads")}
             </Button>
             {d.isFavorited && (
@@ -232,23 +245,28 @@ export function GalleryDetailPage() {
                 }}
                 className="gap-1.5"
               >
-                <StickyNote size={15} strokeWidth={1.75} />
+                <StickyNote size={16} />
                 {t("detail.favNote")}
               </Button>
             )}
             <FavoriteSlotPicker
-              isFavorited={d.isFavorited}
-              favoriteSlot={d.favoriteSlot}
+              // Shown as done while the request is out; a failure flips it back.
+              isFavorited={favMutation.isPending ? !d.isFavorited : d.isFavorited}
+              favoriteSlot={favMutation.isPending && !d.isFavorited ? favMutation.variables : d.favoriteSlot}
               open={favPickerOpen}
               onOpenChange={setFavPickerOpen}
               onPick={(slot) => {
                 setFavPickerOpen(false);
-                favMutation.mutate(slot);
+                if (!favMutation.isPending) favMutation.mutate(slot);
               }}
             />
           </div>
+          <TagSection tags={d.tags} translated={translatedTag} />
+          </>)}
         </GalleryHeader>
 
+        {!d && <DetailBodySkeleton />}
+        {d && (<>
         <FavoriteNoteDialog
           open={favNoteOpen}
           onOpenChange={setFavNoteOpen}
@@ -259,8 +277,6 @@ export function GalleryDetailPage() {
           saving={favNoteMutation.isPending}
           onSave={() => favNoteMutation.mutate(favNoteDraft.trim())}
         />
-
-        <TagSection tags={d.tags} translated={translatedTag} />
 
         <DownloadOptionsSection
           gid={d.gid}
@@ -302,6 +318,7 @@ export function GalleryDetailPage() {
           commentCount={d.commentCount}
           hasMoreComments={d.hasMoreComments}
         />
+        </>)}
       </div>
     </div>
   );

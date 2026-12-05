@@ -3,7 +3,7 @@ import { suggestTags, tagDbStatus } from "../../lib/api";
 import { useBadgeColors } from "../../lib/categories";
 import { useDebounced } from "../../lib/use-debounced";
 import type { TagSuggestion } from "../../lib/types";
-import { useT } from "../../lib/i18n";
+import { currentLocale, useT } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
 
 import { tagTokenAt, insertTagSuggestion } from "../../lib/search-tokens";
@@ -148,7 +148,7 @@ export function useTagAutocomplete(opts: {
               <span className="truncate text-foreground">
                 {s.name ? s.name : `${s.namespace}:`}
               </span>
-              {s.translated && (
+              {s.translated && currentLocale() === "zh-CN" && (
                 <span className="ml-auto shrink-0 truncate pl-3 text-small text-faint-foreground">
                   {s.translated}
                 </span>

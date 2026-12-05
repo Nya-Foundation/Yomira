@@ -105,7 +105,7 @@ export function HistoryPage() {
   return (
     <div className="mx-auto h-full max-w-4xl overflow-y-auto p-4">
       <div className="mb-3 flex items-center justify-between">
-        <p className="font-mono text-caption text-faint-foreground tabular-nums">
+        <p className="text-caption text-faint-foreground tabular-nums">
           {query.hasNextPage
             ? t("history.entriesCountMore", { n: entries.length })
             : entries.length === 1
@@ -144,7 +144,7 @@ export function HistoryPage() {
               onClick={() => removeMutation.mutate(h.gid)}
               className="rounded-md p-1.5 text-faint-foreground opacity-0 transition-all duration-150 hover:bg-danger/10 hover:text-danger focus:opacity-100 group-hover:opacity-100"
             >
-              <Trash2 size={14} strokeWidth={1.75} />
+              <Trash2 size={16} />
             </button>
           </li>
         ))}

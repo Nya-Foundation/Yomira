@@ -40,7 +40,7 @@ export function PageErrorCard({ error, onRetry }: { error: unknown; onRetry: () 
       </p>
       <div className="flex items-center gap-2">
         <Button variant="outline" size="sm" onClick={onRetry} className="gap-1.5">
-          <RefreshCw size={13} strokeWidth={1.75} /> {t("common.retry")}
+          <RefreshCw size={16} /> {t("common.retry")}
         </Button>
         {!unavailable && !is509 && errorCopy(error).action === "signin" && (
           <GhostLink to="/signin">{t("common.signIn")}</GhostLink>

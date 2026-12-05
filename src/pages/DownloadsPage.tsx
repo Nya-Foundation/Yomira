@@ -213,7 +213,7 @@ export function DownloadsPage() {
                     aria-label={t("downloads.labelDelete", { name: label })}
                     className="ml-1 rounded-full p-0.5 text-faint-foreground opacity-0 transition-opacity hover:text-danger group-hover/chip:opacity-100"
                   >
-                    <X size={11} />
+                    <X size={12} />
                   </button>
                 </span>
               ))}
@@ -233,7 +233,7 @@ export function DownloadsPage() {
             aria-label={t("downloads.selectMode")}
             className="ml-auto shrink-0 gap-1.5"
           >
-            <ListChecks size={14} strokeWidth={1.75} />
+            <ListChecks size={16} />
             {t("downloads.selectMode")}
           </Button>
         </ScrollRow>
@@ -259,7 +259,7 @@ export function DownloadsPage() {
                   aria-label={t("downloads.batchStart")}
                   className="gap-1.5"
                 >
-                  <Play size={13} strokeWidth={1.75} />
+                  <Play size={16} />
                   {t("downloads.batchStart")}
                 </Button>
                 <Button
@@ -270,7 +270,7 @@ export function DownloadsPage() {
                   aria-label={t("downloads.batchPause")}
                   className="gap-1.5"
                 >
-                  <Pause size={13} strokeWidth={1.75} />
+                  <Pause size={16} />
                   {t("downloads.batchPause")}
                 </Button>
                 <LabelSelect
@@ -289,14 +289,14 @@ export function DownloadsPage() {
                   aria-label={t("downloads.batchRemove")}
                   className="text-muted-foreground hover:text-danger"
                 >
-                  <Trash2 size={14} strokeWidth={1.75} />
+                  <Trash2 size={16} />
                 </Button>
               </div>
             )}
           </ScrollRow>
         )}
         <div className="flex items-center gap-2">
-          <FolderDown size={14} strokeWidth={1.75} className="shrink-0 text-faint-foreground" />
+          <FolderDown size={16} className="shrink-0 text-faint-foreground" />
           <span className="shrink-0 text-small text-faint-foreground">{t("downloads.root")}</span>
           {rootQuery.isError ? (
             <InlineQueryError
@@ -485,7 +485,7 @@ function InlineQueryError({ description, onRetry }: { description: string; onRet
   const t = useT();
   return (
     <span className="flex min-w-0 items-center gap-1.5 text-small text-danger">
-      <AlertTriangle size={12} strokeWidth={1.75} className="shrink-0" />
+      <AlertTriangle size={12} className="shrink-0" />
       <span className="truncate">{description}</span>
       <button
         onClick={onRetry}

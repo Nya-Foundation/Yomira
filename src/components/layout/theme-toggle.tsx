@@ -15,7 +15,7 @@ export function ThemeToggle() {
         aria-label={t("theme.toggle")}
         className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-surface-2 hover:text-foreground"
       >
-        {isDark ? <Sun size={18} strokeWidth={1.75} /> : <Moon size={18} strokeWidth={1.75} />}
+        {isDark ? <Sun size={20} /> : <Moon size={20} />}
       </button>
     </Tooltip>
   );

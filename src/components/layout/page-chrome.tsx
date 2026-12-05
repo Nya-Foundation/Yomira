@@ -36,7 +36,7 @@ export function ScrollRow({
   className?: string;
 }) {
   return (
-    <div className={cn("flex items-center gap-1.5 overflow-x-auto pb-0.5", className)}>
+    <div className={cn("flex items-center gap-1.5 overflow-x-auto pb-0.5 pointer-coarse:py-2", className)}>
       {label && <span className="shrink-0 text-small text-faint-foreground">{label}</span>}
       {children}
     </div>

@@ -71,7 +71,11 @@ export function ContinuousReader({
         : null;
       if (delta === null) return;
       e.preventDefault();
-      el.scrollTop += delta;
+      // A screenful in one frame loses the reader's place; arrows stay
+      // instant so holding one down keeps up. Script scrolling ignores the
+      // reduced-motion stylesheet rule, hence the explicit check.
+      const glide = Math.abs(delta) === screen && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollBy({ top: delta, behavior: glide ? "smooth" : "auto" });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -212,7 +216,7 @@ function ContinuousPage({
       className="mb-6 flex items-center justify-center bg-surface"
       style={{ width, height: width * 1.41 }}
     >
-      {pageQuery.isPending && <Spinner size={22} />}
+      {pageQuery.isPending && <Spinner size={24} />}
       {pageQuery.isError && (
         <PageErrorCard error={pageQuery.error} onRetry={() => void retry()} />
       )}

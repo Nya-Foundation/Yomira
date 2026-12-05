@@ -55,7 +55,7 @@ export function FavoriteSlotPicker({
         }
         className="gap-1.5"
       >
-        <Heart size={15} strokeWidth={1.75} className={isFavorited ? "fill-accent" : ""} />
+        <Heart size={16} className={isFavorited ? "fill-accent" : ""} />
         {isFavorited ? t("detail.favoritedSlot", { n: favoriteSlot + 1 }) : t("detail.favorite")}
       </Button>
       {open && !isFavorited && (

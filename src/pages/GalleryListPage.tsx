@@ -2,7 +2,7 @@ import { nextListPage } from "../lib/pagination";
 import { PageToolbar, ScrollRow } from "../components/layout/page-chrome";
 import type { ListPage } from "../lib/types";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRightToLine, Filter, Image as ImageIcon, Info, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { BookmarkPlus, Filter, Hash, Info, Plus, ScanSearch, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { GalleryGrid } from "../components/gallery/gallery-grid";
@@ -15,6 +15,7 @@ import { useTagAutocomplete } from "../components/search/tag-autocomplete";
 import { Button, GhostLink } from "../components/ui/button";
 import { Dialog } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
+import { Spinner } from "../components/ui/spinner";
 import { Tabs, tabButtonId, tabPanelId } from "../components/ui/tabs";
 import { Tooltip } from "../components/ui/tooltip";
 import {
@@ -36,6 +37,7 @@ import {
 import { MODE_CAPS } from "../lib/list-modes";
 import { infiniteGridProps } from "../lib/infinite-grid";
 import { useDebounced } from "../lib/use-debounced";
+import { useMediaQuery } from "../lib/use-media-query";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { cn } from "../lib/utils";
 
@@ -49,6 +51,7 @@ interface SavedListState {
 }
 
 const LIST_STATE = "exviewer.liststate";
+const ACTIVE_FILTER = "border-accent/40 bg-accent/15 text-accent hover:border-accent/40 hover:bg-accent/20 hover:text-accent";
 
 /** History entries per destination whose exact state is retained. Older ones
  * fall back to the destination's last state rather than growing without end. */
@@ -129,6 +132,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
   // label and an empty input, so it appears once there is something in it.
   const [quickAdding, setQuickAdding] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const wide = useMediaQuery("(min-width: 640px)");
   const autocomplete = useTagAutocomplete({
     query: searchInput,
     inputRef: searchRef,
@@ -168,6 +172,9 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
    */
   const commitSearch = () => {
     const term = searchInput.trim();
+    // Enter and leaving the field are explicit: they do not wait out the
+    // typing debounce.
+    setParams((p) => (p.search === term ? p : { ...p, search: term }));
     if (!term) return;
     void Promise.resolve(recordSearch(term)).then(() =>
       queryClient.invalidateQueries({ queryKey: ["search-history"] }),
@@ -208,6 +215,8 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
     getNextPageParam: (last, _pages, _param, params) => nextListPage(last.nextPage, params),
     retry: 1,
   });
+
+  const searchPending = searchInput.trim() !== params.search || (query.isFetching && !query.isFetchingNextPage);
 
   // e-hentai caps search browsing around page 50; fall back to an estimate
   // from the result total when the backend does not report a page count.
@@ -254,7 +263,6 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
   return (
     <div className="flex h-full flex-col">
       {mode === "home" && location.pathname === "/" && <SignInBanner />}
-      {mode === "home" && location.pathname === "/" && <QuotaBar />}
 
       {/* toolbar */}
       {(caps.query || caps.jump) && (
@@ -278,10 +286,14 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
         <div className="flex flex-wrap items-center gap-2">
           {caps.query && (<>
           <div className="app-search relative w-full min-w-0 sm:w-auto sm:min-w-72 sm:flex-1">
-            <Search
-              size={14}
-              className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint-foreground"
-            />
+            {searchPending ? (
+              <Spinner size={16} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" />
+            ) : (
+              <Search
+                size={16}
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint-foreground"
+              />
+            )}
             <Input
               {...autocomplete.inputProps}
               ref={searchRef}
@@ -301,7 +313,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
                 setHistFocused(false);
                 commitSearch();
               }}
-              placeholder={t("list.searchPlaceholder")}
+              placeholder={t(wide ? "list.searchPlaceholder" : "list.searchPlaceholderShort")}
               className="pl-8 pr-9 pointer-coarse:pr-15"
               aria-label={t("list.searchAria")}
             />
@@ -313,18 +325,19 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
                 aria-label={t("list.clearSearch")}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-faint-foreground hover:text-foreground"
               >
-                <X size={14} />
+                <X size={16} />
               </button>
             )}
           </div>
           <Button
-            variant={activeCatCount ? "default" : "outline"}
+            variant="outline"
             size="md"
+            className={cn(activeCatCount > 0 && ACTIVE_FILTER)}
             onClick={() => setCatSheetOpen(true)}
             aria-label={t("list.categoryFilters")}
           >
-            <Filter size={14} />
-            {t("list.categories")}
+            <Filter size={16} />
+            <span className="hidden sm:inline">{t("list.categories")}</span>
             {activeCatCount > 0 && (
               <span className="rounded bg-accent/25 px-1 text-caption">{activeCatCount}</span>
             )}
@@ -335,7 +348,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
             onClick={() => setImgSearchOpen(true)}
             aria-label={t("imagesearch.aria")}
           >
-            <ImageIcon size={14} />
+            <ScanSearch size={16} />
           </Button>
           </>)}
           {caps.jump && !(firstPage?.pages === 0 && typeof firstPage.nextPage === "string") && <Tooltip content={t("jump.title")} side="bottom">
@@ -346,7 +359,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
                 onClick={() => setJumpOpen(true)}
                 aria-label={t("jump.title")}
               >
-                <ArrowRightToLine size={14} />
+                <Hash size={16} />
               </Button>
             </span>
           </Tooltip>}
@@ -357,18 +370,19 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
               onClick={() => setQuickAdding(true)}
               aria-label={t("list.addQuickAria")}
             >
-              <Plus size={14} />
+              <BookmarkPlus size={16} />
             </Button>
           )}
           <GalleryViewToggle />
           {caps.query && (
           <Button
-            variant={advActive ? "default" : "outline"}
+            variant="outline"
             size="md"
+            className={cn(advActive && ACTIVE_FILTER)}
             onClick={() => setAdvSheetOpen(true)}
             aria-label={t("list.advanced")}
           >
-            <SlidersHorizontal size={14} />
+            <SlidersHorizontal size={16} />
             <span className="hidden sm:inline">{t("list.advanced")}</span>
           </Button>
           )}
@@ -401,7 +415,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
                 aria-label={t("list.deleteQuickSearch", { name: q.name })}
                 className="rounded-full p-0.5 pr-1.5 text-faint-foreground opacity-0 transition-opacity hover:text-danger focus:opacity-100 group-hover/chip:opacity-100"
               >
-                <X size={11} />
+                <X size={12} />
               </button>
             </span>
           ))}
@@ -426,11 +440,12 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
               aria-label={t("list.addQuickAria")}
               className="rounded-full p-0.5 text-faint-foreground hover:text-foreground"
             >
-              <Plus size={13} />
+              <Plus size={16} />
             </button>
           </form>
         </ScrollRow>
         )}
+        {mode === "home" && location.pathname === "/" && <QuotaBar />}
       </PageToolbar>
       )}
 
@@ -449,7 +464,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
       {imageResults ? (
         <>
           <div className="flex shrink-0 items-center gap-2 border-b border-accent/20 bg-accent/5 px-4 py-1.5">
-            <ImageIcon size={13} strokeWidth={1.75} className="shrink-0 text-accent" />
+            <ScanSearch size={16} className="shrink-0 text-accent" />
             <span className="min-w-0 flex-1 truncate text-small text-muted-foreground">
               {t("imagesearch.resultsFor", { name: imageResults.filename })}
             </span>
@@ -558,12 +573,13 @@ function SignInBanner() {
     () => sessionStorage.getItem("exviewer.signin-banner") === "1",
   );
   const { data: signedIn } = useQuery({ queryKey: ["signin"], queryFn: checkSignIn });
-  if (dismissed || signedIn) return null;
+  // Until the check answers, a member would otherwise see the guest banner.
+  if (dismissed || signedIn !== false) return null;
   return (
-    <div className="flex shrink-0 items-center gap-3 border-b border-accent/20 bg-accent/5 px-4 py-2">
-      <Info size={15} className="shrink-0 text-accent" />
-      <p className="min-w-0 flex-1 text-small leading-5 text-muted-foreground">
-        {t("list.banner.guest")} {t("list.banner.suffix")}
+    <div className="flex shrink-0 items-center gap-3 border-b border-border bg-surface px-4 py-2">
+      <Info size={16} className="shrink-0 text-muted-foreground" />
+      <p className="min-w-0 flex-1 text-small text-muted-foreground">
+        {t("list.banner.guest")} <span className="hidden sm:inline">{t("list.banner.suffix")}</span>
       </p>
       <GhostLink to="/signin" className="shrink-0">
         {t("common.signIn")}
@@ -576,7 +592,7 @@ function SignInBanner() {
         }}
         className="rounded p-0.5 text-faint-foreground hover:text-foreground"
       >
-        <X size={14} />
+        <X size={16} />
       </button>
     </div>
   );

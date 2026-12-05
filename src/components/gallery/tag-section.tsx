@@ -19,15 +19,15 @@ export function TagSection({
   const t = useT();
   const badge = useBadgeColors();
   return (
-    <section aria-label={t("detail.tags")} className="mt-8">
+    <section aria-label={t("detail.tags")} className="pt-4">
       <h3 className="mb-3 text-emphasis font-semibold tracking-tight">{t("detail.tags")}</h3>
       {tags.length === 0 ? (
         <p className="text-small text-faint-foreground">{t("detail.noTags")}</p>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 pointer-coarse:space-y-3.5">
           {tags.map((group) => (
-            <div key={group.namespace} className="flex flex-wrap items-center gap-1.5">
-              <span className="flex w-24 shrink-0 items-center gap-1.5 text-caption font-medium uppercase tracking-wide text-faint-foreground">
+            <div key={group.namespace} className="flex items-baseline gap-1.5">
+              <span className="flex w-28 shrink-0 items-center gap-1.5 text-caption font-medium uppercase tracking-wide text-faint-foreground">
                 <span
                   aria-hidden
                   className="h-1.5 w-1.5 shrink-0 rounded-full"
@@ -35,6 +35,7 @@ export function TagSection({
                 />
                 {group.namespace}
               </span>
+              <div className="flex min-w-0 flex-wrap gap-1.5">
               {group.tags.map((tag) => {
                 const text = translated(group.namespace, tag);
                 return (
@@ -42,12 +43,13 @@ export function TagSection({
                     key={tag}
                     to={`/?search=${encodeURIComponent(`${group.namespace}:${tag.replace(/ /g, "_")}`)}`}
                     title={text ? tag : undefined}
-                    className="app-control inline-flex items-center rounded-full border border-border bg-surface px-2.5 py-0.5 text-small text-muted-foreground transition-colors duration-150 hover:border-accent/40 hover:text-accent"
+                    className="tap-44 inline-flex items-center rounded-full border border-border bg-surface px-2.5 py-0.5 text-small text-muted-foreground transition-colors duration-150 hover:border-accent/40 hover:text-accent pointer-coarse:py-1.5"
                   >
                     {text ?? tag}
                   </Link>
                 );
               })}
+              </div>
             </div>
           ))}
         </div>

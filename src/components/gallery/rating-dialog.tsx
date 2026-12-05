@@ -111,7 +111,7 @@ export function RatingDialog({
           disabled={pending || selected === 0}
           onClick={() => onSubmit(selected)}
         >
-          {pending && <Spinner size={13} />}
+          {pending && <Spinner size={16} />}
           {t("rating.submit")}
         </Button>
       </div>

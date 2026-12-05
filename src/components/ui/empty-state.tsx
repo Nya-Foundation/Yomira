@@ -24,7 +24,7 @@ export function EmptyState({
     >
       {Icon && (
         <div className="mb-1 flex h-12 w-12 items-center justify-center rounded-full border border-border bg-surface">
-          <Icon size={22} className="text-faint-foreground" strokeWidth={1.75} />
+          <Icon size={24} className="text-faint-foreground" />
         </div>
       )}
       <p className="text-emphasis font-medium tracking-tight">{title}</p>

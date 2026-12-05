@@ -88,7 +88,7 @@ export function NewsPage() {
                   aria-label={t("news.openLink")}
                   className="shrink-0 gap-1"
                 >
-                  <ExternalLink size={13} strokeWidth={1.75} />
+                  <ExternalLink size={16} />
                   {t("news.openLink")}
                 </Button>
               )}
@@ -100,7 +100,7 @@ export function NewsPage() {
       </ul>
       <div className="flex h-14 items-center justify-center">
         {query.isFetchingNextPage ? (
-          <Spinner size={18} />
+          <Spinner size={20} />
         ) : (
           query.hasNextPage && (
             <Button variant="outline" size="sm" onClick={() => void query.fetchNextPage()}>

@@ -17,14 +17,14 @@ const variants: Record<Variant, string> = {
     "border border-border bg-transparent text-muted-foreground hover:text-foreground hover:border-border-strong hover:bg-surface-2",
   ghost: "text-muted-foreground hover:text-foreground hover:bg-surface-2",
   "ghost-link":
-    "inline-flex h-8 items-center rounded-md border border-border px-3 text-small text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground",
+    "tap-44 inline-flex h-8 items-center rounded-md border border-border px-3 text-small text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground pointer-coarse:h-9 pointer-coarse:px-3.5",
   subtle: "bg-surface-2 text-foreground hover:bg-overlay border border-border",
   danger:
     "border border-danger/30 bg-danger/10 text-danger hover:bg-danger/20",
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-7 px-2.5 text-small rounded-md",
+  sm: "tap-44 h-7 px-2.5 text-small rounded-md pointer-coarse:h-9 pointer-coarse:px-3.5",
   md: "h-9 px-3.5 text-base rounded-md",
   icon: "h-8 w-8 rounded-md",
 };

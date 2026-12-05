@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getFavorites, checkSignIn, isNotSignedIn, type FavoriteSort } from "../lib/api";
 import { cn } from "../lib/utils";
+import { SEGMENTED, segmentClass } from "../components/ui/tabs";
 import { GalleryGrid } from "../components/gallery/gallery-grid";
 import { GalleryViewToggle } from "../components/gallery/view-toggle";
 import { EmptyState } from "../components/ui/empty-state";
@@ -24,18 +25,13 @@ export function FavoritesPage() {
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-3">
         <GalleryViewToggle />
-        <div className="flex items-center rounded-md border border-border p-0.5">
+        <div className={cn(SEGMENTED, "shrink-0 p-0.5")}>
           {(["f", "p"] as const).map((s) => (
             <button
               key={s}
               onClick={() => setSort(s)}
               aria-pressed={sort === s}
-              className={cn(
-                "h-6 rounded px-2.5 text-small transition-colors duration-150",
-                sort === s
-                  ? "bg-accent/15 text-accent"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
+              className={cn("h-7.5 px-2.5", segmentClass(sort === s))}
             >
               {s === "f" ? t("favorites.sort.favorited") : t("favorites.sort.posted")}
             </button>

@@ -86,7 +86,7 @@ export function ModalHeader({
         aria-label={t("common.close")}
         className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-2 hover:text-foreground"
       >
-        <X size={18} strokeWidth={1.75} />
+        <X size={20} />
       </button>
     </div>
   );

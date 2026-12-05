@@ -1,6 +1,5 @@
 import { BookOpen, Pause, Play, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useBadgeColors } from "../../lib/categories";
 import { useT, type TKey } from "../../lib/i18n";
 import { readProgress } from "../../lib/reading-progress";
 import type { DownloadEntry, DownloadState } from "../../lib/types";
@@ -12,7 +11,7 @@ import { LabelSelect } from "./label-select";
 
 const STATE_VARIANTS: Record<DownloadState, "outline" | "accent" | "warning" | "danger" | "success"> = {
   none: "outline",
-  queued: "accent",
+  queued: "outline",
   downloading: "accent",
   paused: "warning",
   done: "success",
@@ -55,7 +54,6 @@ export function DownloadRow({
   const readerPath = `/read/${d.gid}/${d.token}?source=download`;
   const savedPosition = readProgress(d.gid);
   const progress = d.pages > 0 ? Math.min(1, d.finishedPages / d.pages) : 0;
-  const categoryColor = useBadgeColors().category(d.category as Parameters<ReturnType<typeof useBadgeColors>["category"]>[0]);
 
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-4">
@@ -82,13 +80,6 @@ export function DownloadRow({
           >
             {d.title}
           </Link>
-          {categoryColor && (
-            <span
-              aria-hidden
-              className="h-1.5 w-1.5 shrink-0 rounded-full"
-              style={{ backgroundColor: categoryColor }}
-            />
-          )}
           <Badge variant={STATE_VARIANTS[d.state]} className="shrink-0">
             {t(STATE_KEYS[d.state])}
           </Badge>
@@ -113,9 +104,9 @@ export function DownloadRow({
       </div>
 
       {d.finishedPages > 0 && <Link to={readerPath}
-        className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border px-3 text-small font-medium hover:bg-surface-2"
+        className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-small font-medium hover:bg-surface-2"
         aria-label={t("downloads.readOfflineTitle", { title: d.title })}>
-        <BookOpen size={15} />
+        <BookOpen size={16} />
         {t(savedPosition > 0 ? "downloads.resumeOffline" : "downloads.readOffline")}
       </Link>}
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
@@ -126,19 +117,16 @@ export function DownloadRow({
           disabled={busy}
         />
         {d.state === "downloading" || d.state === "queued" ? (
-          <Button variant="outline" size="icon" onClick={onPause} disabled={busy} aria-label={t("downloads.pause")}>
-            <Pause size={14} strokeWidth={1.75} />
+          <Button variant="outline" size="icon" className="h-9 w-9" onClick={onPause} disabled={busy} aria-label={t("downloads.pause")}>
+            <Pause size={16} />
+          </Button>
+        ) : d.state !== "done" ? (
+          <Button variant="outline" size="icon" className="h-9 w-9" onClick={onStart} disabled={busy} aria-label={t("downloads.start")}>
+            <Play size={16} />
           </Button>
         ) : (
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={onStart}
-            disabled={busy || d.state === "done"}
-            aria-label={t("downloads.start")}
-          >
-            <Play size={14} strokeWidth={1.75} />
-          </Button>
+          // Holds the column, so the controls beside it line up across rows.
+          <span aria-hidden className="w-9" />
         )}
         <Button
           variant="ghost"
@@ -146,9 +134,9 @@ export function DownloadRow({
           onClick={onRemove}
           disabled={busy}
           aria-label={t("downloads.remove")}
-          className="text-muted-foreground hover:text-danger"
+          className="h-9 w-9 text-muted-foreground hover:text-danger"
         >
-          <Trash2 size={14} strokeWidth={1.75} />
+          <Trash2 size={16} />
         </Button>
       </div>
     </div>

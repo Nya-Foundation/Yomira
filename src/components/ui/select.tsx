@@ -21,8 +21,8 @@ export const Select = forwardRef<
       {children}
     </select>
     <ChevronDown
-      size={14}
-      strokeWidth={1.75}
+      size={16}
+     
       className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-faint-foreground"
     />
   </div>
