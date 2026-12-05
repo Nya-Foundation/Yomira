@@ -1,180 +1,124 @@
-//! Tag-translation database: shared state, maintenance and suggestion API.
+//! Tag dictionary: shared state, maintenance and lookup API.
 //!
-//! See `db.rs` for the packed format / matching port and `download.rs` for
-//! the fetch logic. The [`TagDb`] handle lives in `AppState`; commands read
-//! it through it, and startup kicks a fire-and-forget weekly maintenance
-//! task that never propagates errors.
+//! See `db.rs` for parsing and matching and `download.rs` for the fetch
+//! logic. The [`TagDb`] handle lives in `AppState`; commands read it through
+//! it, and startup kicks a fire-and-forget weekly maintenance task that never
+//! propagates errors.
 
 mod db;
 mod download;
-mod sha1;
 
-pub use db::{namespace_to_prefix, Suggestion, TagDatabase, TagEntry, MAX_SUGGESTIONS};
+pub use db::{Suggestion, TagDatabase};
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use tokio::sync::RwLock;
 
-/// Handle to the tag DB shared through `AppState`.
+/// Handle to the tag dictionary shared through `AppState`.
 pub struct TagDb {
     dir: PathBuf,
     db: Arc<RwLock<Option<TagDatabase>>>,
-    /// sha1 of the packed artifact currently in memory ("" when absent).
-    version: Arc<RwLock<String>>,
 }
 
 impl TagDb {
-    /// Load any usable on-disk copy; the DB starts unavailable if there is
-    /// none or it fails verification.
-    pub fn load(dir: PathBuf) -> TagDb {
-        let loaded = download::load_from_disk(&dir);
-        let version = loaded
-            .as_ref()
-            .map(|(_, sha1)| sha1.clone())
-            .unwrap_or_default();
+    /// The dictionary starts unavailable; [`maintain`] reads the on-disk copy.
+    pub fn new(dir: PathBuf) -> TagDb {
         TagDb {
             dir,
-            db: Arc::new(RwLock::new(loaded.map(|(db, _)| db))),
-            version: Arc::new(RwLock::new(version)),
+            db: Arc::default(),
         }
     }
 
-    pub fn dir(&self) -> &PathBuf {
-        &self.dir
-    }
-
-    pub async fn suggest(&self, query: &str) -> Vec<Suggestion> {
-        let guard = self.db.read().await;
-        guard
-            .as_ref()
-            .map(|db| db.suggest(query))
-            .unwrap_or_default()
-    }
-
-    /// Cloneable inner handle so command handlers can move the DB into
-    /// `spawn_blocking`: `suggest` linear-scans ~200k entries and must not
-    /// occupy an async runtime worker.
+    /// Cloneable inner handle so command handlers can move the dictionary
+    /// into `spawn_blocking`: `suggest` scans every entry and must not occupy
+    /// an async runtime worker.
     pub fn inner(&self) -> Arc<RwLock<Option<TagDatabase>>> {
         self.db.clone()
     }
 
-    /// Exact translation for a packed-DB key like `f:big breasts`. The
-    /// database stores the literal string "null" for untranslated entries;
-    /// surface those as `None`, like the original's callers do.
-    pub async fn translate(&self, key: &str) -> Option<String> {
+    /// Translate `(namespace, name)` pairs under a single read guard: one lock
+    /// acquisition for a detail page's 50-150 tags instead of one per tag.
+    pub async fn translate_many<'a>(
+        &self,
+        tags: impl Iterator<Item = (&'a str, &'a str)>,
+    ) -> Vec<Option<String>> {
         let guard = self.db.read().await;
-        guard
-            .as_ref()
-            .and_then(|db| db.translate(key))
-            .filter(|t| t != "null")
-    }
-
-    /// Batch translation with a single read guard for the whole list — one
-    /// lock acquisition for a detail page's 50-150 tags instead of one per
-    /// tag. The "null" sentinel is filtered exactly like [`TagDb::translate`].
-    pub async fn translate_many(&self, keys: &[String]) -> Vec<Option<String>> {
-        let guard = self.db.read().await;
-        let Some(db) = guard.as_ref() else {
-            return vec![None; keys.len()];
-        };
-        keys.iter()
-            .map(|key| db.translate(key).filter(|t| t != "null"))
-            .collect()
+        tags.map(|(namespace, name)| {
+            let db = guard.as_ref()?;
+            db.translate(namespace, name).map(str::to_owned)
+        })
+        .collect()
     }
 
     /// `(available, version, entry_count)` for `tag_db_status`.
     pub async fn status(&self) -> (bool, String, usize) {
-        let guard = self.db.read().await;
-        match guard.as_ref() {
-            Some(db) => {
-                let version = self.version.read().await.clone();
-                (true, version, db.entry_count())
-            }
+        match self.db.read().await.as_ref() {
+            Some(db) => (true, db.version().to_owned(), db.entry_count()),
             None => (false, String::new(), 0),
         }
     }
 
-    /// Force or schedule a refresh and swap the result into memory.
-    pub async fn update(&self, force: bool) -> Result<(), String> {
-        let (db, sha1) = download::refresh(&self.dir, force).await?;
-        *self.version.write().await = sha1;
-        *self.db.write().await = Some(db);
+    /// Fetch what is published and swap it in if it is newer.
+    pub async fn update(&self) -> Result<(), String> {
+        let current = self
+            .db
+            .read()
+            .await
+            .as_ref()
+            .map(|db| db.version().to_owned());
+        if let Some(db) = download::refresh(&self.dir, current.as_deref()).await? {
+            *self.db.write().await = Some(db);
+        }
         Ok(())
     }
 }
 
-/// Startup maintenance: refresh only when the copy is missing or older than
-/// a week. Never panics and never surfaces errors — the feature is simply
-/// unavailable while offline, exactly like the original.
+/// Startup maintenance: read the on-disk copy, then refresh when there is none
+/// or the last check is older than a week. Parsing a few megabytes is kept off
+/// the startup path by doing it here. Never panics and never surfaces errors;
+/// the feature is simply unavailable while offline.
 pub async fn maintain(handle: Arc<TagDb>) {
-    if !download::needs_recheck(&handle.dir) {
-        return;
+    let dir = handle.dir.clone();
+    let on_disk = tokio::task::spawn_blocking(move || download::load_from_disk(&dir)).await;
+    if let Ok(Some(db)) = on_disk {
+        *handle.db.write().await = Some(db);
+        if !download::needs_recheck(&handle.dir) {
+            return;
+        }
     }
-    if let Err(e) = handle.update(false).await {
+    if let Err(e) = handle.update().await {
         eprintln!("[tags] background refresh failed: {e}");
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::db::tests::release;
     use super::*;
-    use base64::engine::general_purpose::STANDARD as BASE64;
-    use base64::Engine as _;
 
-    /// In-memory TagDb over a synthetic packed artifact.
-    fn test_db(lines: &[(&str, &str)]) -> TagDb {
-        let mut text = String::new();
-        for (en, zh) in lines {
-            text.push_str(en);
-            text.push('\r');
-            text.push_str(&BASE64.encode(zh.as_bytes()));
-            text.push('\n');
-        }
-        let mut packed = (text.len() as u32).to_be_bytes().to_vec();
-        packed.extend_from_slice(text.as_bytes());
-        let db = TagDatabase::from_packed(&packed).expect("synthetic blob parses");
+    fn test_db(db: Option<TagDatabase>) -> TagDb {
         TagDb {
             dir: PathBuf::new(),
-            db: Arc::new(RwLock::new(Some(db))),
-            version: Arc::new(RwLock::new(String::new())),
+            db: Arc::new(RwLock::new(db)),
         }
     }
 
     #[tokio::test]
-    async fn translate_returns_none_for_null_sentinel() {
-        let db = test_db(&[("f:big breasts", "巨乳"), ("m:males only", "null")]);
-        assert_eq!(db.translate("f:big breasts").await.as_deref(), Some("巨乳"));
-        assert_eq!(db.translate("m:males only").await, None);
-        assert_eq!(db.translate("f:missing").await, None);
-    }
-
-    #[tokio::test]
-    async fn translate_many_looks_up_all_keys_and_filters_null() {
-        let db = test_db(&[("f:big breasts", "巨乳"), ("m:males only", "null")]);
+    async fn translate_many_answers_in_order_and_skips_unknown_tags() {
+        let json = release(&[("female", "big breasts", "巨乳")]);
+        let db = test_db(Some(TagDatabase::from_json(&json).unwrap()));
         let out = db
-            .translate_many(&[
-                "f:big breasts".to_string(),
-                "m:males only".to_string(),
-                "f:missing".to_string(),
-            ])
+            .translate_many([("female", "big breasts"), ("female", "missing")].into_iter())
             .await;
-        assert_eq!(out.len(), 3);
-        assert_eq!(out[0].as_deref(), Some("巨乳"));
-        assert_eq!(out[1], None);
-        assert_eq!(out[2], None);
+        assert_eq!(out, [Some("巨乳".to_string()), None]);
     }
 
     #[tokio::test]
     async fn translate_many_with_unavailable_db_is_all_none() {
-        let db = TagDb {
-            dir: PathBuf::new(),
-            db: Arc::new(RwLock::new(None)),
-            version: Arc::new(RwLock::new(String::new())),
-        };
-        let out = db
-            .translate_many(&["f:x".to_string(), "m:y".to_string()])
+        let out = test_db(None)
+            .translate_many([("female", "x"), ("male", "y")].into_iter())
             .await;
-        assert_eq!(out, vec![None, None]);
+        assert_eq!(out, [None, None]);
     }
 }

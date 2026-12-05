@@ -125,7 +125,7 @@ Yomira builds on the work of **xiaojieonly and the Ehviewer_CN_SXJ contributors*
 and **Hippo Seven and the original EhViewer contributors**. The gallery parsers,
 URL construction, client behavior and portions of download and tag handling
 were adapted into Rust from that work. Chinese tag lookup uses the translation
-distribution maintained by [Mapaler/EhViewer](https://github.com/Mapaler/EhViewer).
+database maintained by [EhTagTranslation](https://github.com/EhTagTranslation/Database).
 
 The application is distributed under **GPL-3.0-only**. Upstream Apache-2.0
 portions retain their original terms and attribution. See [LICENSE](LICENSE),

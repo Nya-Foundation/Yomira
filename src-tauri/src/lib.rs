@@ -81,11 +81,9 @@ fn build_state(app: &tauri::App) -> Result<Built, Box<dyn std::error::Error>> {
         network.image_cache_size_mb.saturating_mul(1024 * 1024),
     )?);
 
-    // Tag-translation database: load any usable on-disk copy now; the
-    // weekly re-check runs fire-and-forget below.
-    let tag_db_dir = data_dir.join("tag_db");
-    std::fs::create_dir_all(&tag_db_dir)?;
-    let tag_db = Arc::new(tags::TagDb::load(tag_db_dir));
+    // Tag dictionary: read from disk and re-checked weekly by the
+    // fire-and-forget maintenance task below.
+    let tag_db = Arc::new(tags::TagDb::new(data_dir.join("tag_db")));
 
     // Downloads engine, driving the shared client above. `init` restores the
     // queue from the downloads table and scans the gallery dirs (resume).
@@ -160,7 +158,7 @@ pub fn run() {
                 state.cookie_store.clone(),
                 state.cookies_path.clone(),
             ));
-            // Tag DB weekly re-check: fire-and-forget, never fatal.
+            // Tag dictionary load and weekly re-check: never fatal.
             tauri::async_runtime::spawn(tags::maintain(state.tag_db.clone()));
             // Downloads engine: announce state changes to the webview and
             // start the worker pool (tauri runtime, never tokio::spawn here).
