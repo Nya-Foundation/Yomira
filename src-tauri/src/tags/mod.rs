@@ -59,7 +59,7 @@ impl TagDb {
         self.db.clone()
     }
 
-    /// Exact translation for a packed-DB key like `f:big_breasts`. The
+    /// Exact translation for a packed-DB key like `f:big breasts`. The
     /// database stores the literal string "null" for untranslated entries;
     /// surface those as `None`, like the original's callers do.
     pub async fn translate(&self, key: &str) -> Option<String> {
@@ -143,19 +143,19 @@ mod tests {
 
     #[tokio::test]
     async fn translate_returns_none_for_null_sentinel() {
-        let db = test_db(&[("f:big_breasts", "巨乳"), ("m:males_only", "null")]);
-        assert_eq!(db.translate("f:big_breasts").await.as_deref(), Some("巨乳"));
-        assert_eq!(db.translate("m:males_only").await, None);
+        let db = test_db(&[("f:big breasts", "巨乳"), ("m:males only", "null")]);
+        assert_eq!(db.translate("f:big breasts").await.as_deref(), Some("巨乳"));
+        assert_eq!(db.translate("m:males only").await, None);
         assert_eq!(db.translate("f:missing").await, None);
     }
 
     #[tokio::test]
     async fn translate_many_looks_up_all_keys_and_filters_null() {
-        let db = test_db(&[("f:big_breasts", "巨乳"), ("m:males_only", "null")]);
+        let db = test_db(&[("f:big breasts", "巨乳"), ("m:males only", "null")]);
         let out = db
             .translate_many(&[
-                "f:big_breasts".to_string(),
-                "m:males_only".to_string(),
+                "f:big breasts".to_string(),
+                "m:males only".to_string(),
                 "f:missing".to_string(),
             ])
             .await;

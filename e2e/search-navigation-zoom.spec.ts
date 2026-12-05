@@ -6,17 +6,17 @@ test("autocomplete adds bare second and third tags and edits a quoted middle ter
   const input = page.getByRole("combobox", { name: "Search galleries", exact: true });
   await input.fill("language:chinese tou");
   const suggestions = page.getByRole("listbox", { name: "Tag suggestions" });
-  await suggestions.getByRole("option", { name: /touhou_project/ }).click();
-  await expect(input).toHaveValue("language:chinese parody:touhou_project ");
+  await suggestions.getByRole("option", { name: /touhou project/ }).click();
+  await expect(input).toHaveValue('language:chinese parody:"touhou project" ');
   await input.pressSequentially("chin");
   await expect(suggestions.getByRole("option", { name: /chinese/ })).toBeVisible();
   await input.press("Enter");
-  await expect(input).toHaveValue("language:chinese parody:touhou_project language:chinese ");
+  await expect(input).toHaveValue('language:chinese parody:"touhou project" language:chinese ');
   await input.fill('language:chinese -parody:"tou hou" language:chinese');
   await input.press("Home");
   for (let i = 0; i < 'language:chinese -parody:"tou'.length; i++) await input.press("ArrowRight");
-  await suggestions.getByRole("option", { name: /touhou_project/ }).click();
-  await expect(input).toHaveValue("language:chinese -parody:touhou_project language:chinese");
+  await suggestions.getByRole("option", { name: /touhou project/ }).click();
+  await expect(input).toHaveValue('language:chinese -parody:"touhou project" language:chinese');
 });
 
 test("native autocomplete completes namespaces without spaces and recovers from a failed request", async ({ page }) => {

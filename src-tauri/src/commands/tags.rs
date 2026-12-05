@@ -80,13 +80,13 @@ pub struct TagTranslateRequest {
     pub name: String,
 }
 
-/// Build the packed-DB lookup key for one tag, EhViewer convention:
-/// `prefix + ":" + name` with the detail page's display-name spaces turned
-/// into underscores (`f:big_breasts`); misc tags are bare names. Unknown
-/// namespaces have no prefix and yield `None`.
+/// Build the packed-DB lookup key for one tag: the short namespace prefix
+/// followed by the name as the dictionary spells it, with spaces between
+/// words (`f:big breasts`); misc tags are bare names. Unknown namespaces have
+/// no prefix and yield `None`.
 fn build_translate_key(namespace: &str, name: &str) -> Option<String> {
     let prefix = namespace_to_prefix(namespace)?;
-    Some(format!("{}{}", prefix, name.replace(' ', "_")))
+    Some(format!("{}{}", prefix, name.replace('_', " ")))
 }
 
 #[tauri::command]
@@ -114,26 +114,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn builds_lookup_keys_per_ehviewer_convention() {
+    fn builds_lookup_keys_in_the_dictionary_spelling() {
         assert_eq!(
             build_translate_key("female", "big breasts").as_deref(),
-            Some("f:big_breasts")
+            Some("f:big breasts")
         );
         assert_eq!(
             build_translate_key("misc", "full color").as_deref(),
-            Some("full_color")
+            Some("full color")
         );
         // Namespaces with multi-letter prefixes keep them.
         assert_eq!(
             build_translate_key("cosplayer", "some one").as_deref(),
-            Some("cos:some_one")
+            Some("cos:some one")
         );
         // Unknown namespace → no lookup.
         assert_eq!(build_translate_key("bogus", "tag"), None);
-        // Underscore-only names pass through unchanged.
+        // A search-style spelling resolves to the same key.
         assert_eq!(
             build_translate_key("female", "big_breasts").as_deref(),
-            Some("f:big_breasts")
+            Some("f:big breasts")
         );
     }
 }

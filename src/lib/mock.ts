@@ -508,27 +508,27 @@ const NEWS_POOL: NewsItem[] = [
 
 /* ---------- public mock API ---------- */
 
-/** EhViewer-style keys (`namespace:name`, spaces normalized to underscores)
+/** `namespace:name` keys, spelled with spaces like the published dictionary,
  * for the small fixed translation dictionary used by the browser demo. */
 const MOCK_TAG_TRANSLATIONS: Record<string, string> = {
   "female:yuri": "百合",
   "artist:shimura0404": "志摩三四",
-  "misc:full_color": "全彩",
-  "female:sole_female": "唯一女性",
-  "female:schoolgirl_uniform": "校服",
+  "misc:full color": "全彩",
+  "female:sole female": "唯一女性",
+  "female:schoolgirl uniform": "校服",
   "female:stockings": "丝袜",
   "female:glasses": "眼镜",
   "female:twintails": "双马尾",
   "female:elf": "精灵",
   "female:maid": "女仆",
-  "male:sole_male": "唯一男性",
+  "male:sole male": "唯一男性",
   "language:chinese": "中文",
   "language:translated": "翻译",
   "language:speechless": "无对话",
   "misc:uncensored": "无修正",
   "misc:doujinshi": "同人志",
-  "misc:multi_work_series": "系列作品",
-  "artist:aoki_rin": "青木凛",
+  "misc:multi work series": "系列作品",
+  "artist:aoki rin": "青木凛",
 };
 
 interface MockTagRef {
@@ -723,7 +723,7 @@ export const mock = {
     await delay(60, 140);
     return tags.map(
       (tag) =>
-        MOCK_TAG_TRANSLATIONS[`${tag.namespace}:${tag.name.replace(/ /g, "_")}`] ?? null,
+        MOCK_TAG_TRANSLATIONS[`${tag.namespace}:${tag.name.replace(/_/g, " ")}`] ?? null,
     );
   },
 

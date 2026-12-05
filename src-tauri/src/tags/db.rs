@@ -186,8 +186,11 @@ impl TagDatabase {
     ///   or the translation by case-insensitive-ASCII prefix.
     /// * a bare prefix matches tag names/translations by prefix and, in
     ///   addition, yields namespace suggestions for matching namespaces.
+    /// * an underscore matches a space: the dictionary spells multi-word tags
+    ///   with spaces, while a search term joins the words with underscores.
     pub fn suggest(&self, keyword: &str) -> Vec<Suggestion> {
-        let keyword = keyword.trim();
+        let keyword = keyword.trim().replace('_', " ");
+        let keyword = keyword.as_str();
         if keyword.is_empty() {
             return Vec::new();
         }
@@ -351,10 +354,10 @@ mod tests {
     #[test]
     fn unpacks_prefix_namespaces() {
         let db = db(&[
-            ("f:sole_female", "唯一女性"),
+            ("f:sole female", "唯一女性"),
             ("a:shindol", "新堂エル"),
             ("loc:beach", "沙滩"),
-            ("full_color", "全彩"),
+            ("full color", "全彩"),
         ]);
         // The real artifact ends with a trailing '\n'; like the original's
         // String.split("\n"), that yields one final empty untranslated entry.
@@ -363,7 +366,7 @@ mod tests {
             db.entries[0],
             TagEntry {
                 namespace: "female".into(),
-                name: "sole_female".into(),
+                name: "sole female".into(),
                 translated: "唯一女性".into(),
             }
         );
@@ -371,7 +374,7 @@ mod tests {
         assert_eq!(db.entries[2].namespace, "location");
         // Bare tags land in misc.
         assert_eq!(db.entries[3].namespace, "misc");
-        assert_eq!(db.entries[3].name, "full_color");
+        assert_eq!(db.entries[3].name, "full color");
         assert_eq!(db.entries[4].name, "");
         assert_eq!(db.entries[4].translated, "null");
     }
@@ -415,13 +418,13 @@ mod tests {
     #[test]
     fn suggest_is_case_insensitive_ascii_prefix() {
         let db = db(&[
-            ("f:big_breasts", "巨乳"),
+            ("f:big breasts", "巨乳"),
             ("f:blowjob", "口交"),
             ("m:bigs", "大数据"),
         ]);
         let hints = db.suggest("f:BIG");
         assert_eq!(hints.len(), 1);
-        assert_eq!(hints[0].name, "big_breasts");
+        assert_eq!(hints[0].name, "big breasts");
         assert!(hints.iter().all(|h| h.namespace == "female"));
         let bare = db.suggest("Blow");
         assert_eq!(bare.len(), 1);
@@ -430,11 +433,28 @@ mod tests {
 
     #[test]
     fn suggest_matches_translated_prefix_for_chinese_input() {
-        let db = db(&[("f:sole_female", "唯一女性"), ("m:sole_male", "唯一男性")]);
+        let db = db(&[("f:sole female", "唯一女性"), ("m:sole male", "唯一男性")]);
         let hints = db.suggest("唯一");
         assert_eq!(hints.len(), 2);
         assert!(hints.iter().any(|h| h.namespace == "female"));
         assert!(hints.iter().any(|h| h.namespace == "male"));
+    }
+
+    #[test]
+    fn underscore_in_the_keyword_matches_a_dictionary_space() {
+        let db = db(&[
+            ("c:ai hoshino", "星野爱"),
+            ("f:sole female", "唯一女性"),
+            ("o:ai generated", "AI生成"),
+        ]);
+        let names = |keyword: &str| -> Vec<String> {
+            db.suggest(keyword).into_iter().map(|h| h.name).collect()
+        };
+        assert_eq!(names("ai_"), ["ai hoshino", "ai generated"]);
+        assert_eq!(names("ai_g"), ["ai generated"]);
+        assert_eq!(names("ai g"), ["ai generated"]);
+        assert_eq!(names("female:sole_f"), ["sole female"]);
+        assert!(names("ai_x").is_empty());
     }
 
     #[test]
@@ -471,7 +491,7 @@ mod tests {
     #[test]
     fn suggest_caps_at_original_limit() {
         let lines: Vec<(String, String)> = (0..60)
-            .map(|i| (format!("f:tag_{i:02}"), format!("标签{i:02}")))
+            .map(|i| (format!("f:tag {i:02}"), format!("标签{i:02}")))
             .collect();
         let lines: Vec<(&str, &str)> = lines
             .iter()
@@ -517,9 +537,9 @@ mod tests {
     fn untranslated_entries_carry_null_sentinel() {
         // The packed DB stores the literal "null" for untranslated tags;
         // TagDb::translate is what filters it to None.
-        let db = db(&[("f:not_translated", "null"), ("f:yuri", "百合")]);
+        let db = db(&[("f:not translated", "null"), ("f:yuri", "百合")]);
         assert_eq!(db.translate("f:yuri").as_deref(), Some("百合"));
-        assert_eq!(db.translate("f:not_translated").as_deref(), Some("null"));
+        assert_eq!(db.translate("f:not translated").as_deref(), Some("null"));
         assert_eq!(db.translate("f:missing"), None);
     }
 }
