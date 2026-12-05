@@ -190,18 +190,15 @@ pub fn apply_session(store: &InMemoryCookieStore, keys: &SessionKeys) -> Result<
     Ok(())
 }
 
-/// Full pasted-string sign-in: parse, install, then verify against the live
-/// site like the original sign-in scenes do (fetch the site homepage and run
-/// the `SignInParser` heuristics).
-pub async fn sign_in_with_cookies(
-    client: &EhClient,
+/// Make `session` the store's only cookies. Replacing rather than merging
+/// keeps a previous account's cookies, `igneous` above all, from riding along
+/// with the new member id.
+pub fn replace_session(
     store: &InMemoryCookieStore,
-    cookies: &str,
+    session: HashMap<String, String>,
 ) -> Result<(), EhError> {
-    let parsed = parse_cookie_paste(cookies)?;
-    let keys = session_keys(&parsed)?;
-    apply_session(store, &keys)?;
-    verify_sign_in(client).await
+    store.clear()?;
+    store.restore(session)
 }
 
 /// Confirm the session against the live site. The homepage HTML does NOT
@@ -357,6 +354,33 @@ mod tests {
             EhCookieStore::get_cookie_value(&store, &forums, "ipb_member_id").as_deref(),
             Some("123")
         );
+    }
+
+    #[test]
+    fn replacing_a_session_leaves_nothing_of_the_previous_account() {
+        let ex = reqwest::Url::parse("https://exhentai.org/").unwrap();
+        let store = InMemoryCookieStore::new();
+        let previous = SessionKeys {
+            member_id: "1".into(),
+            pass_hash: "old".into(),
+            igneous: Some("old-igneous".into()),
+        };
+        apply_session(&store, &previous).unwrap();
+
+        let candidate = InMemoryCookieStore::new();
+        let next = SessionKeys {
+            member_id: "2".into(),
+            pass_hash: "new".into(),
+            igneous: None,
+        };
+        apply_session(&candidate, &next).unwrap();
+        replace_session(&store, candidate.dump().unwrap()).unwrap();
+
+        assert_eq!(
+            store.get_cookie_value(&ex, KEY_MEMBER_ID).as_deref(),
+            Some("2")
+        );
+        assert_eq!(store.get_cookie_value(&ex, KEY_IGNEOUS), None);
     }
 
     #[test]

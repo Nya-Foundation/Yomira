@@ -123,6 +123,26 @@ async fn close_during_cookie_read_prevents_late_validation() {
 }
 
 #[tokio::test]
+async fn validation_that_cannot_reach_the_site_is_tried_again() {
+    let (_tx, rx) = tokio::sync::watch::channel(false);
+    let unreachable = reqwest::get("not a url").await.unwrap_err();
+    let mut failures = vec![EhError::from(unreachable)];
+    let validations = AtomicUsize::new(0);
+    let result = await_webview_session(
+        || std::future::ready(Ok(webview_session(vec![member(), password()]))),
+        |keys| {
+            validations.fetch_add(1, Ordering::SeqCst);
+            std::future::ready(failures.pop().map_or(Ok(keys), Err))
+        },
+        rx,
+    )
+    .await
+    .unwrap();
+    assert_eq!(validations.load(Ordering::SeqCst), 2);
+    assert_eq!(result.member_id, "synthetic-member");
+}
+
+#[tokio::test]
 async fn rejected_candidate_is_returned_as_error_without_success() {
     let (_tx, rx) = tokio::sync::watch::channel(false);
     let result = await_webview_session(
