@@ -86,6 +86,9 @@ export function DownloadOptionsSection({
           </Button>
         </span>
       </Tooltip>
+      {!signedIn && (
+        <p className="w-full text-caption text-faint-foreground">{t("detail.downloadsGuestHint")}</p>
+      )}
 
       <Dialog open={torrentsOpen} onOpenChange={setTorrentsOpen} title={t("detail.torrentsTitle")}>
         {torrentsQuery.isLoading ? (

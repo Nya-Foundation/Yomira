@@ -44,7 +44,7 @@ export function PreviewPager({
           <Link
             key={p.index}
             to={`/read/${gid}/${token}?p=${p.index}`}
-            className="block overflow-hidden rounded-md border border-border bg-surface-2 transition-[border-color] duration-150 hover:border-border-strong"
+            className="flex flex-col overflow-hidden rounded-md border border-border bg-surface-2 transition-[border-color] duration-150 hover:border-border-strong"
           >
             <CachedImage
               url={p.thumb}
@@ -52,6 +52,9 @@ export function PreviewPager({
               style={{ aspectRatio: `${p.width}/${p.height}` }}
               className="w-full object-cover"
             />
+            <span aria-hidden className="mt-auto py-0.5 text-center text-caption tabular-nums text-faint-foreground">
+              {p.index + 1}
+            </span>
           </Link>
         ))}
         {query.isLoading &&

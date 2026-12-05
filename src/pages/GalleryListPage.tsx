@@ -36,6 +36,7 @@ import {
 import { MODE_CAPS } from "../lib/list-modes";
 import { infiniteGridProps } from "../lib/infinite-grid";
 import { useDebounced } from "../lib/use-debounced";
+import { useMediaQuery } from "../lib/use-media-query";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { cn } from "../lib/utils";
 
@@ -129,6 +130,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
   // label and an empty input, so it appears once there is something in it.
   const [quickAdding, setQuickAdding] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const wide = useMediaQuery("(min-width: 640px)");
   const autocomplete = useTagAutocomplete({
     query: searchInput,
     inputRef: searchRef,
@@ -301,7 +303,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
                 setHistFocused(false);
                 commitSearch();
               }}
-              placeholder={t("list.searchPlaceholder")}
+              placeholder={t(wide ? "list.searchPlaceholder" : "list.searchPlaceholderShort")}
               className="pl-8 pr-9 pointer-coarse:pr-15"
               aria-label={t("list.searchAria")}
             />
@@ -324,7 +326,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
             aria-label={t("list.categoryFilters")}
           >
             <Filter size={14} />
-            {t("list.categories")}
+            <span className="hidden sm:inline">{t("list.categories")}</span>
             {activeCatCount > 0 && (
               <span className="rounded bg-accent/25 px-1 text-caption">{activeCatCount}</span>
             )}

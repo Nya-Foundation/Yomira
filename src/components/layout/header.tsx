@@ -50,7 +50,7 @@ export function Header({ onOpenPalette }: { onOpenPalette: () => void }) {
           onClick={() => navigate("/", { state: { focusSearch: true } })}
           aria-label={t("list.searchAria")}
           className={cn(
-            "flex h-9 w-9 sm:w-48 items-center gap-2 rounded-lg border border-border bg-surface px-2.5",
+            "flex h-9 w-9 sm:w-56 items-center gap-2 rounded-lg border border-border bg-surface px-2.5",
             "text-small text-faint-foreground transition-colors duration-150 hover:border-border-strong hover:text-muted-foreground",
           )}
         >

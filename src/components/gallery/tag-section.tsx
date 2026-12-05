@@ -27,7 +27,7 @@ export function TagSection({
         <div className="space-y-2.5">
           {tags.map((group) => (
             <div key={group.namespace} className="flex flex-wrap items-center gap-1.5">
-              <span className="flex w-24 shrink-0 items-center gap-1.5 text-caption font-medium uppercase tracking-wide text-faint-foreground">
+              <span className="flex w-28 shrink-0 items-center gap-1.5 text-caption font-medium uppercase tracking-wide text-faint-foreground">
                 <span
                   aria-hidden
                   className="h-1.5 w-1.5 shrink-0 rounded-full"

@@ -107,6 +107,7 @@ const en = {
 
   // gallery list toolbar
   "list.searchPlaceholder": "Search titles, tags, uploaders — try language:english",
+  "list.searchPlaceholderShort": "Search titles, tags, uploaders",
   "list.searchAria": "Search galleries",
   "list.clearSearch": "Clear search",
   "list.categories": "Categories",
@@ -186,6 +187,7 @@ const en = {
   "detail.torrents": "Torrents ({n})",
   "detail.archiver": "Archiver download",
   "detail.downloadsNeedSignIn": "Sign in to use this",
+  "detail.downloadsGuestHint": "Torrents and archive downloads need an account.",
   "detail.torrentsTitle": "Torrents",
   "detail.torrentEmpty": "No torrents for this gallery.",
   "detail.torrentMeta": "{size} - seeds {seeds}, peers {peers}, downloads {downloads}",
@@ -642,6 +644,7 @@ const zh: Record<TKey, string> = {
   "jump.rangeHint": "共 {n} 页",
 
   "list.searchPlaceholder": "搜索标题、标签、上传者 — 试试 language:chinese",
+  "list.searchPlaceholderShort": "搜索标题、标签、上传者",
   "list.searchAria": "搜索画廊",
   "list.clearSearch": "清除搜索",
   "list.categories": "分类",
@@ -717,6 +720,7 @@ const zh: Record<TKey, string> = {
   "detail.torrents": "种子（{n}）",
   "detail.archiver": "归档下载",
   "detail.downloadsNeedSignIn": "登录后可用",
+  "detail.downloadsGuestHint": "种子和归档下载需要登录账号。",
   "detail.torrentsTitle": "种子",
   "detail.torrentEmpty": "该画廊暂无种子。",
   "detail.torrentMeta": "{size} - 种子 {seeds}，节点 {peers}，下载 {downloads}",

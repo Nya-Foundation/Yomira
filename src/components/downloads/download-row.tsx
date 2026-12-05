@@ -12,7 +12,7 @@ import { LabelSelect } from "./label-select";
 
 const STATE_VARIANTS: Record<DownloadState, "outline" | "accent" | "warning" | "danger" | "success"> = {
   none: "outline",
-  queued: "accent",
+  queued: "outline",
   downloading: "accent",
   paused: "warning",
   done: "success",
@@ -129,14 +129,8 @@ export function DownloadRow({
           <Button variant="outline" size="icon" onClick={onPause} disabled={busy} aria-label={t("downloads.pause")}>
             <Pause size={14} strokeWidth={1.75} />
           </Button>
-        ) : (
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={onStart}
-            disabled={busy || d.state === "done"}
-            aria-label={t("downloads.start")}
-          >
+        ) : d.state !== "done" && (
+          <Button variant="outline" size="icon" onClick={onStart} disabled={busy} aria-label={t("downloads.start")}>
             <Play size={14} strokeWidth={1.75} />
           </Button>
         )}
