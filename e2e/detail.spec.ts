@@ -4,6 +4,19 @@ const COMMENTERS =
   /archive_rat|page_turner|quiet_reader|melon_bread|exv_fan|thumbnail enjoyer/;
 
 test.describe("gallery detail", () => {
+  test("uploader link opens the first page of that uploader's galleries", async ({ page }) => {
+    await page.addInitScript(() => {
+      sessionStorage.setItem("exviewer.liststate.home", JSON.stringify({
+        params: { search: "garden" }, searchInput: "garden", startPage: 5,
+      }));
+    });
+    await page.goto("/gallery/1000001/486ef");
+    await page.getByRole("link", { name: "sakura_scans", exact: true }).click();
+
+    await expect(page.getByRole("combobox", { name: "Search galleries" })).toHaveValue("uploader:sakura_scans");
+    await expect(page.locator('main a[href="/gallery/1000001/486ef"]')).toBeVisible();
+    await expect(page.locator('main a[href^="/gallery/"]').filter({ hasNotText: "sakura_scans" })).toHaveCount(0);
+  });
   test("detail page renders title, tag pills and comments with authors", async ({
     page,
   }) => {

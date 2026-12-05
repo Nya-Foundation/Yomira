@@ -241,7 +241,7 @@ function matchesSearch(g: GalleryInfo, query: string, enableTags: boolean): bool
     if (tok.startsWith("category:")) {
       return g.category.toLowerCase().replace(" ", "_") === tok.slice(9);
     }
-    if (tok.startsWith("uploader:")) return g.uploader === tok.slice(9);
+    if (tok.startsWith("uploader:")) return g.uploader.toLowerCase().replace(/\s+/g, "_") === tok.slice(9);
     if (tok.startsWith("tag:")) return tags.includes(tok.slice(4));
     return (
       g.title.toLowerCase().includes(tok) ||
