@@ -48,8 +48,9 @@ traces do not belong in Git. Reproducible profiling summaries under
 
 CI runs TypeScript, frontend unit and browser tests, release-tooling tests,
 the Content Security Policy check, Rust formatting, Clippy and Rust tests.
-Platform jobs compile installable bundles. These do not prove live-site
-compatibility or physical-device behavior. Use synthetic regression fixtures
+Platform jobs compile installable bundles for pull requests that change more
+than frontend sources and tests, and for every release. These do not prove
+live-site compatibility or physical-device behavior. Use synthetic regression fixtures
 and record native manual checks separately.
 
 `bun run check:csp` serves the production build with the configured policy as
