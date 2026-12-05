@@ -5,8 +5,8 @@ test("suggests every term, preserves exclusions and replaces only the caret's te
   const query = 'language:english -parody:"tou hou" artist:someone';
   const token = tagTokenAt(query, query.indexOf('hou') + 2)!;
   expect(token.query).toBe('parody:tou_ho');
-  const next = insertTagSuggestion(query, token, { namespace: "parody", name: "touhou_project", translated: "" });
-  expect(next.text).toBe('language:english -parody:touhou_project artist:someone');
+  const next = insertTagSuggestion(query, token, { namespace: "parody", name: "touhou project", translated: "" });
+  expect(next.text).toBe('language:english -parody:"touhou project" artist:someone');
   expect(tagTokenAt('language:english chin', 21)?.query).toBe('chin');
   expect(tagTokenAt('language:english ', 17)).toBeNull();
   expect(tagTokenAt('rating:>=4.5', 12)).toBeNull();

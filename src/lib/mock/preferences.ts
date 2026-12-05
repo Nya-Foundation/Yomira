@@ -137,14 +137,14 @@ export async function setNetworkConfig(config: NetworkConfig): Promise<boolean> 
 }
 
 const MOCK_TAG_SUGGESTIONS: TagSuggestion[] = [
-  { namespace: "female", name: "sole_female", translated: "唯一女性" },
+  { namespace: "female", name: "sole female", translated: "唯一女性" },
   { namespace: "female", name: "blowjob", translated: "口交" },
-  { namespace: "female", name: "big_breasts", translated: "巨乳" },
+  { namespace: "female", name: "big breasts", translated: "巨乳" },
   { namespace: "male", name: "yaoi", translated: "耽美" },
   { namespace: "male", name: "shotacon", translated: "正太" },
   { namespace: "language", name: "chinese", translated: "中文" },
   { namespace: "artist", name: "shindol", translated: "新堂エル" },
-  { namespace: "parody", name: "touhou_project", translated: "东方Project" },
+  { namespace: "parody", name: "touhou project", translated: "东方Project" },
 ];
 
 function startsWithCi(haystack: string, needle: string): boolean {
@@ -152,7 +152,9 @@ function startsWithCi(haystack: string, needle: string): boolean {
 }
 
 function mockSuggest(query: string): TagSuggestion[] {
-  const q = query.trim();
+  // Like the native matcher: the dictionary spells multi-word tags with
+  // spaces, and a search term joins the words with underscores.
+  const q = query.trim().replace(/_/g, " ");
   if (!q) return [];
   const out: TagSuggestion[] = [];
   const colon = q.indexOf(":");

@@ -20,12 +20,11 @@ test.describe("search", () => {
   }) => {
     const searchInput = await openHomeWithSeededHistory(page);
 
-    await searchInput.fill("female:s");
+    await searchInput.fill("female:sole_f");
 
     const listbox = page.getByRole("listbox", { name: "Tag suggestions" });
     await expect(listbox).toBeVisible({ timeout: 10_000 });
-    // mock suggestion dictionary always includes this namespace-narrowed hit
-    await expect(listbox.getByRole("option", { name: /sole_female/ })).toBeVisible();
+    await expect(listbox.getByRole("option", { name: /sole female/ })).toBeVisible();
   });
 
   test("focusing the empty search input shows the search-history dropdown", async ({
