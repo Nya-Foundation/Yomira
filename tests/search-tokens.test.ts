@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { insertTagSuggestion, tagTokenAt } from "../src/lib/search-tokens";
+import { insertTagSuggestion, tagTokenAt, uploaderSearch } from "../src/lib/search-tokens";
 
 test("suggests every term, preserves exclusions and replaces only the caret's term", () => {
   const query = 'language:english -parody:"tou hou" artist:someone';
@@ -19,4 +19,11 @@ test("namespace completion stays inside the term and names containing spaces are
   expect(next.caret).toBe(next.text.length);
   const named = insertTagSuggestion(next.text, tagTokenAt(next.text, next.caret)!, { namespace: "parody", name: "touhou project", translated: "" });
   expect(named.text).toBe('language:english parody:"touhou project" ');
+});
+
+test("a disowned or missing uploader has no search", () => {
+  expect(uploaderSearch("sakura_scans")).toBe("uploader:sakura_scans");
+  expect(uploaderSearch(" two words ")).toBe("uploader:two_words");
+  expect(uploaderSearch("(Disowned)")).toBeNull();
+  expect(uploaderSearch("  ")).toBeNull();
 });
