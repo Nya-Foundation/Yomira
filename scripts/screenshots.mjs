@@ -7,7 +7,7 @@ const output = new URL('../docs/screenshots/', import.meta.url);
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch();
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: 'en-US' });
   context.setDefaultTimeout(30_000);
   // A fresh browser profile and local-only requests keep captures independent of accounts.
   await context.route('**/*', route => {
@@ -21,7 +21,6 @@ try {
       params: { categories: ['Non-H'] }, searchInput: '', startPage: 0,
     }));
     localStorage.setItem('exviewer.settings', JSON.stringify({ theme: 'dark', language: 'en' }));
-    localStorage.setItem('exviewer.downloads.seeded', '1');
   });
   const page = await context.newPage();
   const errors = [];
@@ -29,14 +28,14 @@ try {
 
   async function capture(name, { images = true } = {}) {
     await page.evaluate(() => document.fonts.ready);
-    // Wait for every visible image, including images still represented by a loading skeleton.
+    // Wait for every visible image; a retry button or a skeleton means one is still missing.
     await page.waitForFunction(requireImages => {
       const visible = element => {
         const rect = element.getBoundingClientRect();
         return rect.width > 0 && rect.height > 0 && rect.top < innerHeight && rect.bottom > 0
           && rect.left < innerWidth && rect.right > 0 && getComputedStyle(element).visibility !== 'hidden';
       };
-      if ([...document.querySelectorAll('[role="img"], .animate-pulse, .animate-spin')].some(visible)) return false;
+      if ([...document.querySelectorAll('[role="img"] button, .animate-pulse, .animate-spin')].some(visible)) return false;
       const images = [...document.images].filter(visible);
       return (!requireImages || images.length > 0) && images.every(image => image.complete && image.naturalWidth > 0);
     }, images);
@@ -62,31 +61,10 @@ try {
   await expect(page.getByRole('slider', { name: 'Page', exact: true })).toBeVisible();
   await capture('reader.png');
 
-  await page.evaluate(galleries => {
-    localStorage.setItem('exviewer.download-labels', JSON.stringify(['Field notes']));
-    localStorage.setItem('exviewer.downloads', JSON.stringify(galleries.slice(0, 3).map((gallery, index) => ({
-      gid: gallery.gid, token: gallery.token, state: index === 0 ? 'done' : 'paused',
-      label: 'Field notes', finishedPages: index === 0 ? gallery.pages : 12 + index * 9,
-      error: null, time: 1788739200000 - index * 3600000,
-    }))));
-  }, galleries);
-  await page.goto(origin + '/downloads');
-  await expect(page.getByRole('link', { name: /^Read offline:/ }).first()).toBeVisible();
-  await capture('offline-downloads.png');
-  await page.goto(origin + reader + '?source=download');
-  await expect(page.getByRole('status').filter({ hasText: 'Offline' })).toBeVisible();
-  await capture('offline-reader.png');
-
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(origin);
   await expect(page.locator('a[data-density]').first()).toBeVisible();
   await capture('gallery-list-mobile.png');
-  await page.getByRole('button', { name: 'More', exact: true }).click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await capture('navigation-mobile.png', { images: false });
-  await page.goto(origin + '/downloads');
-  await expect(page.getByRole('link', { name: /^Read offline:/ }).first()).toBeVisible();
-  await capture('downloads-mobile.png');
   await page.evaluate(() => localStorage.setItem('exviewer.settings', JSON.stringify({ theme: 'light', language: 'en' })));
   await page.goto(origin + '/settings');
   await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();

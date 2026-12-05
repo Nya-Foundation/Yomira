@@ -10,9 +10,9 @@ app version. Reproduce it with synthetic or public data where you can.
 
 ## Set up and verify
 
-Follow the [README](README.md#develop-locally) and platform
+Follow the [README](README.md#development) and the per-platform
 [build instructions](docs/BUILDS.md). Use Bun and commit its lockfile when
-dependencies change. Rust and Node versions are recorded in the repository.
+dependencies change. The Rust and Node versions are pinned in the repository.
 
 Before submitting a pull request, run:
 
@@ -50,14 +50,15 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 ## Code and design
 
 Keep route coordination in pages, feature UI in its component directory,
-typed IPC in the API domain modules, and network/filesystem work in Rust.
+typed IPC in the API modules, and network and filesystem work in Rust; see
+[Architecture](docs/ARCHITECTURE.md).
 Prefer a direct implementation over an abstraction with one caller. Preserve
 persisted identifiers and schemas unless the change includes a migration.
 Parser changes need representative synthetic fixtures, including failure cases.
 
 Follow the [design system](docs/DESIGN_SYSTEM.md). Check keyboard focus, touch
-targets, loading/error states, both themes and narrow viewports. Add or update
-English and Chinese strings together.
+targets, loading and error states, both themes and narrow viewports. Add or
+update English and Chinese strings together.
 
 ## Commit messages
 

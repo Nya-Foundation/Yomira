@@ -1,133 +1,97 @@
-# Releasing Yomira
+# Releasing
 
-## One-time GitHub setup
-
-1. Push the repository to GitHub with `main` as its default branch.
-2. Add the repository Actions secrets `ANDROID_KEYSTORE_BASE64`,
-   `ANDROID_KEY_ALIAS`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_PASSWORD`.
-   Keep the keystore outside Git and back it up securely. See
-   [Android signing](BUILDS.md#android) and
-   [Tauri's signing guide](https://v2.tauri.app/distribute/sign/android/).
-3. Set the repository Actions variable `RELEASE_ENABLED` to `true` when ready
-   to distribute packages. Until then, running the Release workflow does nothing.
-4. Allow the release job's `GITHUB_TOKEN` to write repository contents. If main
-   is protected, the release bot needs permission to push its version commit;
-   adapt your ruleset or use a narrowly scoped GitHub App token. Do not give
-   write credentials to pull-request workflows.
-
-No npm token is needed: this is an application, not a published npm package.
-Desktop signing certificates are not yet configured. Android release signing
-is mandatory; unsigned CI APKs are build artifacts, not installable releases.
-
-## Android release signing identity
-
-The public release certificate uses RSA-4096. Its SHA-256 fingerprint is:
-
-```text
-f8f48add1dec22298d055e320ae37a1d8c28948b07c81d1011d9069aea978447
-```
-
-Use `apksigner verify --print-certs <apk>` to compare an APK's signer with this
-fingerprint. The private PKCS12 keystore and passwords are kept outside the
-repository and supplied to the release workflow through Actions secrets.
-
-This identity differs from the earlier local test-build key. Those installations
-cannot update directly to release APKs; switching requires uninstalling the test
-build first, which removes its private app data. Preserve anything you need
-before switching. Future release APKs use this same release identity.
+Merging a pull request never publishes anything. Changes collect on `main`
+until a maintainer cuts a release, which publishes all of them under one
+version.
 
 ## Cutting a release
 
-Merging a pull request never publishes anything. Changes collect on `main`
-until a maintainer decides they are worth a version:
-
 1. Wait for CI to pass on the tip of `main`, and hold further merges until the
    release finishes.
-2. Optionally preview the version with `bun run release:plan`.
-3. Run the **Release** workflow on `main` from the Actions tab, or
+2. Optionally preview the version with `bun run release:plan`. It is a dry run
+   and needs access to the GitHub repository.
+3. Run the **Release** workflow on `main` from the Actions tab, or with
    `gh workflow run release.yml --ref main`.
 
-One run releases every commit since the previous `v*` tag under a single
-version, with release notes for all of them. The largest change decides the
-bump: several fixes and one feature make one minor release. When nothing since
-the last tag calls for a version, planning reports that no release is needed
-and the run ends. A run started from any other branch is skipped.
+When nothing since the last tag calls for a version, the run reports that no
+release is needed and ends. A run started from another branch is skipped.
 
 ## Version policy
 
-[semantic-release](https://github.com/semantic-release/semantic-release)
-reads Conventional Commits on `main` since the previous `v*` release tag:
+[semantic-release](https://github.com/semantic-release/semantic-release) reads
+the Conventional Commits on `main` since the previous `v*` tag. The largest
+change decides the version: several fixes and one feature make one minor
+release.
 
 | Commit | Release |
 | --- | --- |
 | `fix: ...`, `perf: ...` | Patch |
 | `feat: ...` | Minor |
 | `BREAKING CHANGE: ...` footer | Major |
-| `docs: ...`, `chore: ...`, `refactor: ...`, `test: ...`, `ci: ...` | None alone |
+| `docs`, `chore`, `refactor`, `test`, `ci` | None on their own |
 
-Use squash-merge PR titles that follow this convention. To signal a breaking
-change reliably, include a `BREAKING CHANGE:` footer in the merged commit.
-The first automated release is **1.0.0** when no prior release tag exists;
-`CHANGELOG.md` records earlier local development versions without inventing
-historical Git releases. If maintaining a pre-1.0 series, create a deliberate
-baseline tag on the corresponding source commit before enabling releases.
+Pull requests are squash-merged, so the pull-request title is the commit that
+counts. Minor and patch numbers must stay within 0–999 to fit Android's
+version code. There are no prerelease channels.
 
-Stable versions must fit Android's version-code scheme: minor and patch are
-0–999 and the resulting code must not exceed 2,100,000,000. Prerelease channels
-are not configured.
+## What a run does
 
-## Pipeline
+1. Plans the next version without publishing, and stops if Android signing is
+   not configured.
+2. Runs the full checks.
+3. Builds Windows x64, Linux x64, macOS ARM64, macOS x64 and Android ARM from
+   the tip of `main`, stamping the planned version into `package.json`,
+   `Cargo.toml`, `Cargo.lock` and `tauri.conf.json`.
+4. Signs and verifies the Android APK. The key exists only in a temporary
+   directory during signing and is never available to pull-request builds.
+5. Checks that `main` still points at the tested commit, recomputes the
+   version, and rejects missing, empty or unexpected packages.
+6. Commits the version change with `[skip ci]`, tags it, and publishes six
+   packages and `SHA256SUMS` to GitHub Releases with notes generated from the
+   commits.
 
-Documentation-only pushes and pull requests skip the full CI checks and platform
-builds. READMEs, contribution/changelog documents, `docs/`, issue/PR templates,
-and the screenshot capture script run only the lightweight Documentation checks
-for repository hygiene, local links, and script syntax. Changes to application
-code, dependencies, workflows, or bundled license notices still run the full
-checks. Platform packages are built only for pull requests that change
-something outside `src/`, `e2e/` and `tests/`: the checks already make the
-production frontend build, and nothing else in a package depends on those
-directories. Pushes to main run the checks alone, because a release run builds
-every platform. Manual CI dispatch always runs the full pipeline.
+Releases are serialized and never cancelled. If `main` advances during a run,
+the run stops before publishing; run it again once `main` has settled.
 
-If branch protection is enabled later, do not require the path-filtered CI or
-Documentation workflows on every PR: GitHub leaves skipped workflow checks
-pending. See [GitHub's path-filter documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore).
+Desktop packages are not signed, and there is no in-app updater, store upload
+or iOS build.
 
-1. When a maintainer runs the Release workflow, plan the next version without
-   publishing.
-2. Run repository hygiene, frontend, browser and Rust checks.
-3. Build Windows x64, Linux x64, macOS ARM64, macOS x64 and Android ARM packages
-   from the tip of `main`. Stamp the planned version into `package.json`,
-   `Cargo.toml`, `Cargo.lock` and `tauri.conf.json` before each build.
-4. Sign and verify the universal Android APK. No signing key is available to PR
-   builds, and the key is materialized only in a temporary signing directory.
-5. Require every build to succeed. Check that main still points to the tested
-   commit, recompute the release version, and reject missing, stale, empty or
-   unexpected packages. Generate `SHA256SUMS`.
-6. Commit the same version changes with `[skip ci]`, tag that commit and publish
-   the six packages and checksums to GitHub Releases. Release notes come from
-   commits. GitHub's source archives point to the versioned source commit,
-   including the lockfiles, license notices and build scripts.
+## Repository configuration
 
-The release workflow serializes publication; it does not cancel an active
-release. If main advances while a build runs, that run stops before publication;
-run the workflow again once main has settled. The normal CI workflow cancels
-superseded runs. Third-party Actions are pinned to commit SHAs and Dependabot
-checks those pins monthly.
+- Actions secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_PASSWORD`. See
+  [Android signing](BUILDS.md#android).
+- Actions variable `RELEASE_ENABLED` set to `true`. Without it the Release
+  workflow does nothing.
+- The release job's `GITHUB_TOKEN` needs to write repository contents. If
+  `main` is protected, allow the release bot to push its version commit. Never
+  give write credentials to pull-request workflows.
+- Third-party Actions are pinned to commit SHAs, and Dependabot proposes
+  updates to those pins monthly.
 
-`bun run release:plan` runs a dry run and needs a Git remote and appropriate
-repository access. `bun run release` publishes and is intended for the final
-workflow job, after artifacts are available. `bun run test:release` checks
-version synchronization and incomplete-release failure cases locally.
+## Android signing identity
+
+Release APKs are signed with an RSA-4096 certificate whose SHA-256 fingerprint
+is:
+
+```text
+f8f48add1dec22298d055e320ae37a1d8c28948b07c81d1011d9069aea978447
+```
+
+Compare an APK's signer with `apksigner verify --print-certs <apk>`. The
+keystore and its passwords are kept outside the repository. Back the keystore
+up: Android accepts an update only from the same signing identity, so a lost
+key means users must uninstall, losing their data, before installing a build
+signed with a new one.
 
 ## Recovery
 
-If a check or build fails, fix it and rerun; nothing has been published yet.
-A failure while uploading to GitHub can leave a tag or partial release because
-remote publication is not transactional. Inspect the existing release before
-retrying. Do not delete or move a public release tag silently. For a published
-bad package, fix the problem and issue a new version. For an interrupted upload,
-finish attaching the already built, verified files to that same release.
+- A failed check or build publishes nothing. Fix it and run the workflow again.
+- A failure during upload can leave a tag or a partial release, because
+  publication is not transactional. Inspect the release before retrying, and
+  attach the already built and verified files to that same release.
+- Never delete or move a published tag. For a bad release, fix the problem and
+  publish a new version.
 
-Releases do not yet configure an in-app updater, Windows Authenticode, Apple
-Developer ID/notarization, store uploads or iOS builds.
+`bun run test:release` checks version synchronization and the
+incomplete-release failure cases locally.

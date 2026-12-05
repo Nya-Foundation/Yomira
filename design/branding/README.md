@@ -1,30 +1,29 @@
-# Yomira — Folded Y
+# Branding
 
-Two facing pages form the initial Y, with a central opening and short spine.
-The mark uses flat fills and simple curves that remain legible at icon sizes.
+The mark is a folded Y: two facing pages with a central opening and a short
+spine, in flat fills that stay legible at icon sizes.
 
-## Source and regeneration
-
-`yomira.svg` is the editable master. Its charcoal tile is `#0a0a0c` and the
+`yomira.svg` is the editable master. The tile is charcoal `#0a0a0c` and the
 mark is rose `#fb7185`. Keep the central opening clear at small sizes.
 
-Run `bun run gen:icons` from the project root after changing the master.
-Release builds run this automatically before compiling the frontend.
-The script uses the installed Tauri CLI and generates:
+## Regenerating icons
 
-- Desktop PNG, ICO and ICNS assets in `src-tauri/icons`.
-- Android legacy, adaptive and monochrome launcher resources. Tauri updates
-  an initialized Android project directly; otherwise it exports mobile icons.
-- Ignored iOS icon exports for future packaging.
-- `public/yomira.svg` for the sidebar and favicon, `public/yomira.png` as the
-  PNG fallback, and `public/yomira-mark.svg` as the transparent symbol.
+Run `bun run gen:icons` from the project root after changing the master, then
+commit the results. Package builds run it automatically. It generates:
 
-The Android foreground is scaled to leave room for launcher masks and motion;
-its background is an independent solid charcoal layer. Monochrome launchers
-can recolor the white silhouette. Do not bake a rounded tile into that layer.
-The manifest declares both square and round launcher resources; both use the
-same adaptive layers on Android 8+. Windows NSIS installer and uninstaller
-icons are explicitly configured separately from the application's ICO file.
+- Desktop PNG, ICO and ICNS files in `src-tauri/icons`.
+- Android legacy, adaptive and monochrome launcher resources.
+- iOS icons, which are not tracked.
+- `public/yomira.svg` for the sidebar and favicon, `public/yomira.png` as its
+  PNG fallback, and `public/yomira-mark.svg` as the transparent mark.
 
-The production vector and platform exports are generated locally from geometry.
-Rebuild application packages after updating the icons.
+## Android launcher
+
+The foreground layer is scaled to leave room for launcher masks, over a
+separate solid charcoal background. The monochrome layer is a plain white
+silhouette that launchers recolor; do not bake a rounded tile into it. The
+manifest declares square and round launcher resources, both using the adaptive
+layers on Android 8 and later.
+
+The Windows installer and uninstaller icons are configured separately from the
+application's ICO file.
