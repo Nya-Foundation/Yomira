@@ -1,8 +1,8 @@
 name: Release
 
+# Run by a maintainer, never by a merge: one run releases everything on main
+# since the previous tag.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
