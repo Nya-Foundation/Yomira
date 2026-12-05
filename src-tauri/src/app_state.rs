@@ -90,6 +90,26 @@ impl Default for NetworkConfig {
     }
 }
 
+/// Addresses an earlier bundled table listed that have since stopped answering.
+const RETIRED_ADDRESSES: &[&str] = &["109.236.85.28", "62.112.8.21", "89.39.106.43"];
+
+/// A saved table is a copy of whatever was bundled when settings were last
+/// applied, so it keeps addresses a newer release has dropped. A host still
+/// listing one of those takes the bundled addresses instead.
+fn refresh_retired_hosts(
+    saved: &mut HashMap<String, Vec<String>>,
+    mut bundled: HashMap<String, Vec<String>>,
+) {
+    for (host, addresses) in saved {
+        let retired = addresses
+            .iter()
+            .any(|address| RETIRED_ADDRESSES.contains(&address.as_str()));
+        if let (true, Some(current)) = (retired, bundled.remove(host)) {
+            *addresses = current;
+        }
+    }
+}
+
 impl NetworkConfig {
     /// Load from `settings_kv`, falling back to defaults per key.
     pub fn load(db: &Db) -> Result<Self, EhError> {
@@ -110,8 +130,9 @@ impl NetworkConfig {
             cfg.doh_enabled = doh == "1";
         }
         if let Some(hosts) = db.get_setting("hosts")? {
-            if let Ok(map) = serde_json::from_str(&hosts) {
-                cfg.hosts = map;
+            if let Ok(saved) = serde_json::from_str(&hosts) {
+                let bundled = std::mem::replace(&mut cfg.hosts, saved);
+                refresh_retired_hosts(&mut cfg.hosts, bundled);
             }
         }
         if let Some(mb) = db.get_setting("image_cache_size_mb")? {
@@ -225,6 +246,27 @@ mod tests {
             loaded.parsed_hosts()["example.org"],
             vec!["1.2.3.4".parse::<IpAddr>().unwrap()]
         );
+    }
+
+    #[test]
+    fn saved_hosts_drop_addresses_a_later_table_retired() {
+        let bundled = NetworkConfig::default().hosts;
+        let mut saved = HashMap::from([
+            (
+                "ehgt.org".to_string(),
+                vec![
+                    "62.112.8.21".to_string(),
+                    "2a00:7c80:0:123::3a85".to_string(),
+                ],
+            ),
+            ("example.org".to_string(), vec!["1.2.3.4".to_string()]),
+            ("exhentai.org".to_string(), vec!["5.6.7.8".to_string()]),
+        ]);
+        refresh_retired_hosts(&mut saved, bundled.clone());
+        assert_eq!(saved["ehgt.org"], bundled["ehgt.org"]);
+        // Entries without a retired address are the user's to keep.
+        assert_eq!(saved["example.org"], ["1.2.3.4"]);
+        assert_eq!(saved["exhentai.org"], ["5.6.7.8"]);
     }
 
     #[test]
