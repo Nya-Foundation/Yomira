@@ -115,7 +115,7 @@ scripts/               品牌资源、性能分析与发布工具
 Yomira 基于 **xiaojieonly 与 Ehviewer_CN_SXJ 贡献者**，以及
 **Hippo Seven 与原版 EhViewer 贡献者**的工作构建。
 画廊解析器、URL 构造、客户端行为，以及部分下载和标签处理逻辑，均由这些项目的代码改编并移植到 Rust。
-中文标签查询使用 [Mapaler/EhViewer](https://github.com/Mapaler/EhViewer) 维护的翻译数据发行版。
+中文标签查询使用 [EhTagTranslation](https://github.com/EhTagTranslation/Database) 维护的翻译数据库。
 
 本应用以 **GPL-3.0-only** 许可证分发。上游采用 Apache-2.0 的部分保留其原有条款和署名。
 请参阅 [LICENSE](LICENSE)、[NOTICE](NOTICE) 和[第三方声明](THIRD_PARTY_NOTICES.md)，

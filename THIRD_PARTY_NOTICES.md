@@ -35,10 +35,11 @@ contributors retain copyright in their respective changes.
 
 ## Tag translations
 
-The application downloads the packed Chinese tag-translation database from
-[Mapaler/EhViewer's tag-translations branch](https://github.com/Mapaler/EhViewer/tree/tag-translations)
-at runtime. The database is not vendored in this repository. Its content and
-distribution terms remain those of its upstream authors and data sources.
+The application downloads the Chinese tag-translation database published by
+[EhTagTranslation/Database](https://github.com/EhTagTranslation/Database) at
+runtime. The database is not vendored in this repository. Its text is offered
+under CC BY-NC-SA 3.0; its content and distribution terms remain those of its
+authors and data sources.
 
 ## Libraries
 

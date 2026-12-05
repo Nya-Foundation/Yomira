@@ -1,56 +1,39 @@
-//! Tag-translation database commands: autocomplete suggestions and status.
+//! Tag dictionary commands: autocomplete suggestions, translations and status.
 
 use serde::Serialize;
 use tauri::State;
 
 use crate::app_state::AppState;
 use crate::core::error::EhError;
-use crate::tags::{namespace_to_prefix, Suggestion};
-
-/// `types.ts` `TagSuggestion`. An empty `name` marks a namespace suggestion.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TagSuggestionDto {
-    pub namespace: String,
-    pub name: String,
-    pub translated: String,
-}
+use crate::tags::Suggestion;
 
 /// `types.ts` `TagDbStatus`.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TagDbStatusDto {
     pub available: bool,
-    /// sha1 of the packed artifact the in-memory DB was verified against.
+    /// Commit of the translation database the in-memory copy was built from.
     pub version: String,
     pub entry_count: usize,
 }
 
-fn suggestion_dto(s: Suggestion) -> TagSuggestionDto {
-    TagSuggestionDto {
-        namespace: s.namespace,
-        name: s.name,
-        translated: s.translated,
-    }
-}
-
+/// `types.ts` `TagSuggestion`. An empty `name` marks a namespace suggestion.
 #[tauri::command]
 pub async fn suggest_tags(
     state: State<'_, AppState>,
     query: String,
-) -> Result<Vec<TagSuggestionDto>, EhError> {
-    // `suggest` linear-scans ~200k entries; run it on the blocking thread
-    // pool so per-keystroke calls never occupy an async runtime worker.
+) -> Result<Vec<Suggestion>, EhError> {
+    // `suggest` scans every entry; run it on the blocking thread pool so
+    // per-keystroke calls never occupy an async runtime worker.
     let db = state.tag_db.inner();
-    let hints = tauri::async_runtime::spawn_blocking(move || {
+    tauri::async_runtime::spawn_blocking(move || {
         db.blocking_read()
             .as_ref()
             .map(|d| d.suggest(&query))
             .unwrap_or_default()
     })
     .await
-    .map_err(|e| EhError::Eh(format!("tag suggest task failed: {e}")))?;
-    Ok(hints.into_iter().map(suggestion_dto).collect())
+    .map_err(|e| EhError::Eh(format!("tag suggest task failed: {e}")))
 }
 
 #[tauri::command]
@@ -67,7 +50,7 @@ pub async fn tag_db_status(state: State<'_, AppState>) -> Result<TagDbStatusDto,
 pub async fn update_tag_db(state: State<'_, AppState>) -> Result<(), EhError> {
     state
         .tag_db
-        .update(true)
+        .update()
         .await
         .map_err(|e| EhError::Eh(format!("tag database update failed: {e}")))
 }
@@ -80,60 +63,13 @@ pub struct TagTranslateRequest {
     pub name: String,
 }
 
-/// Build the packed-DB lookup key for one tag: the short namespace prefix
-/// followed by the name as the dictionary spells it, with spaces between
-/// words (`f:big breasts`); misc tags are bare names. Unknown namespaces have
-/// no prefix and yield `None`.
-fn build_translate_key(namespace: &str, name: &str) -> Option<String> {
-    let prefix = namespace_to_prefix(namespace)?;
-    Some(format!("{}{}", prefix, name.replace('_', " ")))
-}
-
 #[tauri::command]
 pub async fn translate_tags(
     state: State<'_, AppState>,
     tags: Vec<TagTranslateRequest>,
 ) -> Result<Vec<Option<String>>, EhError> {
-    // Build every lookup key first, then one read guard for the whole batch
-    // (detail pages send 50-150 tags).
-    let key_of: Vec<Option<String>> = tags
+    let pairs = tags
         .iter()
-        .map(|t| build_translate_key(&t.namespace, &t.name))
-        .collect();
-    let flat: Vec<String> = key_of.iter().flatten().cloned().collect();
-    let translated = state.tag_db.translate_many(&flat).await;
-    let mut hits = translated.into_iter();
-    Ok(key_of
-        .into_iter()
-        .map(|key| key.and_then(|_| hits.next().unwrap_or(None)))
-        .collect())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn builds_lookup_keys_in_the_dictionary_spelling() {
-        assert_eq!(
-            build_translate_key("female", "big breasts").as_deref(),
-            Some("f:big breasts")
-        );
-        assert_eq!(
-            build_translate_key("misc", "full color").as_deref(),
-            Some("full color")
-        );
-        // Namespaces with multi-letter prefixes keep them.
-        assert_eq!(
-            build_translate_key("cosplayer", "some one").as_deref(),
-            Some("cos:some one")
-        );
-        // Unknown namespace → no lookup.
-        assert_eq!(build_translate_key("bogus", "tag"), None);
-        // A search-style spelling resolves to the same key.
-        assert_eq!(
-            build_translate_key("female", "big_breasts").as_deref(),
-            Some("f:big breasts")
-        );
-    }
+        .map(|tag| (tag.namespace.as_str(), tag.name.as_str()));
+    Ok(state.tag_db.translate_many(pairs).await)
 }

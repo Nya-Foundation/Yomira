@@ -126,7 +126,7 @@ Yomira は、**xiaojieonly と Ehviewer_CN_SXJ の貢献者**、および
 **Hippo Seven とオリジナルの EhViewer の貢献者**の成果を基にしています。
 ギャラリーパーサー、URL の組み立て、クライアントの動作、ダウンロード・タグ処理の一部は、
 これらの成果を基に Rust へ移植・改変したものです。中国語のタグ検索には、
-[Mapaler/EhViewer](https://github.com/Mapaler/EhViewer) が保守する翻訳データの配布版を使用しています。
+[EhTagTranslation](https://github.com/EhTagTranslation/Database) が保守する翻訳データベースを使用しています。
 
 本アプリは **GPL-3.0-only** で配布されています。上流の Apache-2.0 に基づく部分は、
 元の条件と帰属表示を保持しています。[LICENSE](LICENSE)、[NOTICE](NOTICE)、

@@ -298,8 +298,8 @@ export interface NetworkConfig {
 }
 
 // ---------------------------------------------------------------------------
-// Tag-translation database (`TagSuggestionDto` / `TagDbStatusDto` in
-// src-tauri/src/commands/tags.rs). An empty `name` marks a namespace
+// Tag dictionary (`Suggestion` in src-tauri/src/tags/db.rs, `TagDbStatusDto`
+// in src-tauri/src/commands/tags.rs). An empty `name` marks a namespace
 // suggestion (query was a bare prefix of a namespace).
 // ---------------------------------------------------------------------------
 
@@ -311,7 +311,7 @@ export interface TagSuggestion {
 
 export interface TagDbStatus {
   available: boolean;
-  /** sha1 of the packed artifact; "" when unavailable. */
+  /** Commit of the translation database; "" when unavailable. */
   version: string;
   entryCount: number;
 }
