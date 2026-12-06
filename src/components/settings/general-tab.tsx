@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { checkSignIn, signOut } from "../../lib/api";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { checkSignIn, isTauri, signOut, updateStatus } from "../../lib/api";
+import { automaticUpdateStatus, rememberUpdateStatus, UPDATE_QUERY_KEY } from "../../lib/update-check";
 import { useT } from "../../lib/i18n";
 import { useSettings, type AppSettings } from "../../lib/settings";
 import { toast } from "../../stores/toast";
 import { Button } from "../ui/button";
 import { Select } from "../ui/select";
+import { Switch } from "../ui/switch";
 
 import { Row } from "./settings-row";
 export function GeneralTab() {
@@ -68,6 +71,7 @@ export function GeneralTab() {
         </Select>
       </Row>
       <AccountRow />
+      {isTauri() && <UpdateRows />}
     </div>
   );
 }
@@ -117,5 +121,49 @@ function AccountRow() {
         </Button>
       )}
     </Row>
+  );
+}
+
+function UpdateRows() {
+  const t = useT();
+  const queryClient = useQueryClient();
+  const enabled = useSettings((s) => s.settings.checkUpdates);
+  const update = useSettings((s) => s.update);
+  const { data } = useQuery({
+    queryKey: UPDATE_QUERY_KEY,
+    queryFn: () => automaticUpdateStatus(enabled),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const check = useMutation({
+    mutationFn: () => updateStatus(true),
+    onSuccess: (status) => {
+      rememberUpdateStatus(status);
+      queryClient.setQueryData(UPDATE_QUERY_KEY, status);
+      if (!status.latest) toast.info(t("update.upToDate"));
+    },
+    onError: () => toast.error(t("update.failed")),
+  });
+  const latest = data?.latest;
+  return (
+    <>
+      <Row
+        label={t("update.title")}
+        hint={latest ? t("update.available", { v: latest.version }) : data && t("update.version", { v: data.current })}
+      >
+        {latest ? (
+          <Button size="sm" onClick={() => void openUrl(latest.url)}>
+            {t("update.download")}
+          </Button>
+        ) : (
+          <Button variant="outline" size="sm" disabled={check.isPending} onClick={() => check.mutate()}>
+            {t("update.check")}
+          </Button>
+        )}
+      </Row>
+      <Row label={t("update.auto")} hint={t("update.autoHint")}>
+        <Switch checked={enabled} onCheckedChange={(checkUpdates) => update({ checkUpdates })} aria-label={t("update.auto")} />
+      </Row>
+    </>
   );
 }

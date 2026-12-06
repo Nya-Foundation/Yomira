@@ -36,7 +36,7 @@ or command for it exists.
 - Backup and import of application data, excluding credentials by default.
 - Import of existing folders and archives, verified against real `.ehviewer`
   files from the original application.
-- In-app update checks.
+- Installing an update from inside the application.
 - Signed Windows and notarized macOS packages.
 - iOS.
 

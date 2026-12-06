@@ -37,6 +37,7 @@ export function installFixture() {
         case 'download_labels': return [];
         case 'get_download_root': return '/profile-downloads';
         case 'check_sign_in': return false;
+        case 'update_status': return { current: '1.0.0', latest: null };
         case 'get_quick_searches': case 'search_history': case 'get_history': return [];
         case 'tag_db_status': return { available: false, version: null, entryCount: 0 };
         case 'suggest_tags': return [];

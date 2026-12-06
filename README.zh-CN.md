@@ -33,7 +33,7 @@ Yomira 与 E-Hentai 或 EhViewer 维护者无隶属关系。所连接的服务�
   以及按标题、上传者或标签屏蔽内容。
 - **网络。** 代理、DNS over HTTPS、内置与自定义 hosts、图片分辨率，以及有容量上限的图片缓存。
 
-本地收藏、MyTags 编辑、备份与导入、自动更新和 iOS 尚未提供，详见[路线图](docs/ROADMAP.md)。
+本地收藏、MyTags 编辑、备份与导入和 iOS 尚未提供，详见[路线图](docs/ROADMAP.md)。
 
 ## 截图
 
@@ -62,7 +62,7 @@ Yomira 与 E-Hentai 或 EhViewer 维护者无隶属关系。所连接的服务�
 | Linux x64 | `.deb`、`.AppImage` | 在 Ubuntu 22.04 上构建 |
 | macOS | 分别适用于 Apple Silicon 和 Intel 的 `.dmg` | 未签名且未经公证；首次启动会被 Gatekeeper 拦截 |
 
-Yomira 不会自动更新。直接安装新版本覆盖旧版本即可，数据会保留。
+有新版本发布时 Yomira 会提示，但不会自动安装。直接安装新版本覆盖旧版本即可，数据会保留。
 
 ## 开发
 
@@ -104,7 +104,7 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 
 应用数据保存在各平台的应用目录中。会话保存在其中的 `cookies.json`，仅当前用户可读。
 Yomira 不包含任何统计或遥测。它只连接画廊服务及其图片服务器、用于下载标签词典的
-jsDelivr 或 GitHub，以及在启用 DNS over HTTPS 时连接 DNS 解析服务。
+jsDelivr 或 GitHub、每天一次用于检查新版本的 GitHub（可关闭），以及在启用 DNS over HTTPS 时连接 DNS 解析服务。
 
 提交问题报告时，请勿包含 Cookie 或个人画廊。
 

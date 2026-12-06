@@ -20,6 +20,8 @@ export interface AppSettings {
   /** "page" fits the whole page in view; "width" fills the width and scrolls. */
   readerFit: "page" | "width";
   readerPreloadCount: number;
+  /** Ask GitHub once a day whether a newer release exists. */
+  checkUpdates: boolean;
 }
 
 const DEFAULTS: AppSettings = {
@@ -32,6 +34,7 @@ const DEFAULTS: AppSettings = {
   readerMode: "paged",
   readerFit: "page",
   readerPreloadCount: 3,
+  checkUpdates: true,
 };
 
 const LS_KEY = "exviewer.settings";

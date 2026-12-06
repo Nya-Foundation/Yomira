@@ -21,6 +21,7 @@ pub mod download;
 mod http_images;
 mod image_cache;
 pub mod tags;
+mod update;
 
 use std::sync::{Arc, Mutex, RwLock};
 

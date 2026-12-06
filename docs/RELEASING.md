@@ -53,8 +53,9 @@ version code. There are no prerelease channels.
 Releases are serialized and never cancelled. If `main` advances during a run,
 the run stops before publishing; run it again once `main` has settled.
 
-Desktop packages are not signed, and there is no in-app updater, store upload
-or iOS build.
+Desktop packages are not signed, and there is no store upload or iOS build.
+The application checks once a day whether a newer release exists, by reading
+where `releases/latest` redirects, and links to it; it does not install it.
 
 ## Repository configuration
 
