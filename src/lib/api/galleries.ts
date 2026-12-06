@@ -1,6 +1,7 @@
 import type {
   Comment,
   DownloadedGallery,
+  FavoriteCollection,
   FavoriteItem,
   GalleryDetail,
   GalleryListResponse,
@@ -61,7 +62,7 @@ export async function getFavorites(
   page: ListPage,
   slot: number | null,
   sort?: FavoriteSort | null,
-): Promise<{ items: FavoriteItem[]; nextPage: ListPage | null }> {
+): Promise<{ items: FavoriteItem[]; nextPage: ListPage | null; collections: FavoriteCollection[] }> {
   if (!isTauri()) return (await loadMock()).mock.getFavorites(typeof page === "number" ? page : 0, slot, sort ?? null);
   const args: Record<string, unknown> = { page: typeof page === "number" ? page : 0, cursor: typeof page === "string" ? page : undefined, slot };
   if (sort) args.sort = sort;

@@ -11,6 +11,8 @@ import { GalleryGrid } from "../components/gallery/gallery-grid";
 import { GalleryViewToggle } from "../components/gallery/view-toggle";
 import { EmptyState } from "../components/ui/empty-state";
 import { FilterChip } from "../components/ui/filter-chip";
+import { FAVORITE_SLOTS } from "../lib/categories";
+import { useFavoriteCollections } from "../lib/favorite-collections";
 import { GhostLink } from "../components/ui/button";
 import { Inbox } from "lucide-react";
 import type { FavoriteItem } from "../lib/types";
@@ -20,6 +22,7 @@ export function FavoritesPage() {
   const t = useT();
   const [slot, setSlot] = useState<number | null>(null);
   const [sort, setSort] = useState<FavoriteSort>("f");
+  const collections = useFavoriteCollections((s) => s.collections);
 
   return (
     <div className="flex h-full flex-col">
@@ -39,8 +42,14 @@ export function FavoritesPage() {
         </div>
         <ScrollRow>
           <FilterChip active={slot === null} onClick={() => setSlot(null)} label={t("favorites.all")} />
-          {Array.from({ length: 10 }, (_, i) => (
-            <FilterChip key={i} active={slot === i} onClick={() => setSlot(i)} label={`${i + 1}`} />
+          {Array.from({ length: FAVORITE_SLOTS }, (_, i) => (
+            <FilterChip
+              key={i}
+              active={slot === i}
+              onClick={() => setSlot(i)}
+              label={collections[i]?.name || `${i + 1}`}
+              count={collections[i]?.count}
+            />
           ))}
         </ScrollRow>
       </div>
@@ -52,10 +61,15 @@ export function FavoritesPage() {
 function OnlineFavorites({ slot, sort }: { slot: number | null; sort: FavoriteSort }) {
   const t = useT();
   const { data: signedIn } = useQuery({ queryKey: ["signin"], queryFn: checkSignIn });
+  const remember = useFavoriteCollections((s) => s.remember);
 
   const query = useInfiniteQuery({
     queryKey: ["favorites", slot, sort],
-    queryFn: ({ pageParam }) => getFavorites(pageParam, slot, sort),
+    queryFn: async ({ pageParam }) => {
+      const page = await getFavorites(pageParam, slot, sort);
+      remember(page.collections);
+      return page;
+    },
     initialPageParam: 0 as ListPage,
     getNextPageParam: (last, _pages, _param, params) => nextListPage(last.nextPage, params),
     retry: 1,

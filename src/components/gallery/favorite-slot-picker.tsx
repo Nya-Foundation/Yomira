@@ -1,12 +1,13 @@
 import { useEffect, useRef } from "react";
 import { Heart } from "lucide-react";
-import { FAVORITE_SLOTS } from "../../lib/categories";
+import { FAVORITE_SLOTS, favoriteSlotColor } from "../../lib/categories";
+import { useFavoriteCollections } from "../../lib/favorite-collections";
 import { useT } from "../../lib/i18n";
 import { Button } from "../ui/button";
 
 /**
- * Favorite button + slot color-dot popover. Picking a dot favors the gallery
- * into that slot; clicking an already-favorited gallery unfavorites it.
+ * Favorite button and collection menu. Picking a collection favors the
+ * gallery into it; clicking an already-favorited gallery unfavorites it.
  */
 export function FavoriteSlotPicker({
   isFavorited,
@@ -23,6 +24,8 @@ export function FavoriteSlotPicker({
 }) {
   const t = useT();
   const wrapRef = useRef<HTMLDivElement>(null);
+  const collections = useFavoriteCollections((s) => s.collections);
+  const name = (slot: number) => collections[slot]?.name || t("detail.favoriteSlot", { n: slot + 1 });
 
   // This popover is not a Modal, so nothing else dismisses it: Escape and the
   // Android back handler both look for an open <dialog>. Without this it could
@@ -56,21 +59,23 @@ export function FavoriteSlotPicker({
         className="gap-1.5"
       >
         <Heart size={16} className={isFavorited ? "fill-accent" : ""} />
-        {isFavorited ? t("detail.favoritedSlot", { n: favoriteSlot + 1 }) : t("detail.favorite")}
+        {!isFavorited
+          ? t("detail.favorite")
+          : collections[favoriteSlot]?.name
+            ? t("detail.favoritedIn", { name: collections[favoriteSlot].name })
+            : t("detail.favoritedSlot", { n: favoriteSlot + 1 })}
       </Button>
       {open && !isFavorited && (
-        // Ten swatches in a row overflow the viewport once the coarse-pointer
-        // floor widens each to 44px, putting the later slots off-screen and
-        // giving the page horizontal scroll. Wrap them instead.
-        <div className="absolute right-0 top-full z-20 mt-1 grid grid-cols-5 gap-1.5 rounded-lg border border-border bg-elevated p-2 shadow-xl shadow-black/40">
+        <div className="absolute right-0 top-full z-20 mt-1 grid w-[min(20rem,calc(100vw-2rem))] grid-cols-2 gap-0.5 rounded-lg border border-border bg-elevated p-1.5 shadow-xl shadow-black/40">
           {Array.from({ length: FAVORITE_SLOTS }, (_, i) => (
             <button
               key={i}
-              aria-label={t("detail.favoriteSlot", { n: i + 1 })}
               onClick={() => onPick(i)}
-              className="h-6 w-6 rounded-md transition-transform duration-150 hover:scale-110"
-              style={{ backgroundColor: i === 0 ? "#fb7185" : `hsl(${i * 36} 60% 55%)` }}
-            />
+              className="flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-left text-small text-muted-foreground transition-colors duration-150 hover:bg-surface-2 hover:text-foreground pointer-coarse:h-11"
+            >
+              <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: favoriteSlotColor(i) }} />
+              <span className="truncate">{name(i)}</span>
+            </button>
           ))}
         </div>
       )}
