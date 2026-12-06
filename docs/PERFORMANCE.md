@@ -15,15 +15,24 @@ bun run profile:storage artifacts/performance/my-run-storage.json
 ```
 
 The UI runner serves the production build on a loopback port with fixed IPC
-fixtures and measures, over five fresh browser contexts (`PROFILE_RUNS`
-changes the count):
+fixtures. Covers are 250-pixel WebP images and reader pages are JPEGs, 1280
+pixels wide by default, both drawn in the browser at startup, so loading and
+decoding are part of what is measured. Over five fresh browser contexts it
+measures:
 
 1. The home screen up to the first loaded gallery image, timed inside the
    page.
 2. 180 animation frames of gallery scrolling at 70 px per frame.
-3. Offline-reader startup, 30 page turns, a switch to continuous mode and
-   5.2 seconds of idling.
-4. JavaScript heap size before and after the reader sequence.
+3. Offline-reader startup and 30 page turns at a brisk reading pace: the time
+   to the decoded next page, and how long no page was on screen.
+4. 180 frames of scrolling in continuous mode, then 5.2 seconds of idling.
+5. JavaScript heap size before and after the reader sequence.
+
+| Variable | Effect | Default |
+| --- | --- | --- |
+| `PROFILE_RUNS` | Number of browser contexts | 5 |
+| `PROFILE_PAGE_WIDTH` | Reader page width in pixels; originals are often 2560 | 1280 |
+| `PROFILE_CPU_THROTTLE` | Slows the page's main thread by this factor, as a stand-in for a slower device | 1 |
 
 It writes `summary.json`, a `.cpuprofile` per run and a module-size report.
 The storage benchmark compiles `src-tauri/src/download/den.rs` with
@@ -35,26 +44,33 @@ samples, and compare distributions, not a single fast run.
 
 ## Reference measurements
 
-### Desktop renderer, 2026-12-05
+### Desktop renderer, 2026-12-06
 
-Linux x64, AMD Ryzen 9 7945HX, headless Chromium 151, 1440×900, no
-throttling. Medians of five runs.
+Linux x64, AMD Ryzen 9 7945HX, headless Chromium 151, 1440×900. Medians of
+five runs, and of three for the throttled column.
 
-| Measurement | Result |
-| --- | ---: |
-| JavaScript loaded before the first gallery image | 455,868 B |
-| Time to the first gallery image | 108 ms |
-| Main-thread task time until then | 109 ms |
-| Main-thread task time over the scroll | 525 ms |
-| Scroll frame gap, p95 | 18.2 ms |
-| Scroll frames over 50 ms | 0 |
-| Page turn, p95, including decode and next frame | 16.2 ms |
-| Requests during 5.2 s of idle offline reading | 0 |
+| Measurement | Unthrottled | Main thread 6x slower |
+| --- | ---: | ---: |
+| Time to the first gallery image | 142 ms | 624 ms |
+| Main-thread task time over the list scroll | 300 ms | 2,067 ms |
+| List scroll frame gap, p95 | 17.7 ms | 31.4 ms |
+| List scroll frames over 50 ms | 0 | 0 |
+| Page turn to the decoded page, median | 31.8 ms | 30.8 ms |
+| Page turn to the decoded page, p95 | 32.8 ms | 80.1 ms |
+| Time with no page on screen per turn, p95 | 1.3 ms | 8.2 ms |
+| Continuous-mode scroll frame gap, p95 | 17.2 ms | 20.0 ms |
+| Requests during 5.2 s of idle offline reading | 0 | 0 |
 
-The scroll issued nine list requests for 225 galleries and ended with 39
-gallery cards mounted, so the virtualized grid stays bounded in this workload.
+JavaScript loaded before the first gallery image is 460,499 B. The list scroll
+issued nine list requests for 225 galleries and ended with 39 gallery cards
+mounted. With 2560-pixel pages, unthrottled, the page turn p95 rises to 49 ms
+and the continuous-mode frame gap p95 to 33 ms.
 
-Two things this workload has caught:
+The throttle slows scripting, style, layout and paint, not image decoding,
+which runs on other threads. It is a rough guide to a slower device, not a
+measurement of one.
+
+What this workload has caught:
 
 - A route loaded with `lazy` shows its fallback on first render, and React
   then holds the content back for 300 ms. The home page is imported directly
@@ -62,6 +78,9 @@ Two things this workload has caught:
 - A gallery card that re-renders with the grid makes every scroll tick cost a
   full row set. The card is memoized, which more than halved scripting time
   over the scroll.
+- Inline SVG icons repeated in every card are expensive to paint and
+  layerize. Drawing the rating as two tiled backgrounds instead of five icons
+  cut main-thread time over the scroll by about a quarter.
 
 ### Download storage, 2026-09-07
 
@@ -97,11 +116,11 @@ same scroll as the desktop run.
 
 ## Limits
 
-- The desktop figures use synthetic IPC and SVG images. They exclude Tauri
-  process startup, the real IPC bridge, network latency, native image decoding
-  and GPU memory.
+- The desktop figures use synthetic IPC and locally served images. They
+  exclude Tauri process startup, the real IPC bridge, network latency and GPU
+  memory.
 - Nothing has been measured on Windows (WebView2) or macOS (WKWebView).
-- Page-turn latency with full-size images on a device is unmeasured.
+- Nothing in the reader has been measured on a physical device.
 - Heap samples include the query cache and do not establish long-session
   memory behavior.
 

@@ -1,7 +1,12 @@
 // Deterministic IPC fixture shared by renderer profiling and native-boundary tests.
-export function installFixture() {
+// With `options.pages`, reader pages are requested from the serving origin at
+// that size instead of being small inline SVGs; with `options.covers`, so are
+// the gallery covers, under the address a real cover would have.
+export function installFixture(options) {
+  const pages = options?.pages;
+  const covers = options?.covers;
   const image = (index) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900"><rect width="640" height="900" fill="#242424"/><text x="50" y="100" fill="white">Page ${index + 1}</text></svg>`)}`;
-  const gallery = (gid) => ({ gid, token: 'fixture', title: `Profile gallery ${gid}`, titleJpn: null, category: 'Manga', uploader: 'fixture', posted: 1700000000, pages: 240, rating: 4, ratedCount: 1, favorited: 0, language: 'English', thumb: image(gid), size: 0, torrentCount: 0, fileCount: 240 });
+  const gallery = (gid) => ({ gid, token: 'fixture', title: `Profile gallery ${gid}`, titleJpn: null, category: 'Manga', uploader: 'fixture', posted: 1700000000, pages: 240, rating: 4, ratedCount: 1, favorited: 0, language: 'English', thumb: covers ? `https://ehgt.org/w/00/${gid}.webp` : image(gid), size: 0, torrentCount: 0, fileCount: 240 });
   window.__profileCalls = {};
   let nextId = 1;
   const callbacks = new Map();
@@ -43,7 +48,9 @@ export function installFixture() {
         case 'suggest_tags': return [];
         case 'get_quota': return { imagesUsed: -1, imagesTotal: -1, imageResetSeconds: null };
         case 'get_downloaded_gallery': return {gid:1, token:'fixture', title:'Profile reader', pages:240, availablePages:Array.from({length:240},(_,i)=>i)};
-        case 'get_downloaded_page': return {index:args.index, url:image(args.index), width:640, height:900};
+        case 'get_downloaded_page': return pages
+          ? {index:args.index, url:`${location.origin}/page/${args.index}.jpg`, width:pages.width, height:pages.height}
+          : {index:args.index, url:image(args.index), width:640, height:900};
         default: throw new Error(`Unexpected profiling IPC command: ${command}`);
       }
     },
