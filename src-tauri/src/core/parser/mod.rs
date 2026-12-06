@@ -36,7 +36,8 @@ pub use archiver::{parse_archiver, parse_archiver_download_link, ArchiverForm, A
 pub use favorite_popup::{parse_favorite_popup, FavoritePopup};
 pub use favorites::{parse_favorites, FavoritesResult};
 pub use gallery_detail::{
-    parse_comment_error, parse_gallery_detail, parse_preview_set, GalleryDetailUrl,
+    parse_api_credentials, parse_comment_error, parse_gallery_detail, parse_preview_set,
+    GalleryDetailUrl,
 };
 pub use gallery_list::{parse_gallery_list, GalleryListResult};
 pub use gallery_page::{is_509_image, parse_gallery_page};

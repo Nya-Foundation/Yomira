@@ -43,8 +43,7 @@ pub trait EhCookieStore: ReqwestCookieStore {
     fn has_signed_in(&self) -> bool;
 
     /// Value of cookie `name` for `url` (parsed out of the `Cookie` header
-    /// the jar would send), e.g. the `ipb_member_id`/`ipb_pass_hash` pair
-    /// used as `apiuid`/`apikey` by the rating API.
+    /// the jar would send), e.g. the `ipb_member_id` that names the account.
     fn get_cookie_value(&self, url: &Url, name: &str) -> Option<String> {
         let header = <Self as ReqwestCookieStore>::cookies(self, url)?;
         let value = header.to_str().ok()?;
