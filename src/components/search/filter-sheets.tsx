@@ -10,7 +10,6 @@ import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Select } from "../ui/select";
-import { Separator } from "../ui/separator";
 import { Sheet } from "../ui/sheet";
 import { Switch } from "../ui/switch";
 
@@ -84,7 +83,21 @@ export function CategorySheet({ open, onOpenChange, params, setParams }: FilterS
   };
   const t = useT();
   return (
-      <Sheet open={open} onOpenChange={onOpenChange} title={t("list.sheet.categoriesTitle")}>
+      <Sheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title={t("list.sheet.categoriesTitle")}
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setDraft((p) => ({ ...p, categories: null }))}>
+              {t("list.sheet.allCategories")}
+            </Button>
+            <Button size="sm" onClick={apply}>
+              {t("list.sheet.apply")}
+            </Button>
+          </>
+        }
+      >
         <p className="mb-3 text-small leading-5 text-muted-foreground">
           {t("list.sheet.categoriesDesc")}
         </p>
@@ -120,18 +133,6 @@ export function CategorySheet({ open, onOpenChange, params, setParams }: FilterS
             );
           })}
         </div>
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setDraft((p) => ({ ...p, categories: null }))}
-          >
-            {t("list.sheet.allCategories")}
-          </Button>
-          <Button size="sm" onClick={apply}>
-            {t("list.sheet.apply")}
-          </Button>
-        </div>
       </Sheet>
   );
 }
@@ -144,7 +145,21 @@ export function AdvancedSearchSheet({ open, onOpenChange, params, setParams }: F
   };
   const t = useT();
   return (
-      <Sheet open={open} onOpenChange={onOpenChange} title={t("list.sheet.advancedTitle")}>
+      <Sheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title={t("list.sheet.advancedTitle")}
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setDraft((p) => ({ ...p, ...ADVANCED_DEFAULTS }))}>
+              {t("list.sheet.reset")}
+            </Button>
+            <Button size="sm" onClick={apply}>
+              {t("list.sheet.apply")}
+            </Button>
+          </>
+        }
+      >
         <div className="space-y-5">
           <div>
             <label className="mb-1.5 block text-small font-medium text-muted-foreground">
@@ -242,20 +257,6 @@ export function AdvancedSearchSheet({ open, onOpenChange, params, setParams }: F
             </div>
           ))}
 
-          <Separator />
-
-          <div className="flex justify-between">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDraft((p) => ({ ...p, ...ADVANCED_DEFAULTS }))}
-            >
-              {t("list.sheet.reset")}
-            </Button>
-            <Button size="sm" onClick={apply}>
-              {t("list.sheet.apply")}
-            </Button>
-          </div>
         </div>
       </Sheet>
   );
