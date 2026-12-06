@@ -6,7 +6,7 @@ const HISTORY_PAGE_SIZE = 50;
 export async function getHistory(page: number): Promise<HistoryEntry[]> {
   return (await loadMock()).getHistoryEntries()
     .slice(page * HISTORY_PAGE_SIZE, (page + 1) * HISTORY_PAGE_SIZE)
-    .map((h) => ({ ...h, category: "", pages: 0 }));
+    .map((h) => ({ category: "", pages: 0, ...h }));
 }
 
 export async function recordHistory(gallery: GalleryInfo): Promise<void> {

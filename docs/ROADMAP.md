@@ -18,7 +18,7 @@ or command for it exists.
   bookmarks.
 - One preload budget shared between the reader and downloads, aware of the
   image quota.
-- Reading position in the database, shown in History and Downloads.
+- Reading position stored in the database instead of browser storage.
 
 ## Offline library
 
