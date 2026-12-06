@@ -401,7 +401,11 @@ async fn offline_reader_survives_restart_and_streams_without_network_or_cache() 
     assert_eq!(saved.title, "Title 71");
     assert_eq!(saved.pages, 4);
     assert_eq!(saved.available_pages, vec![0, 2, 3]);
-    assert_eq!(reopened.get(71).unwrap().state, DownloadState::Paused);
+    assert_eq!(reopened.get(71).unwrap().state, DownloadState::Done);
+    reopened.verify_finished();
+    let verified = reopened.get(71).unwrap();
+    assert_eq!(verified.state, DownloadState::Paused);
+    assert_eq!(verified.finished_pages, 3);
     assert!(offline::gallery(&reopened, 71, "wrong-token").is_none());
     assert!(offline::gallery(&reopened, 999, "tok999").is_none());
 

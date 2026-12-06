@@ -96,6 +96,23 @@ Header reads do not grow with the gallery because they skip the page-token
 tail. A scan is proportional to folder size, which is why the reader scans
 only the gallery being opened and never on a timer.
 
+### Native startup with a large library, 2026-12-06
+
+Linux x64, AMD Ryzen 9 7945HX, release build, warm filesystem cache. Time the
+main thread spends building application state before the window can paint,
+with 400 finished galleries of 250 pages each and 30,000 cached images.
+
+| Library | Before | After |
+| --- | ---: | ---: |
+| Empty, one run each | 1 ms | 2 ms |
+| 100,000 downloaded pages, 30,000 cached images | 290–309 ms | 3–6 ms |
+
+Startup used to count the files of every download and index the image cache.
+It now reads one header per gallery and counts files only for unfinished
+downloads. Finished galleries are counted on a background thread, which took
+240–445 ms here, and the image cache is indexed by its first lookup. Neither
+was measured on cold storage or on a phone, where a scan costs more.
+
 ### Android tablet, 2026-11-08
 
 Xiaomi Pad 5 Pro, Android 13, WebView 151, 1600×2560 at 2.25x, packaged debug

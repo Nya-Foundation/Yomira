@@ -138,6 +138,28 @@ impl DownloadItem {
         root.join(&self.dirname)
     }
 
+    /// Count the pages on disk and settle the state a restart leaves this
+    /// gallery in: complete is `Done`, anything else that was not already
+    /// stopped is `Paused` (resuming needs an explicit `start_download`).
+    fn reconcile(&mut self, root: &Path) {
+        let dir = self.dir_path(root);
+        let finished = if dir.is_dir() {
+            GalleryDen::at(dir).available_pages(self.pages).len() as i32
+        } else {
+            0
+        };
+        self.finished_pages = finished.min(self.pages.max(0));
+        if self.pages > 0 && finished >= self.pages {
+            self.state = DownloadState::Done;
+            self.error = None;
+        } else if matches!(
+            self.state,
+            DownloadState::Queued | DownloadState::Downloading | DownloadState::Done
+        ) {
+            self.state = DownloadState::Paused;
+        }
+    }
+
     fn from_row(row: &DownloadRow) -> DownloadItem {
         let title_jpn = row.title_jpn.clone().filter(|t| !t.trim().is_empty());
         let dirname = row
@@ -229,11 +251,10 @@ pub struct DownloadManager {
 }
 
 impl DownloadManager {
-    /// Load the queue from the DB and reconcile it with the filesystem
-    /// (resume scan): finished pages are counted per gallery dir and
-    /// galleries whose folder is complete become `Done`; downloads that were
-    /// in flight when the app last exited become `Paused` (resume needs an
-    /// explicit `start_download`).
+    /// Load the queue from the DB and reconcile the unfinished galleries with
+    /// the filesystem (resume scan): pages are counted per gallery dir, a
+    /// complete folder becomes `Done` and a download that was in flight when
+    /// the app last exited becomes `Paused`.
     pub fn init(
         db_path: &Path,
         default_root: PathBuf,
@@ -252,39 +273,26 @@ impl DownloadManager {
             ))
         })?;
 
-        let rows = store.list()?;
-        let mut items = Vec::with_capacity(rows.len());
-        for row in rows {
-            let mut item = DownloadItem::from_row(&row);
-            let dir = item.dir_path(&root);
-            if dir.is_dir() {
-                // Total page count: the downloads table has no pages column
-                // (same as the original schema); it lives in the `.ehviewer`
-                // header written at enqueue time.
-                let header = SpiderInfo::read_header(&dir.join(SPIDER_INFO_FILENAME))
-                    .unwrap_or(None)
-                    .filter(|info| info.gid == row.gid && info.token == item.token);
-                if let Some(info) = header {
-                    item.pages = info.pages;
-                }
-                let finished = GalleryDen::at(dir).available_pages(item.pages).len() as i32;
-                item.finished_pages = finished.min(item.pages.max(0));
-                if item.pages > 0 && finished >= item.pages {
-                    item.state = DownloadState::Done;
-                    item.error = None;
-                } else if matches!(
-                    item.state,
-                    DownloadState::Queued | DownloadState::Downloading | DownloadState::Done
-                ) {
-                    item.state = DownloadState::Paused;
-                }
-            } else if matches!(
-                item.state,
-                DownloadState::Queued | DownloadState::Downloading | DownloadState::Done
-            ) {
-                item.state = DownloadState::Paused;
+        let mut items: Vec<DownloadItem> =
+            store.list()?.iter().map(DownloadItem::from_row).collect();
+        for item in &mut items {
+            // Total page count: the downloads table has no pages column
+            // (same as the original schema); it lives in the `.ehviewer`
+            // header written at enqueue time.
+            let header = item.dir_path(&root).join(SPIDER_INFO_FILENAME);
+            if let Some(info) = SpiderInfo::read_header(&header)
+                .unwrap_or(None)
+                .filter(|info| info.gid == item.gid as i64 && info.token == item.token)
+            {
+                item.pages = info.pages;
             }
-            items.push(item);
+            // Counting the files of every finished gallery here would make
+            // startup grow with the library; `verify_finished` does it later.
+            if item.state == DownloadState::Done && item.pages > 0 {
+                item.finished_pages = item.pages;
+            } else {
+                item.reconcile(&root);
+            }
         }
 
         Ok(Self {
@@ -298,6 +306,34 @@ impl DownloadManager {
                 app: RwLock::new(None),
             }),
         })
+    }
+
+    /// Count the files of the galleries `init` restored as finished, off the
+    /// startup path. One with pages missing becomes `Paused`.
+    pub fn verify_finished(&self) {
+        let root = self.root();
+        let mut changed = false;
+        for mut item in self.list() {
+            if item.state != DownloadState::Done {
+                continue;
+            }
+            item.reconcile(&root);
+            if item.state == DownloadState::Done {
+                continue;
+            }
+            let mut items = self.items_lock();
+            if let Some(slot) = items
+                .iter_mut()
+                .find(|i| i.gid == item.gid && i.state == DownloadState::Done)
+            {
+                slot.state = item.state;
+                slot.finished_pages = item.finished_pages;
+                changed = true;
+            }
+        }
+        if changed {
+            self.emit_changed();
+        }
     }
 
     /// Attach the app handle used for `download://changed` events.

@@ -91,7 +91,7 @@ fn build_state(app: &tauri::App) -> Result<Built, Box<dyn std::error::Error>> {
     let tag_db = Arc::new(tags::TagDb::new(data_dir.join("tag_db")));
 
     // Downloads engine, driving the shared client above. `init` restores the
-    // queue from the downloads table and scans the gallery dirs (resume).
+    // queue from the downloads table and scans the unfinished gallery dirs.
     // `EhClient::update_config` reaches the worker pool through this clone.
     let download_source: Arc<dyn PageSource> = Arc::new(EhPageSource::new(client.clone()));
     let downloads = DownloadManager::init(
@@ -181,6 +181,8 @@ pub fn run() {
             // start the worker pool (tauri runtime, never tokio::spawn here).
             state.downloads.attach_app(app.handle().clone());
             state.downloads.run_workers();
+            let downloads = state.downloads.clone();
+            std::thread::spawn(move || downloads.verify_finished());
             app.manage(state);
             Ok(())
         })
