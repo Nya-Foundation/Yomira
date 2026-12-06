@@ -561,6 +561,9 @@ const SORTED_TOP: Record<ToplistTimespan, GalleryInfo[]> = {
 
 const WATCHED_TAG = "female:sole_female";
 
+const DEMO_PIN = "exviewer.demo.pin";
+const demoPin = () => localStorage.getItem(DEMO_PIN) ?? "";
+
 export const mock = {
   async getGalleryList(
     mode: "home" | "popular" | "watched" | "toplist",
@@ -901,6 +904,26 @@ export const mock = {
   async getNews(page: number): Promise<NewsItem[]> {
     await delay();
     return NEWS_POOL.slice(page * NEWS_PAGE_SIZE, (page + 1) * NEWS_PAGE_SIZE);
+  },
+
+  async lockStatus() {
+    return { length: demoPin().length, retryAfterSecs: 0 };
+  },
+
+  async verifyPin(pin: string) {
+    return { ok: pin === demoPin() || demoPin() === "", retryAfterSecs: 0 };
+  },
+
+  async setPin(current: string, pin: string) {
+    const attempt = await mock.verifyPin(current);
+    if (attempt.ok) localStorage.setItem(DEMO_PIN, pin);
+    return attempt;
+  },
+
+  async removePin(pin: string) {
+    const attempt = await mock.verifyPin(pin);
+    if (attempt.ok) localStorage.removeItem(DEMO_PIN);
+    return attempt;
   },
 
   async getQuota(): Promise<Quota> {

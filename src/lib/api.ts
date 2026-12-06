@@ -10,3 +10,4 @@ export * from "./api/settings";
 export * from "./api/tags";
 export * from "./api/downloads";
 export * from "./api/extras";
+export * from "./api/lock";

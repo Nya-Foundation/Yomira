@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "mobile",
+  "description": "Fingerprint or face unlock for the app lock",
+  "windows": ["main"],
+  "platforms": ["android", "iOS"],
+  "permissions": ["biometric:default"]
+}

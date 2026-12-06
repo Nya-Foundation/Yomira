@@ -4,6 +4,7 @@ import { Sidebar } from "./components/layout/sidebar";
 import { Header } from "./components/layout/header";
 import { CommandPalette } from "./components/layout/command-palette";
 import { ShortcutsDialog } from "./components/layout/shortcuts-dialog";
+import { LockScreen } from "./components/layout/lock-screen";
 import { ToastViewport } from "./components/ui/toast";
 import { Spinner } from "./components/ui/spinner";
 import { GalleryListPage } from "./pages/GalleryListPage";
@@ -32,6 +33,7 @@ import { imageBaseReady, initImageSource } from "./lib/image-source";
 import { isEditableTarget } from "./lib/utils";
 import { useZoomShortcuts } from "./lib/use-zoom-shortcuts";
 import { hasWindowFullscreen, toggleFullscreen } from "./lib/use-fullscreen";
+import { syncAppLock, useLockOnLeave } from "./lib/app-lock";
 import { useQuery } from "@tanstack/react-query";
 import { isTauri } from "./lib/api";
 import { automaticUpdateStatus, firstNoticeOf, UPDATE_QUERY_KEY } from "./lib/update-check";
@@ -64,6 +66,8 @@ export default function App() {
   const initSettings = useSettings((s) => s.init);
   const loaded = useSettings((s) => s.loaded);
   useZoomShortcuts(loaded);
+  useLockOnLeave();
+  useEffect(syncAppLock, []);
   useUpdateNotice(loaded);
   const theme = useSettings((s) => s.settings.theme);
   const density = useSettings((s) => s.settings.density);
@@ -166,6 +170,7 @@ export default function App() {
         <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
         <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
         <ToastViewport />
+        <LockScreen />
       </div>
     </I18nProvider>
   );

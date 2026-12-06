@@ -36,6 +36,8 @@ legal age in their jurisdiction.
   are only partly downloaded.
 - **Personalize.** Light and dark themes, English and Chinese, display scale
   and density, history, and blocking by title, uploader or tag.
+- **Lock.** An optional PIN on opening the app and on returning to it, with
+  fingerprint or face unlock on phones.
 - **Network.** Proxy, DNS over HTTPS, built-in and custom hosts, image
   resolution and a size-limited image cache.
 
@@ -116,6 +118,10 @@ no analytics or telemetry. It connects to the gallery service and its image
 servers, to jsDelivr or GitHub for the tag dictionary, to GitHub once a day to check
 for a newer release (this can be turned off) and, when DNS over HTTPS is
 enabled, to the DNS resolver.
+
+The app lock keeps other people out of the interface. It does not encrypt
+downloads or the database, and a forgotten PIN is reset only by clearing the
+application's data.
 
 Do not include cookies or personal galleries in issue reports.
 
