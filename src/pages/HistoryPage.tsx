@@ -1,3 +1,4 @@
+import { readProgress } from "../lib/reading-progress";
 import { useState } from "react";
 import { Skeleton } from "../components/ui/skeleton";
 import { Link } from "react-router-dom";
@@ -117,7 +118,11 @@ export function HistoryPage() {
         </Button>
       </div>
       <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
-        {entries.map((h) => (
+        {entries.map((h) => {
+          // Entries recorded before the page count was kept have none.
+          const saved = readProgress(h.gid);
+          const position = h.pages > 0 ? Math.min(saved, h.pages - 1) : saved;
+          return (
           <li
             key={h.gid}
             data-density
@@ -136,9 +141,18 @@ export function HistoryPage() {
                 <span className="block truncate text-base font-medium group-hover:text-accent">
                   {h.title}
                 </span>
-                <span className="block text-caption text-faint-foreground">{formatTime(h.time)}</span>
+                <span className="block text-caption text-faint-foreground tabular-nums">
+                  {formatTime(h.time)}
+                  {position > 0 && h.pages > 0 && ` · ${t("reader.pageOf", { n: position + 1, total: h.pages })}`}
+                </span>
               </span>
             </Link>
+            {position > 0 && (
+              // The reader opens at the saved page when none is asked for.
+              <GhostLink to={`/read/${h.gid}/${h.token}`} aria-label={`${t("detail.continue", { n: position + 1 })}: ${h.title}`}>
+                {t("history.continue")}
+              </GhostLink>
+            )}
             <button
               aria-label={t("history.remove", { title: h.title })}
               onClick={() => removeMutation.mutate(h.gid)}
@@ -147,7 +161,8 @@ export function HistoryPage() {
               <Trash2 size={16} />
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
       {query.hasNextPage && (
         <div className="flex justify-center pt-3">

@@ -343,6 +343,9 @@ interface HistoryEntry {
   title: string;
   thumb: string;
   time: number;
+  /** Absent from entries stored before these were kept. */
+  category?: string;
+  pages?: number;
 }
 
 /** Two renamed collections; the rest keep the site's default names. */
@@ -370,7 +373,7 @@ export function getHistoryEntries(): HistoryEntry[] {
 
 export function pushHistory(g: GalleryInfo) {
   const list = getHistoryEntries().filter((h) => h.gid !== g.gid);
-  list.unshift({ gid: g.gid, token: g.token, title: g.title, thumb: g.thumb, time: Date.now() });
+  list.unshift({ gid: g.gid, token: g.token, title: g.title, thumb: g.thumb, category: g.category, pages: g.pages, time: Date.now() });
   localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 200)));
 }
 
