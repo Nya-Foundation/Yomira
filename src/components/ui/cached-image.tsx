@@ -17,6 +17,11 @@ const FADE_AFTER_MS = 120;
  * lazy-loading and request priorities and the backend fetches on first
  * request. Failures offer a retry, which remounts the element; error
  * responses are sent `no-store`, so the request actually repeats.
+ *
+ * `crop` shows one cell of a sheet that several thumbnails share: the image is
+ * scaled until `width` of its pixels span the parent, and shifted so the cell
+ * starting at `x` is the part in view. The parent supplies the box: positioned,
+ * clipping, and shaped like the cell.
  */
 export function CachedImage({
   url,
@@ -25,6 +30,7 @@ export function CachedImage({
   style,
   loading = "lazy",
   referrerPolicy,
+  crop,
 }: {
   url: string;
   alt?: string;
@@ -32,11 +38,13 @@ export function CachedImage({
   style?: React.CSSProperties;
   loading?: "lazy" | "eager";
   referrerPolicy?: React.ImgHTMLAttributes<HTMLImageElement>["referrerPolicy"];
+  crop?: { x: number; width: number };
 }) {
   const t = useT();
   const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState<string | null>(null);
   const [shown, setShown] = useState<string | null>(null);
+  const [sheetWidth, setSheetWidth] = useState(0);
 
   const pendingSince = useRef<number | null>(null);
   const fade = useRef(false);
@@ -52,7 +60,7 @@ export function CachedImage({
       <div
         role="img"
         aria-label={alt}
-        className={cn("flex items-center justify-center bg-surface-2", className)}
+        className={cn("flex items-center justify-center bg-surface-2", crop ? "absolute inset-0" : className)}
         style={style}
       >
         <button
@@ -80,7 +88,8 @@ export function CachedImage({
       decoding="async"
       draggable={false}
       referrerPolicy={referrerPolicy}
-      onLoad={() => {
+      onLoad={(e) => {
+        setSheetWidth(e.currentTarget.naturalWidth);
         fade.current =
           pendingSince.current !== null && performance.now() - pendingSince.current > FADE_AFTER_MS;
         setShown(key);
@@ -88,9 +97,22 @@ export function CachedImage({
       onError={() => setFailed(key)}
       className={cn(
         shown === key ? fade.current && "animate-[fade-in_160ms_ease-out]" : "bg-surface-2",
+        crop && "absolute top-0 max-w-none",
+        crop && !sheetWidth && "opacity-0",
         className,
       )}
-      style={style}
+      style={
+        // Until the sheet's width is known the image stays inside the box,
+        // unseen: shifted out of it, a lazy image never starts loading.
+        crop && sheetWidth
+          ? {
+              left: `${(-crop.x / crop.width) * 100}%`,
+              width: `${(sheetWidth / crop.width) * 100}%`,
+            }
+          : crop
+            ? { left: 0, width: "100%" }
+            : style
+      }
     />
   );
 }

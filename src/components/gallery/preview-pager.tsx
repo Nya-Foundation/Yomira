@@ -9,14 +9,29 @@ import { useT } from "../../lib/i18n";
 import { CachedImage } from "../ui/cached-image";
 import { cn } from "../../lib/utils";
 
-/** Preview thumbnail grid with a pager over the site's preview pages. */
 /**
- * Every tile has the same box, so the pager below does not move between
- * preview pages. A page close to that shape fills it; a spread or a strip is
- * shown whole instead of being cropped to its middle.
+ * One preview in a box every tile shares, so the pager below does not move
+ * between preview pages. The site serves either one image per page or a sheet
+ * of twenty cells; a cell is cut out of its sheet. A page wider than the box
+ * is shown whole, a taller one is trimmed top and bottom.
  */
-const nearPortrait = (p: PreviewPage) => p.height > 0 && Math.abs(p.width / p.height - 5 / 7) < 0.08;
+function PreviewThumb({ page, alt }: { page: PreviewPage; alt: string }) {
+  if (page.width <= 0 || page.height <= 0) {
+    return <CachedImage url={page.thumb} alt={alt} className="aspect-[5/7] w-full object-contain" />;
+  }
+  return (
+    <span className="flex aspect-[5/7] w-full items-center overflow-hidden">
+      <span
+        className="relative block w-full shrink-0 overflow-hidden"
+        style={{ aspectRatio: `${page.width}/${page.height}` }}
+      >
+        <CachedImage url={page.thumb} alt={alt} crop={{ x: page.offsetX, width: page.width }} />
+      </span>
+    </span>
+  );
+}
 
+/** Preview thumbnail grid with a pager over the site's preview pages. */
 export function PreviewPager({
   gid,
   token,
@@ -63,11 +78,7 @@ export function PreviewPager({
             to={`/read/${gid}/${token}?p=${p.index}`}
             className="flex flex-col overflow-hidden rounded-md border border-border bg-surface-2 transition-[border-color] duration-150 hover:border-border-strong"
           >
-            <CachedImage
-              url={p.thumb}
-              alt={t("detail.pageAlt", { n: p.index + 1 })}
-              className={cn("aspect-[5/7] w-full", nearPortrait(p) ? "object-cover" : "object-contain")}
-            />
+            <PreviewThumb page={p} alt={t("detail.pageAlt", { n: p.index + 1 })} />
             <span aria-hidden className="mt-auto py-0.5 text-center text-caption tabular-nums text-faint-foreground">
               {p.index + 1}
             </span>

@@ -351,3 +351,30 @@ fn continuations_cannot_change_origin_or_endpoint() {
     )
     .is_ok());
 }
+
+#[test]
+fn gallery_detail_dto_carries_the_average_rating_and_preview_cells() {
+    use crate::core::models::{GalleryDetail, PreviewItem, PreviewSet};
+
+    let mut set = PreviewSet::new(0);
+    set.rows.push(PreviewItem {
+        position: 1,
+        url: "https://example.org/sheet.webp".into(),
+        gid: 1,
+        token: "t".into(),
+        xres: 200,
+        yres: 267,
+        xoffset: 200,
+        yoffset: 0,
+    });
+    let detail = GalleryDetail {
+        average_rating: 1.5,
+        preview_sets: vec![set],
+        ..Default::default()
+    };
+
+    let dto = gallery_detail_dto(&detail);
+    assert_eq!(dto.info.rating, 1.5);
+    let cell = &dto.preview_set.previews[0];
+    assert_eq!((cell.width, cell.height, cell.offset_x), (200, 267, 200));
+}

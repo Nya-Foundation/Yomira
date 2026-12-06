@@ -60,8 +60,11 @@ export interface Comment {
 export interface PreviewPage {
   index: number;
   thumb: string;
+  /** Size of this page's cell when `thumb` is a sheet shared by several pages,
+   *  and where the cell starts in it. Zero when `thumb` is the page's own image. */
   width: number;
   height: number;
+  offsetX: number;
 }
 
 export interface PreviewSet {
