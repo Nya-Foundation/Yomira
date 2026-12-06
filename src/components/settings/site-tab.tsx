@@ -6,13 +6,9 @@ import { Button } from "../ui/button";
 
 import { Row } from "./settings-row";
 export function SiteTab() {
-  const t = useT();
   return (
     <div className="divide-y divide-border">
       <TagDatabaseRow />
-      <p className="py-3 text-caption leading-5 text-faint-foreground">
-        {t("settings.site.note")}
-      </p>
     </div>
   );
 }

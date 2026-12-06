@@ -154,7 +154,7 @@ function UpdateRows() {
           </Button>
         )}
       </Row>
-      <Row label={t("update.auto")} hint={t("update.autoHint")}>
+      <Row inline label={t("update.auto")} hint={t("update.autoHint")}>
         <Switch checked={enabled} onCheckedChange={(checkUpdates) => update({ checkUpdates })} aria-label={t("update.auto")} />
       </Row>
     </>

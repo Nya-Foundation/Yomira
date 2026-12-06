@@ -40,7 +40,7 @@ export function ReaderTab() {
           aria-label={t("settings.reader.preload")}
         />
       </Row>
-      <Row label={t("settings.reader.keepAwake")} hint={t("settings.reader.keepAwakeHint")}>
+      <Row inline label={t("settings.reader.keepAwake")} hint={t("settings.reader.keepAwakeHint")}>
         <Switch
           checked={settings.readerKeepAwake}
           onCheckedChange={(readerKeepAwake) => update({ readerKeepAwake })}

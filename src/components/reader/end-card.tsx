@@ -25,7 +25,7 @@ export function EndOfGalleryCard({
       role="group"
       aria-label={t("reader.endTitle")}
       data-reader-end
-      className="absolute bottom-4 left-1/2 z-30 w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 rounded-lg border border-border bg-elevated/95 px-4 py-3 shadow-xl shadow-black/40"
+      className="absolute bottom-4 left-1/2 z-30 w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 rounded-lg border border-border bg-elevated px-4 py-3 shadow-xl shadow-black/40"
     >
       <p className="text-base font-semibold text-foreground">{t("reader.endTitle")}</p>
       <p className="mt-0.5 text-small leading-5 text-muted-foreground">

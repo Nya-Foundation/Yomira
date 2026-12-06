@@ -78,7 +78,7 @@ export function GalleryHeader({ d, partial = false, children }: {
             <div key={k}>
               <dt className="text-caption text-faint-foreground">{k}</dt>
               <dd className="truncate font-medium tabular-nums">
-                {v ?? <span className="inline-block w-12 animate-pulse rounded bg-surface-2">&nbsp;</span>}
+                {v ?? <span className="inline-block w-12 rounded bg-surface-2">&nbsp;</span>}
               </dd>
             </div>
           ))}

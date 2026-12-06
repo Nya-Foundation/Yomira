@@ -12,6 +12,9 @@ export interface TabDef {
 /** The shared look of a pick-one control: tabs, sort order, view mode. Rose is
  * kept for filters and the current location, so a mode switch stays neutral. */
 export const SEGMENTED = "inline-flex w-fit max-w-full items-center gap-1 rounded-lg border border-border bg-surface";
+/** An active filter, mode or state: tinted, since solid rose is the primary action. */
+export const ACTIVE_TINT =
+  "border-accent/40 bg-accent/15 text-accent hover:border-accent/40 hover:bg-accent/20 hover:text-accent";
 export const segmentClass = (selected: boolean) =>
   cn(
     "tap-44 rounded-md text-small transition-colors duration-150",
@@ -62,7 +65,7 @@ export function Tabs({
           }}
           onClick={() => onValueChange(t.value)}
           className={cn(
-            "h-9 shrink-0 whitespace-nowrap px-3", segmentClass(value === t.value),
+            "h-9 shrink-0 whitespace-nowrap px-2.5 sm:px-3", segmentClass(value === t.value),
           )}
         >
           {t.label}

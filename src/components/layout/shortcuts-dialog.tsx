@@ -3,13 +3,12 @@ import { useT, type TKey } from "../../lib/i18n";
 
 const SHORTCUTS: [string, TKey][] = [
   ["Alt + ← / →", "shortcuts.history"],
-  ["Ctrl/⌘ + + / −", "shortcuts.zoom"],
-  ["Ctrl/⌘ + scroll", "shortcuts.zoom"],
+  ["Ctrl/⌘ + + / − or scroll", "shortcuts.zoom"],
   ["Ctrl/⌘ + 0", "shortcuts.zoomReset"],
   ["Ctrl/⌘ + K", "shortcuts.palette"],
   ["/", "shortcuts.focusSearch"],
   ["?", "shortcuts.help"],
-  ["ArrowLeft / ArrowRight or J / K", "shortcuts.readerNav"],
+  ["← / → or J / K", "shortcuts.readerNav"],
   ["F or F11", "shortcuts.fullscreen"],
   ["Space", "shortcuts.spaceNext"],
   ["Esc", "shortcuts.esc"],

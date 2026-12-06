@@ -184,9 +184,7 @@ const en = {
   "detail.rated": "Rated",
   "detail.readNow": "Read now",
   "detail.favorite": "Favorite",
-  "detail.favoritedSlot": "Favorited - slot {n}",
   "detail.favoritedIn": "Favorited - {name}",
-  "detail.favoriteSlot": "Favorite slot {n}",
   "detail.tags": "Tags",
   "detail.noTags": "No tags.",
   "detail.downloadOptions": "Download options",
@@ -219,7 +217,6 @@ const en = {
   "detail.loadFailed": "The gallery details could not be loaded.",
   "detail.addedFav": "Added to favorites",
   "detail.removedFav": "Removed from favorites",
-  "detail.slot": "Slot {n}",
   "detail.favUpdateFailed": "Could not update favorites",
   "detail.ratingSubmitted": "Rating submitted",
   "detail.ratingFailed": "Could not submit rating",
@@ -479,8 +476,6 @@ const en = {
   "settings.site.updating": "Updating...",
   "settings.site.updated": "Tag database updated",
   "settings.site.updateFailed": "Tag database update failed",
-  "settings.site.note":
-    "Site credentials, watched tags and search defaults are managed by the Rust backend in a later milestone.",
 
   // settings: network
   "settings.network.site": "Site",
@@ -746,9 +741,7 @@ const zh: Record<TKey, string> = {
   "detail.rated": "评分数",
   "detail.readNow": "开始阅读",
   "detail.favorite": "收藏",
-  "detail.favoritedSlot": "已收藏 - 分组 {n}",
   "detail.favoritedIn": "已收藏 - {name}",
-  "detail.favoriteSlot": "收藏分组 {n}",
   "detail.tags": "标签",
   "detail.noTags": "暂无标签。",
   "detail.downloadOptions": "下载选项",
@@ -781,7 +774,6 @@ const zh: Record<TKey, string> = {
   "detail.loadFailed": "画廊详情加载失败。",
   "detail.addedFav": "已加入收藏",
   "detail.removedFav": "已移出收藏",
-  "detail.slot": "分组 {n}",
   "detail.favUpdateFailed": "收藏更新失败",
   "detail.ratingSubmitted": "评分已提交",
   "detail.ratingFailed": "评分提交失败",
@@ -1022,7 +1014,6 @@ const zh: Record<TKey, string> = {
   "settings.site.updating": "更新中…",
   "settings.site.updated": "标签数据库已更新",
   "settings.site.updateFailed": "标签数据库更新失败",
-  "settings.site.note": "站点凭据、订阅标签和搜索默认值将由 Rust 后端在后续里程碑中管理。",
 
   "settings.network.site": "站点",
   "settings.network.siteHint": "后端要访问的画廊域名。",

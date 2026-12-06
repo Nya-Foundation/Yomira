@@ -127,10 +127,14 @@ body {
   background: transparent;
 }
 
-/* visible focus rings (accent/40) */
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+/* In the base layer, so a component that draws its own focus can turn it off. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  /* A field already marks focus with its border; a detached ring doubles it. */
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: -1px; }
 }
 
 /* These work without a viewport-fit=cover opt-in: the Tauri WebView already
@@ -201,7 +205,6 @@ button:focus-visible { opacity: 1; }
     button, .app-control {
       min-width: 44px;
     }
-    button.opacity-0 { opacity: 1; }
   }
 }
 
@@ -223,9 +226,6 @@ button:focus-visible { opacity: 1; }
     }
   }
 }
-
-/* A field already marks focus with its border; a detached ring doubles it. */
-input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: -1px; }
 
 ::selection {
   background: color-mix(in srgb, var(--color-accent) 30%, transparent);

@@ -54,7 +54,7 @@ export function SearchHistoryDropdown({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => remove.mutate(term)}
             aria-label={t("searchhistory.delete", { term })}
-            className="shrink-0 rounded-full p-1 pr-2.5 text-faint-foreground opacity-0 transition-opacity hover:text-danger group-hover/hist:opacity-100"
+            className="shrink-0 rounded-full p-1 pr-2.5 text-faint-foreground opacity-0 pointer-coarse:opacity-100 transition-opacity hover:text-danger group-hover/hist:opacity-100"
           >
             <X size={12} />
           </button>

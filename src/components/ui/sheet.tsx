@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Modal, ModalHeader } from "./modal";
 
 export function Sheet({ open, onOpenChange, title, children, footer, width = 380 }: {
@@ -13,7 +13,7 @@ export function Sheet({ open, onOpenChange, title, children, footer, width = 380
   return (
     <Modal open={open} onOpenChange={onOpenChange} label={typeof title === "string" ? title : undefined}
       className="app-sheet border-l border-border bg-surface">
-      <div className="flex h-full flex-col" style={{ width: `min(${width}px, 100vw)` }}>
+      <div className="flex h-full w-screen flex-col sm:w-[var(--sheet-width)]" style={{ "--sheet-width": `${width}px` } as CSSProperties}>
         <ModalHeader
           title={title}
           onClose={() => onOpenChange(false)}

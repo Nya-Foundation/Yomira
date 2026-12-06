@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Heart } from "lucide-react";
 import { FAVORITE_SLOTS, favoriteSlotColor } from "../../lib/categories";
-import { useFavoriteCollections } from "../../lib/favorite-collections";
+import { collectionName, useFavoriteCollections } from "../../lib/favorite-collections";
 import { useT } from "../../lib/i18n";
+import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 
 /**
@@ -25,7 +26,6 @@ export function FavoriteSlotPicker({
   const t = useT();
   const wrapRef = useRef<HTMLDivElement>(null);
   const collections = useFavoriteCollections((s) => s.collections);
-  const name = (slot: number) => collections[slot]?.name || t("detail.favoriteSlot", { n: slot + 1 });
 
   // This popover is not a Modal, so nothing else dismisses it: Escape and the
   // Android back handler both look for an open <dialog>. Without this it could
@@ -50,23 +50,25 @@ export function FavoriteSlotPicker({
   }, [open, onOpenChange]);
 
   return (
-    <div ref={wrapRef} className="relative">
+    // On a phone the menu spans the action row, which is the positioned
+    // ancestor there; beside a button near the edge it would open off screen.
+    <div ref={wrapRef} className="sm:relative">
       <Button
-        variant={isFavorited ? "default" : "subtle"}
+        variant="subtle"
+        aria-pressed={isFavorited}
         onClick={() =>
           isFavorited ? onPick(favoriteSlot) : onOpenChange(!open)
         }
-        className="gap-1.5"
+        // A state, not the primary action: tinted, never solid.
+        className={cn("w-full gap-1.5", isFavorited && "border-accent/40 bg-accent/15 text-accent")}
       >
-        <Heart size={16} className={isFavorited ? "fill-accent" : ""} />
-        {!isFavorited
-          ? t("detail.favorite")
-          : collections[favoriteSlot]?.name
-            ? t("detail.favoritedIn", { name: collections[favoriteSlot].name })
-            : t("detail.favoritedSlot", { n: favoriteSlot + 1 })}
+        <Heart size={16} className={isFavorited ? "fill-current" : ""} />
+        {isFavorited
+          ? t("detail.favoritedIn", { name: collectionName(collections, favoriteSlot) })
+          : t("detail.favorite")}
       </Button>
       {open && !isFavorited && (
-        <div className="absolute right-0 top-full z-20 mt-1 grid w-[min(20rem,calc(100vw-2rem))] grid-cols-2 gap-0.5 rounded-lg border border-border bg-elevated p-1.5 shadow-xl shadow-black/40">
+        <div className="absolute inset-x-0 top-full z-20 mt-1 grid grid-cols-2 gap-0.5 rounded-lg border border-border bg-elevated p-1.5 shadow-xl shadow-black/40 sm:left-auto sm:w-80">
           {Array.from({ length: FAVORITE_SLOTS }, (_, i) => (
             <button
               key={i}
@@ -74,7 +76,7 @@ export function FavoriteSlotPicker({
               className="flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-left text-small text-muted-foreground transition-colors duration-150 hover:bg-surface-2 hover:text-foreground pointer-coarse:h-11"
             >
               <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: favoriteSlotColor(i) }} />
-              <span className="truncate">{name(i)}</span>
+              <span className="truncate">{collectionName(collections, i)}</span>
             </button>
           ))}
         </div>

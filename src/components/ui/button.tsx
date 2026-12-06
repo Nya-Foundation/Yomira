@@ -17,7 +17,7 @@ const variants: Record<Variant, string> = {
     "border border-border bg-transparent text-muted-foreground hover:text-foreground hover:border-border-strong hover:bg-surface-2",
   ghost: "text-muted-foreground hover:text-foreground hover:bg-surface-2",
   "ghost-link":
-    "tap-44 inline-flex h-8 items-center rounded-md border border-border px-3 text-small text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground pointer-coarse:h-9 pointer-coarse:px-3.5",
+    "tap-44 inline-flex h-7 items-center rounded-md border border-border px-2.5 text-small text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground pointer-coarse:h-9 pointer-coarse:px-3.5",
   subtle: "bg-surface-2 text-foreground hover:bg-overlay border border-border",
   danger:
     "border border-danger/30 bg-danger/10 text-danger hover:bg-danger/20",

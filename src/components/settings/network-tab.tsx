@@ -118,7 +118,7 @@ export function NetworkTab() {
           aria-label={t("settings.network.proxyPort")}
         />
       </Row>
-      <Row label={t("settings.network.doh")} hint={t("settings.network.dohHint")}>
+      <Row inline label={t("settings.network.doh")} hint={t("settings.network.dohHint")}>
         <Switch
           checked={draft.dohEnabled}
           onCheckedChange={(v) => patch({ dohEnabled: v })}

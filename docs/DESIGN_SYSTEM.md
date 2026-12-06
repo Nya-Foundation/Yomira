@@ -60,7 +60,8 @@ There are three selection styles.
 - A pick-one control (tabs, sort order, view mode) is a neutral segmented
   group built from `SEGMENTED` and `segmentClass` in
   `src/components/ui/tabs.tsx`.
-- An active filter and the current location carry the rose tint.
+- An active filter, an active mode (selecting downloads) and a state (a
+  favorited gallery) carry the rose tint, as does the current location.
 - Solid rose is the primary action only.
 
 ## Layout
@@ -96,8 +97,11 @@ There are three selection styles.
   buttons, segments) keep their drawn size and take the `tap-44` class, which
   extends the target invisibly.
 - A press dims the control immediately.
-- Transitions run 150–180ms on transform and opacity only, and honor
-  `prefers-reduced-motion`. Covers do not animate on hover or scroll. A cover
+- A control that appears on hover (a delete button on a chip or row) is always
+  shown on a touch screen.
+- A tooltip is not laid out until it shows, so it cannot widen the page.
+- Transitions run 150–180ms and honor `prefers-reduced-motion`. Movement
+  animates transform and opacity only; color may transition on controls. Covers do not animate on hover or scroll. A cover
   that took noticeably long to load fades in once; one that arrives at once
   just appears, and a placeholder does not pulse.
 - A loading state occupies the boxes of what replaces it. Skeletons use the

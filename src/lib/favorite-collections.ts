@@ -17,6 +17,11 @@ function remembered(): FavoriteCollection[] {
  * are remembered because the gallery page offers the collections too, and
  * must be able to name them before the favorites page has been opened.
  */
+/** A collection's name, or the name the site gives one that was never renamed. */
+export function collectionName(collections: FavoriteCollection[], slot: number): string {
+  return collections[slot]?.name || `Favorites ${slot}`;
+}
+
 export const useFavoriteCollections = create<{
   collections: FavoriteCollection[];
   remember: (collections: FavoriteCollection[]) => void;

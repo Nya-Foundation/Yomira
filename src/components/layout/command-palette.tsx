@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CornerDownLeft, Search, Clock, type LucideIcon } from "lucide-react";
+import { CornerDownLeft, Search, Clock, Settings, User, type LucideIcon } from "lucide-react";
 import { Dialog } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { getHistory } from "../../lib/api";
@@ -9,6 +9,9 @@ import { ROUTE_META } from "./header";
 import { NAV } from "./sidebar";
 import { useT } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
+
+/** Destinations that are not in the sidebar's list. */
+const OTHER_ICONS: Record<string, LucideIcon> = { "/settings": Settings, "/signin": User };
 
 interface Item {
   key: string;
@@ -50,7 +53,7 @@ export function CommandPalette({
       key: `route:${r.path}`,
       label: t(r.labelKey),
       hint: "",
-      icon: NAV.find((nav) => nav.to === r.path)?.icon ?? CornerDownLeft,
+      icon: NAV.find((nav) => nav.to === r.path)?.icon ?? OTHER_ICONS[r.path] ?? CornerDownLeft,
       run: () => navigate(r.path),
     }));
     const recents = (historyQuery.data ?? []).slice(0, 8).map((h) => ({
@@ -103,7 +106,7 @@ export function CommandPalette({
             autoFocus
           />
         </div>
-        <div ref={listRef} className="max-h-80 overflow-y-auto p-1.5">
+        <div ref={listRef} className="max-h-75 overflow-y-auto p-1.5">
           {items.length === 0 && (
             <p className="px-3 py-6 text-center text-base text-muted-foreground">{t("palette.noResults")}</p>
           )}
@@ -114,7 +117,7 @@ export function CommandPalette({
               onMouseEnter={() => setIndex(i)}
               onClick={() => select(item)}
               className={cn(
-                "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-base",
+                "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-base",
                 i === index ? "bg-surface-2 text-foreground" : "text-muted-foreground",
               )}
             >
