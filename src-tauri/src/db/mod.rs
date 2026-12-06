@@ -58,7 +58,8 @@ pub struct QuickSearchEntry {
     pub name: String,
     pub keyword: String,
     pub categories: Option<String>,
-    pub min_rating: i32,
+    /// Half stars are allowed, so this is not the integer the other limits are.
+    pub min_rating: f64,
     pub min_pages: i32,
     pub max_pages: i32,
     pub time: i64,
@@ -225,7 +226,7 @@ impl Db {
         name: &str,
         keyword: &str,
         categories: Option<&str>,
-        min_rating: i32,
+        min_rating: f64,
         min_pages: i32,
         max_pages: i32,
     ) -> Result<i64, EhError> {

@@ -7,8 +7,6 @@ or command for it exists.
 
 ## Search and organization
 
-- Saved searches that keep categories, rating and page limits, not only the
-  keyword.
 - Named online favorite collections, search within favorites, and batch move
   and delete.
 - Local favorites.
