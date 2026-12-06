@@ -296,9 +296,7 @@ pub struct SetNetworkConfigRequest {
     pub doh_enabled: bool,
     pub hosts: std::collections::HashMap<String, Vec<String>>,
     pub image_cache_size_mb: u64,
-    pub thumb_resolution: i32,
     pub image_resolution: String,
-    pub fix_thumb_url: bool,
 }
 
 #[tauri::command]
@@ -314,9 +312,7 @@ pub async fn set_network_config(
         doh_enabled: config.doh_enabled,
         hosts: config.hosts,
         image_cache_size_mb: config.image_cache_size_mb,
-        thumb_resolution: config.thumb_resolution,
         image_resolution: config.image_resolution,
-        fix_thumb_url: config.fix_thumb_url,
     };
     if !matches!(config.site.as_str(), "e" | "ex") {
         return Err(EhError::Eh(format!("unknown site: {}", config.site)));
@@ -327,13 +323,6 @@ pub async fn set_network_config(
             config.proxy_type
         )));
     }
-    if !matches!(config.thumb_resolution, 0..=2) {
-        return Err(EhError::Eh(format!(
-            "invalid thumb resolution: {}",
-            config.thumb_resolution
-        )));
-    }
-
     if !matches!(
         config.image_resolution.as_str(),
         "a" | "780" | "1280" | "1600" | "2400"
