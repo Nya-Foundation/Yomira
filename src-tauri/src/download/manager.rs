@@ -643,8 +643,10 @@ impl DownloadManager {
         if state == DownloadState::Done {
             slot.finished_pages = slot.pages;
         }
-        drop(items);
+        // Written under the lock, like `pause` and `start`, so a state change
+        // made right after this one cannot be overwritten in the database.
         let _ = self.inner.store.update_state(gid as i64, state.to_db());
+        drop(items);
         self.emit_changed();
     }
 
