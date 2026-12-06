@@ -85,9 +85,11 @@ jobs:
       - name: Package the disk image
         if: runner.os == 'macOS'
         run: |
-          dmg=src-tauri/target/${{ matrix.target }}/release/bundle/dmg
+          bundle=src-tauri/target/${{ matrix.target }}/release/bundle
           for attempt in 1 2 3; do
-            rm -rf "$dmg"
+            # A failed attempt leaves its working image beside the app, and the
+            # packages are then collected by extension.
+            find "$bundle" -name '*.dmg' -delete
             bun run tauri bundle --verbose --target ${{ matrix.target }} --bundles dmg && exit 0
             sleep 20
           done
