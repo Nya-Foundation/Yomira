@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Download,
   Filter,
+  Search,
   FolderDown,
   ListChecks,
   Pause,
@@ -37,6 +38,16 @@ import {
 } from "../lib/api";
 import { useT, type TKey } from "../lib/i18n";
 import type { DownloadEntry } from "../lib/types";
+import {
+  DEFAULT_DOWNLOAD_VIEW,
+  isFiltered,
+  viewDownloads,
+  type DownloadSort,
+  type DownloadStatusFilter,
+  type DownloadView,
+} from "../lib/download-view";
+import { Input } from "../components/ui/input";
+import { Select } from "../components/ui/select";
 import { useDownloadEvents } from "../lib/use-download-events";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { toast } from "../stores/toast";
@@ -55,7 +66,9 @@ interface RemoveTarget {
 export function DownloadsPage() {
   const t = useT();
   const queryClient = useQueryClient();
-  const [labelFilter, setLabelFilter] = useState<string | null>(null);
+  const [view, setView] = useState<DownloadView>(DEFAULT_DOWNLOAD_VIEW);
+  const labelFilter = view.label;
+  const setLabelFilter = (label: string | null) => setView((v) => ({ ...v, label }));
   const [newLabelOpen, setNewLabelOpen] = useState(false);
   const [rootDialogOpen, setRootDialogOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<RemoveTarget | null>(null);
@@ -138,7 +151,7 @@ export function DownloadsPage() {
 
   const labels = labelsQuery.data ?? [];
   const all = downloadsQuery.data ?? [];
-  const entries = labelFilter === null ? all : all.filter((d) => d.label === labelFilter);
+  const entries = viewDownloads(all, view);
 
   const toggleSelected = (gid: number) =>
     setSelected((prev) => {
@@ -194,6 +207,41 @@ export function DownloadsPage() {
     <div className="flex h-full flex-col">
       {/* toolbar */}
       <PageToolbar>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-full flex-1 sm:min-w-40">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint-foreground" />
+            <Input
+              type="search"
+              value={view.search}
+              onChange={(e) => setView((v) => ({ ...v, search: e.target.value }))}
+              placeholder={t("downloads.search")}
+              aria-label={t("downloads.search")}
+              className="pl-9"
+            />
+          </div>
+          <Select
+            aria-label={t("downloads.status")}
+            value={view.status}
+            onChange={(e) => setView((v) => ({ ...v, status: e.target.value as DownloadStatusFilter }))}
+            className="flex-1 sm:w-36 sm:flex-none"
+          >
+            <option value="all">{t("downloads.status.all")}</option>
+            <option value="active">{t("downloads.status.active")}</option>
+            <option value="paused">{t("downloads.state.paused")}</option>
+            <option value="done">{t("downloads.state.done")}</option>
+            <option value="failed">{t("downloads.state.failed")}</option>
+          </Select>
+          <Select
+            aria-label={t("downloads.sort")}
+            value={view.sort}
+            onChange={(e) => setView((v) => ({ ...v, sort: e.target.value as DownloadSort }))}
+            className="flex-1 sm:w-36 sm:flex-none"
+          >
+            <option value="newest">{t("downloads.sort.newest")}</option>
+            <option value="oldest">{t("downloads.sort.oldest")}</option>
+            <option value="title">{t("downloads.sort.title")}</option>
+          </Select>
+        </div>
         <ScrollRow label={t("downloads.labels")}>
           {labelsQuery.isError ? (
             <InlineQueryError
@@ -333,13 +381,13 @@ export function DownloadsPage() {
           onRetry={() => void downloadsQuery.refetch()}
         />
       ) : entries.length === 0 ? (
-        labelFilter !== null && all.length > 0 ? (
+        isFiltered(view) && all.length > 0 ? (
           <EmptyState
             icon={Filter}
             title={t("downloads.emptyFiltered")}
             description={t("downloads.emptyFilteredDesc", { n: all.length })}
             action={
-              <Button variant="outline" size="sm" onClick={() => setLabelFilter(null)}>
+              <Button variant="outline" size="sm" onClick={() => setView((v) => ({ ...DEFAULT_DOWNLOAD_VIEW, sort: v.sort }))}>
                 {t("downloads.showAll")}
               </Button>
             }

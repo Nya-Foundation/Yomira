@@ -30,9 +30,9 @@ legal age in their jurisdiction.
   notes, torrents and archive downloads. Tags can be shown in Chinese.
 - **Read.** Paged and continuous modes, right-to-left reading, fit to page or
   width, zoom and pan, configurable preloading and a saved reading position.
-- **Download.** A persistent queue with pause, resume, retry and labels. Saved
-  pages open without the network, including galleries that are only partly
-  downloaded.
+- **Download.** A persistent queue with pause, resume, retry, labels, search
+  and sorting. Saved pages open without the network, including galleries that
+  are only partly downloaded.
 - **Personalize.** Light and dark themes, English and Chinese, display scale
   and density, history, and blocking by title, uploader or tag.
 - **Network.** Proxy, DNS over HTTPS, built-in and custom hosts, image
