@@ -29,7 +29,7 @@ test("preview paging follows the site's page count and asks only for pages it la
     const w = window as any, original = w.__TAURI_INTERNALS__.invoke;
     // 100 images at 40 previews a page: three preview pages, not five.
     const previews = (start: number, length: number) =>
-      Array.from({ length }, (_, i) => ({ index: start + i, thumb: "", width: 100, height: 140 }));
+      Array.from({ length }, (_, i) => ({ index: start + i, thumb: "", width: 100, height: 140, offsetX: 0 }));
     w.__TAURI_INTERNALS__.invoke = async (command: string, args: any) => {
       w.__profileCalls[command] = (w.__profileCalls[command] ?? 0) + 1;
       if (command === "get_gallery_detail") {
@@ -57,4 +57,44 @@ test("preview paging follows the site's page count and asks only for pages it la
   await previews.getByRole("button", { name: "Preview group 3" }).click();
   await expect(previews.getByRole("link", { name: "Page 100", exact: true })).toBeVisible();
   expect(await calls()).toMatchObject({ get_preview_set: 1, get_gallery_detail: 1 });
+});
+
+test("a preview is cut out of the sheet it shares with other pages", async ({ page }) => {
+  await page.addInitScript(installFixture);
+  await page.addInitScript(() => {
+    const w = window as any, original = w.__TAURI_INTERNALS__.invoke;
+    const sheet = "http://127.0.0.1:9/sheet.svg";
+    w.__TAURI_INTERNALS__.invoke = async (command: string, args: any) => {
+      if (command === "get_gallery_detail") {
+        return {
+          gid: 8, token: "fixture", title: "Sheet", titleJpn: null, category: "Manga", uploader: "fixture",
+          posted: 1700000000, pages: 2, rating: 1.5, ratedCount: 3, favorited: 0, language: "English", thumb: "",
+          size: 0, torrentCount: 0, fileCount: 2, tags: [], comments: [], commentCount: 0, hasMoreComments: false,
+          previewSet: {
+            gid: 8, pages: 1,
+            previews: [0, 1].map((index) => ({ index, thumb: sheet, width: 200, height: 280, offsetX: index * 200 })),
+          },
+          isFavorited: false, favoriteSlot: -1, myRating: 0,
+        };
+      }
+      if (command === "record_history") return null;
+      if (command === "tag_db_status") return { available: false, version: "", entryCount: 0 };
+      return original(command, args);
+    };
+  });
+  await page.route("http://127.0.0.1:9/sheet.svg", (route) =>
+    route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="280"><rect width="200" height="280" fill="#c33"/><rect x="200" width="200" height="280" fill="#36c"/></svg>',
+    }),
+  );
+  await page.goto("/gallery/8/fixture");
+  const second = page.getByRole("region", { name: "Previews" }).getByRole("link", { name: "Page 2", exact: true });
+  const image = second.getByRole("img");
+  await expect(image).toHaveJSProperty("naturalWidth", 400);
+  const tile = (await second.boundingBox())!;
+  await expect.poll(async () => {
+    const box = (await image.boundingBox())!;
+    return [Math.round(box.width / tile.width), Math.round((tile.x - box.x) / tile.width)];
+  }).toEqual([2, 1]);
 });

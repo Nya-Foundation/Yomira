@@ -292,7 +292,7 @@ function previewFor(gid: number, index: number) {
   const rnd = mulberry32(gid * 11 + index);
   const w = 300;
   const h = Math.floor(rnd() * 120) + 380;
-  return { index, thumb: demoCover(gid * 1000 + index, w, h), width: w, height: h };
+  return { index, thumb: demoCover(gid * 1000 + index, w, h), width: w, height: h, offsetX: 0 };
 }
 
 const PREVIEWS_PER_PAGE = 20;

@@ -91,8 +91,12 @@ pub fn comment_dto(c: &Comment) -> CommentDto {
 pub struct PreviewPageDto {
     pub index: i32,
     pub thumb: String,
+    /// Size of this page's cell when `thumb` is a sheet shared by several
+    /// pages, and where the cell starts in it. Zero when `thumb` is the
+    /// page's own image.
     pub width: i32,
     pub height: i32,
+    pub offset_x: i32,
 }
 
 /// `types.ts` `PreviewSet`.
@@ -111,6 +115,7 @@ pub fn preview_page_dtos(set: &PreviewSet) -> impl Iterator<Item = PreviewPageDt
         thumb: row.url.clone(),
         width: row.xres,
         height: row.yres,
+        offset_x: row.xoffset,
     })
 }
 
@@ -144,6 +149,7 @@ pub struct TagGroupDto {
 
 pub fn gallery_detail_dto(detail: &GalleryDetail) -> GalleryDetailDto {
     let mut info = gallery_info_dto(&detail.info);
+    info.rating = detail.average_rating.max(0.0);
     info.rated_count = detail.rating_count;
     info.favorited = detail.favorite_count;
     info.language = detail.language.clone().unwrap_or_default();
