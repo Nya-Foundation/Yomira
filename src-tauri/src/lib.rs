@@ -20,6 +20,7 @@ mod db;
 pub mod download;
 mod http_images;
 mod image_cache;
+mod side_http;
 pub mod tags;
 mod update;
 
@@ -169,7 +170,7 @@ pub fn run() {
                 state.cookies_path.clone(),
             ));
             // Tag dictionary load and weekly re-check: never fatal.
-            tauri::async_runtime::spawn(tags::maintain(state.tag_db.clone()));
+            tauri::async_runtime::spawn(tags::maintain(state.tag_db.clone(), state.client.proxy()));
             // Downloads engine: announce state changes to the webview and
             // start the worker pool (tauri runtime, never tokio::spawn here).
             state.downloads.attach_app(app.handle().clone());

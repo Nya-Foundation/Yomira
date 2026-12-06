@@ -26,7 +26,6 @@ const SOURCES: &[&str] = &[
 ];
 
 const RECHECK_AGE: Duration = Duration::from_secs(7 * 24 * 60 * 60);
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Load the on-disk copy without touching the network.
@@ -89,9 +88,12 @@ async fn download_first(client: &reqwest::Client, file: &str) -> Result<Vec<u8>,
 /// Ask what is published and download it unless `current` already is that
 /// version. Returns `None` when there was nothing newer; an error leaves the
 /// copy on disk untouched.
-pub async fn refresh(dir: &Path, current: Option<&str>) -> Result<Option<TagDatabase>, String> {
-    let client = reqwest::Client::builder()
-        .connect_timeout(CONNECT_TIMEOUT)
+pub async fn refresh(
+    dir: &Path,
+    current: Option<&str>,
+    proxy: Option<&str>,
+) -> Result<Option<TagDatabase>, String> {
+    let client = crate::side_http::builder(proxy)?
         .timeout(REQUEST_TIMEOUT)
         .build()
         .map_err(|e| format!("tag db http client: {e}"))?;

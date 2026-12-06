@@ -60,14 +60,14 @@ impl TagDb {
     }
 
     /// Fetch what is published and swap it in if it is newer.
-    pub async fn update(&self) -> Result<(), String> {
+    pub async fn update(&self, proxy: Option<&str>) -> Result<(), String> {
         let current = self
             .db
             .read()
             .await
             .as_ref()
             .map(|db| db.version().to_owned());
-        if let Some(db) = download::refresh(&self.dir, current.as_deref()).await? {
+        if let Some(db) = download::refresh(&self.dir, current.as_deref(), proxy).await? {
             *self.db.write().await = Some(db);
         }
         Ok(())
@@ -78,7 +78,7 @@ impl TagDb {
 /// or the last check is older than a week. Parsing a few megabytes is kept off
 /// the startup path by doing it here. Never panics and never surfaces errors;
 /// the feature is simply unavailable while offline.
-pub async fn maintain(handle: Arc<TagDb>) {
+pub async fn maintain(handle: Arc<TagDb>, proxy: Option<String>) {
     let dir = handle.dir.clone();
     let on_disk = tokio::task::spawn_blocking(move || download::load_from_disk(&dir)).await;
     if let Ok(Some(db)) = on_disk {
@@ -87,7 +87,7 @@ pub async fn maintain(handle: Arc<TagDb>) {
             return;
         }
     }
-    if let Err(e) = handle.update().await {
+    if let Err(e) = handle.update(proxy.as_deref()).await {
         eprintln!("[tags] background refresh failed: {e}");
     }
 }

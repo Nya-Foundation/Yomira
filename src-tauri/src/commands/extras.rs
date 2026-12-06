@@ -108,10 +108,13 @@ pub struct UpdateStatusDto {
 /// Report this build's version and, with `check`, whether a newer release has
 /// been published.
 #[tauri::command]
-pub async fn update_status(check: bool) -> Result<UpdateStatusDto, EhError> {
+pub async fn update_status(
+    state: State<'_, AppState>,
+    check: bool,
+) -> Result<UpdateStatusDto, EhError> {
     let current = env!("CARGO_PKG_VERSION");
     let latest = if check {
-        crate::update::newer_than(current)
+        crate::update::newer_than(current, state.client.proxy().as_deref())
             .await
             .map_err(EhError::Eh)?
     } else {

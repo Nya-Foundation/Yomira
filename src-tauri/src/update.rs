@@ -35,10 +35,9 @@ fn newer_release(location: &str, current: &str) -> Option<Release> {
 
 /// Ask GitHub for the newest release and return it when it is newer than
 /// `current`.
-pub async fn newer_than(current: &str) -> Result<Option<Release>, String> {
-    let client = reqwest::Client::builder()
+pub async fn newer_than(current: &str, proxy: Option<&str>) -> Result<Option<Release>, String> {
+    let client = crate::side_http::builder(proxy)?
         .redirect(reqwest::redirect::Policy::none())
-        .connect_timeout(Duration::from_secs(10))
         .timeout(Duration::from_secs(20))
         .build()
         .map_err(|e| format!("update check http client: {e}"))?;
