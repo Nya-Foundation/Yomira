@@ -78,7 +78,7 @@ Policy check, and Rust formatting, lints and tests. CI runs them as follows.
 | Change | Checks | Platform builds |
 | --- | --- | --- |
 | Documentation only | Repository and link checks | No |
-| Pull request touching only `src/`, `e2e/` or `tests/` | Full | No |
+| Pull request touching only frontend sources, tests, documentation or the profiling scripts | Full | No |
 | Any other pull request | Full | Yes |
 | Push to `main` | Full | No; a release builds every platform |
 | Manual CI run | Full | Yes |

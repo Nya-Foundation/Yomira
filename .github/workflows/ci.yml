@@ -53,8 +53,9 @@ jobs:
             # The checkout is the merge commit; its first parent is the base.
             changed="$(git diff --name-only HEAD^1 HEAD)"
             # Frontend sources and tests are covered by the production build
-            # in the checks; anything else can change how a package compiles.
-            if ! grep -qvE '^(src|e2e|tests)/' <<< "$changed"; then
+            # in the checks, and documentation and the profiling scripts are
+            # in no package; anything else can change how a package compiles.
+            if ! grep -qvE '^(src|e2e|tests|docs|scripts/profiling)/|\.md$|^scripts/screenshots\.mjs$' <<< "$changed"; then
               build=false
             fi
           fi
