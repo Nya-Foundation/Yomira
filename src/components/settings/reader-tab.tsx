@@ -2,6 +2,7 @@ import { useT } from "../../lib/i18n";
 import { useSettings, type AppSettings } from "../../lib/settings";
 import { Input } from "../ui/input";
 import { Select } from "../ui/select";
+import { Switch } from "../ui/switch";
 
 import { Row } from "./settings-row";
 export function ReaderTab() {
@@ -37,6 +38,13 @@ export function ReaderTab() {
           onChange={(e) => update({ readerPreloadCount: Math.max(0, Math.min(10, Number(e.target.value) || 0)) })}
           className="w-24"
           aria-label={t("settings.reader.preload")}
+        />
+      </Row>
+      <Row label={t("settings.reader.keepAwake")} hint={t("settings.reader.keepAwakeHint")}>
+        <Switch
+          checked={settings.readerKeepAwake}
+          onCheckedChange={(readerKeepAwake) => update({ readerKeepAwake })}
+          aria-label={t("settings.reader.keepAwake")}
         />
       </Row>
     </div>

@@ -29,7 +29,8 @@ legal age in their jurisdiction.
 - **Galleries.** Tags, previews, ratings, comments, online favorites with
   notes, torrents and archive downloads. Tags can be shown in Chinese.
 - **Read.** Paged and continuous modes, right-to-left reading, fit to page or
-  width, zoom and pan, configurable preloading and a saved reading position.
+  width, fullscreen, zoom and pan, configurable preloading and a saved reading
+  position.
 - **Download.** A persistent queue with pause, resume, retry, labels, search
   and sorting. Saved pages open without the network, including galleries that
   are only partly downloaded.

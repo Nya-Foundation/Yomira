@@ -13,7 +13,6 @@ or command for it exists.
 
 ## Reading
 
-- Fullscreen and keep-awake.
 - Two-page spreads, per-gallery settings, saving or sharing an image, and page
   bookmarks.
 - One preload budget shared between the reader and downloads, aware of the

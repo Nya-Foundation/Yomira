@@ -5,9 +5,11 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Expand,
   GalleryVertical,
   Maximize2,
-  MoveHorizontal
+  MoveHorizontal,
+  Shrink,
 } from "lucide-react";
 import { NavigationControls } from "../layout/navigation-controls";
 import { useT } from "../../lib/i18n";
@@ -25,6 +27,7 @@ export function ReaderToolbar({
   fit,
   onFitChange,
   onIndexChange,
+  fullscreen,
   title,
   offlineStatus,
   onHeight,
@@ -38,6 +41,8 @@ export function ReaderToolbar({
   fit: "page" | "width";
   onFitChange: (f: "page" | "width") => void;
   onIndexChange: (i: number) => void;
+  /** Absent where the platform cannot go fullscreen. */
+  fullscreen?: { active: boolean; toggle: () => void };
   title: string;
   offlineStatus?: string;
   /** Reports the bar's measured height so the reader can reserve exactly it. */
@@ -92,6 +97,13 @@ export function ReaderToolbar({
             {mode === "paged" ? <GalleryVertical size={20} /> : <BookOpen size={20} />}
           </Button>
         </Tooltip>
+        {fullscreen && (
+          <Tooltip content={t(fullscreen.active ? "reader.exitFullscreen" : "reader.fullscreen")} side="bottom">
+            <Button variant="ghost" size="icon" className="min-h-[44px] min-w-[44px]" aria-pressed={fullscreen.active} onClick={fullscreen.toggle} aria-label={t(fullscreen.active ? "reader.exitFullscreen" : "reader.fullscreen")}>
+              {fullscreen.active ? <Shrink size={20} /> : <Expand size={20} />}
+            </Button>
+          </Tooltip>
+        )}
         <Button variant="ghost" size="icon" className="min-h-[44px] min-w-[44px]" onClick={() => setHidden(true)} aria-label={t("reader.hideControls")}><ChevronUp size={20} /></Button>
       </div>
       <div className="flex min-h-10 items-center gap-3 px-4 pb-2">

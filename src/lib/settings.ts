@@ -20,6 +20,8 @@ export interface AppSettings {
   /** "page" fits the whole page in view; "width" fills the width and scrolls. */
   readerFit: "page" | "width";
   readerPreloadCount: number;
+  /** Hold a screen wake lock while the reader is open. */
+  readerKeepAwake: boolean;
   /** Ask GitHub once a day whether a newer release exists. */
   checkUpdates: boolean;
 }
@@ -34,6 +36,7 @@ const DEFAULTS: AppSettings = {
   readerMode: "paged",
   readerFit: "page",
   readerPreloadCount: 3,
+  readerKeepAwake: true,
   checkUpdates: true,
 };
 
