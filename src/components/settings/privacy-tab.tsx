@@ -106,7 +106,7 @@ function BlockedContent() {
               <button
                 aria-label={t("settings.privacy.remove", { content: b.content })}
                 onClick={() => remove.mutate(b.id)}
-                className="rounded-md p-1 text-faint-foreground opacity-0 transition-all duration-150 hover:bg-danger/10 hover:text-danger focus:opacity-100 group-hover:opacity-100"
+                className="rounded-md p-1 text-faint-foreground opacity-0 pointer-coarse:opacity-100 transition-all duration-150 hover:bg-danger/10 hover:text-danger focus:opacity-100 group-hover:opacity-100"
               >
                 <X size={16} />
               </button>

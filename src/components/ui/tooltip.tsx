@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "../../lib/utils";
 
-/** Pure-CSS hover tooltip. Wrap the trigger; content shows on hover/focus-within. */
+/**
+ * Pure-CSS tooltip. Wrap the trigger; the content shows on hover and on keyboard
+ * focus. It is not laid out until then: an invisible tooltip still widens the
+ * page it overflows.
+ */
 export function Tooltip({
   content,
   children,
@@ -26,8 +30,8 @@ export function Tooltip({
         role="tooltip"
         className={cn(
           "pointer-events-none absolute z-50 whitespace-nowrap rounded-md border border-border",
-          "bg-overlay px-2 py-1 text-caption text-foreground opacity-0",
-          "transition-opacity duration-150 group-hover/tt:opacity-100 group-focus-within/tt:opacity-100",
+          "hidden bg-overlay px-2 py-1 text-caption text-foreground",
+          "group-hover/tt:block group-has-[:focus-visible]/tt:block",
           sideClass,
         )}
       >

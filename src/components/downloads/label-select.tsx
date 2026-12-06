@@ -33,7 +33,7 @@ export function LabelSelect({
       }}
       disabled={disabled}
       aria-label={t("downloads.assignLabel")}
-      className="w-32"
+      className="w-36 max-sm:flex-1"
     >
       {placeholder && (
         <option value={PLACEHOLDER} disabled>

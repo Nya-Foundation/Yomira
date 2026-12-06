@@ -17,7 +17,7 @@ import {
 } from "../lib/api";
 import { readProgress } from "../lib/reading-progress";
 import type { GalleryDetail, GalleryInfo } from "../lib/types";
-import { useFavoriteCollections } from "../lib/favorite-collections";
+import { collectionName, useFavoriteCollections } from "../lib/favorite-collections";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { currentLocale, useT } from "../lib/i18n";
 import { Button, GhostLink } from "../components/ui/button";
@@ -83,7 +83,7 @@ export function GalleryDetailPage() {
       result.isFavorited ? t("detail.addedFav") : t("detail.removedFav"),
     successDescription: (result) =>
       result.isFavorited
-        ? collections[result.slot]?.name || t("detail.slot", { n: result.slot + 1 })
+        ? collectionName(collections, result.slot)
         : undefined,
     errorMessage: t("detail.favUpdateFailed"),
     invalidateKeys: [["gallery-detail", gidNum, token], ["favorites"]],
@@ -222,15 +222,16 @@ export function GalleryDetailPage() {
             onSubmit={(stars) => rateMutation.mutate(stars / 2)}
           />
 
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Two columns on a phone, so no action is left alone on a ragged row. */}
+          <div className="relative grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <Button
               onClick={() => navigate(`/read/${d.gid}/${d.token}`)}
-              className="gap-1.5"
+              className="col-span-2 gap-1.5"
             >
               <BookOpen size={16} />
               {progress > 0 ? t("detail.continue", { n: progress + 1 }) : t("detail.readNow")}
             </Button>
-            {progress > 0 && <Button variant="ghost" onClick={() => navigate(`/read/${d.gid}/${d.token}?p=0`)}>{t("detail.startOver")}</Button>}
+            {progress > 0 && <Button variant="ghost" className="col-span-2" onClick={() => navigate(`/read/${d.gid}/${d.token}?p=0`)}>{t("detail.startOver")}</Button>}
             <Button
               variant="subtle"
               onClick={() => downloadMutation.mutate()}
@@ -267,9 +268,10 @@ export function GalleryDetailPage() {
           </div>
           <TagSection tags={d.tags} translated={translatedTag} />
           </>)}
+          {/* Inside the header, where the actions and tags it stands for will be. */}
+          {!d && <DetailBodySkeleton />}
         </GalleryHeader>
 
-        {!d && <DetailBodySkeleton />}
         {d && (<>
         <FavoriteNoteDialog
           open={favNoteOpen}

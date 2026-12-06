@@ -46,7 +46,7 @@ export const GalleryCard = memo(function GalleryCard({ gallery, detail = false }
     </Link>
   );
   return (
-    <Link to={to} state={state} data-density className="group flex h-full flex-col">
+    <Link to={to} state={state} data-density className="group flex h-full flex-col rounded-lg">
       <div className="aspect-[3/4] overflow-hidden rounded-lg bg-surface-2">
         <CachedImage url={gallery.thumb} alt={gallery.title} className="h-full w-full object-cover" />
       </div>

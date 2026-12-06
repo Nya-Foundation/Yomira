@@ -156,7 +156,7 @@ export function HistoryPage() {
             <button
               aria-label={t("history.remove", { title: h.title })}
               onClick={() => removeMutation.mutate(h.gid)}
-              className="rounded-md p-1.5 text-faint-foreground opacity-0 transition-all duration-150 hover:bg-danger/10 hover:text-danger focus:opacity-100 group-hover:opacity-100"
+              className="rounded-md p-1.5 text-faint-foreground opacity-0 pointer-coarse:opacity-100 transition-all duration-150 hover:bg-danger/10 hover:text-danger focus:opacity-100 group-hover:opacity-100"
             >
               <Trash2 size={16} />
             </button>

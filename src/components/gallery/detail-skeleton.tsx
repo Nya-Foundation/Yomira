@@ -30,7 +30,7 @@ export function DetailSkeleton() {
             </div>
           </div>
         </div>
-        <DetailBodySkeleton />
+        <div className="mt-6"><DetailBodySkeleton /></div>
       </div>
     </div>
   );
@@ -39,7 +39,7 @@ export function DetailSkeleton() {
 /** What stands in for the actions and tags while only the header is known. */
 export function DetailBodySkeleton() {
   return (
-    <div aria-hidden className="mt-6 space-y-8">
+    <div aria-hidden className="space-y-8">
       <div className="flex items-center gap-2">
         <Skeleton className="h-9 w-28 rounded-md" />
         <Skeleton className="h-9 w-36 rounded-md" />

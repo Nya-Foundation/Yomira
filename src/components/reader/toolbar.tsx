@@ -81,8 +81,11 @@ export function ReaderToolbar({
       <div className="flex min-h-14 items-center gap-2 px-3">
         <NavigationControls />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-base text-muted-foreground">{title}</div>
-          {offlineStatus && <div className="truncate text-caption text-muted-foreground" role="status">{offlineStatus}</div>}
+          {/* A phone has no room for it beside the controls; a sliver of a title is worse than none. */}
+          <div className="hidden sm:block">
+            <div className="truncate text-base text-muted-foreground">{title}</div>
+            {offlineStatus && <div className="truncate text-caption text-muted-foreground" role="status">{offlineStatus}</div>}
+          </div>
         </div>
         <span role="status" aria-atomic="true" className="shrink-0 text-small text-muted-foreground tabular-nums">
           {t("reader.pageOf", { n: shown + 1, total: pageCount })}

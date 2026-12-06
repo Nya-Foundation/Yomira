@@ -16,7 +16,7 @@ import { Button, GhostLink } from "../components/ui/button";
 import { Dialog } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
 import { Spinner } from "../components/ui/spinner";
-import { Tabs, tabButtonId, tabPanelId } from "../components/ui/tabs";
+import { ACTIVE_TINT, Tabs, tabButtonId, tabPanelId } from "../components/ui/tabs";
 import { Tooltip } from "../components/ui/tooltip";
 import {
   checkSignIn,
@@ -53,7 +53,7 @@ interface SavedListState {
 }
 
 const LIST_STATE = "exviewer.liststate";
-const ACTIVE_FILTER = "border-accent/40 bg-accent/15 text-accent hover:border-accent/40 hover:bg-accent/20 hover:text-accent";
+const ACTIVE_FILTER = ACTIVE_TINT;
 
 /** History entries per destination whose exact state is retained. Older ones
  * fall back to the destination's last state rather than growing without end. */
@@ -356,7 +356,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
             aria-label={t("list.categoryFilters")}
           >
             <Filter size={16} />
-            <span className="hidden sm:inline">{t("list.categories")}</span>
+            <span className="hidden lg:inline">{t("list.categories")}</span>
             {activeCatCount > 0 && (
               <span className="rounded bg-accent/25 px-1 text-caption">{activeCatCount}</span>
             )}
@@ -402,7 +402,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
             aria-label={t("list.advanced")}
           >
             <SlidersHorizontal size={16} />
-            <span className="hidden sm:inline">{t("list.advanced")}</span>
+            <span className="hidden lg:inline">{t("list.advanced")}</span>
           </Button>
           )}
         </div>
@@ -434,7 +434,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
               <button
                 onClick={() => removeQuick.mutate({ id: q.id, name: q.name })}
                 aria-label={t("list.deleteQuickSearch", { name: q.name })}
-                className="rounded-full p-0.5 pr-1.5 text-faint-foreground opacity-0 transition-opacity hover:text-danger focus:opacity-100 group-hover/chip:opacity-100"
+                className="rounded-full p-0.5 pr-1.5 text-faint-foreground opacity-0 pointer-coarse:opacity-100 transition-opacity hover:text-danger focus:opacity-100 group-hover/chip:opacity-100"
               >
                 <X size={12} />
               </button>

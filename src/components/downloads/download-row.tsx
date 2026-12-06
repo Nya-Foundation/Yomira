@@ -103,13 +103,14 @@ export function DownloadRow({
         </div>
       </div>
 
+      {/* One line of actions: its own full-width line on a phone, at the end of the row otherwise. */}
+      <div className="ml-auto flex w-full items-center gap-1.5 sm:w-auto sm:shrink-0">
       {d.finishedPages > 0 && <Link to={readerPath}
-        className="inline-flex h-9 items-center gap-2 rounded-md border border-border px-3 text-small font-medium hover:bg-surface-2"
+        className="inline-flex h-9 shrink-0 items-center gap-2 rounded-md border border-border px-3 text-small font-medium hover:bg-surface-2 pointer-coarse:h-11"
         aria-label={t("downloads.readOfflineTitle", { title: d.title })}>
         <BookOpen size={16} />
         {t(savedPosition > 0 ? "downloads.resumeOffline" : "downloads.readOffline")}
       </Link>}
-      <div className="ml-auto flex shrink-0 items-center gap-1.5">
         <LabelSelect
           labels={labels}
           value={d.label ?? ""}
@@ -126,7 +127,7 @@ export function DownloadRow({
           </Button>
         ) : (
           // Holds the column, so the controls beside it line up across rows.
-          <span aria-hidden className="w-9" />
+          <span aria-hidden className="w-9 shrink-0 pointer-coarse:w-11" />
         )}
         <Button
           variant="ghost"

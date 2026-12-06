@@ -14,7 +14,6 @@ import { useToastedMutation } from "../../lib/use-toasted-mutation";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { Spinner } from "../ui/spinner";
-import { Tooltip } from "../ui/tooltip";
 
 /**
  * Torrent / archiver download actions. Both require a signed-in session on
@@ -62,30 +61,12 @@ export function DownloadOptionsSection({
 
   return (
     <section className="mt-8 flex flex-wrap gap-2" aria-label={t("detail.downloadOptions")}>
-      <Tooltip content={signedIn ? t("detail.torrents", { n: torrentCount }) : t("detail.downloadsNeedSignIn")}>
-        <span tabIndex={0} className="inline-flex">
-          <Button
-            variant="outline"
-            disabled={!signedIn}
-            onClick={() => setTorrentsOpen(true)}
-            className="gap-1.5"
-          >
-            <Download size={16} /> {t("detail.torrents", { n: torrentCount })}
-          </Button>
-        </span>
-      </Tooltip>
-      <Tooltip content={signedIn ? t("detail.archiver") : t("detail.downloadsNeedSignIn")}>
-        <span tabIndex={0} className="inline-flex">
-          <Button
-            variant="outline"
-            disabled={!signedIn}
-            onClick={() => setArchiverOpen(true)}
-            className="gap-1.5"
-          >
-            <Archive size={16} /> {t("detail.archiver")}
-          </Button>
-        </span>
-      </Tooltip>
+      <Button variant="outline" disabled={!signedIn} onClick={() => setTorrentsOpen(true)} className="gap-1.5">
+        <Download size={16} /> {t("detail.torrents", { n: torrentCount })}
+      </Button>
+      <Button variant="outline" disabled={!signedIn} onClick={() => setArchiverOpen(true)} className="gap-1.5">
+        <Archive size={16} /> {t("detail.archiver")}
+      </Button>
       {!signedIn && (
         <p className="w-full text-caption text-faint-foreground">{t("detail.downloadsGuestHint")}</p>
       )}
@@ -100,14 +81,11 @@ export function DownloadOptionsSection({
         ) : (torrentsQuery.data?.length ?? 0) === 0 ? (
           <p className="py-2 text-small text-muted-foreground">{t("detail.torrentEmpty")}</p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-border">
             {torrentsQuery.data!.map((tor) => (
-              <li
-                key={tor.url}
-                className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3"
-              >
+              <li key={tor.url} className="flex items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-medium">{tor.name}</p>
+                  <p className="line-clamp-2 break-all text-base font-medium">{tor.name}</p>
                   <p className="text-caption text-faint-foreground">
                     {t("detail.torrentMeta", {
                       size: formatBytes(tor.size),

@@ -1,3 +1,5 @@
+import { ACTIVE_TINT } from "../components/ui/tabs";
+import { cn } from "../lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageToolbar, ScrollRow } from "../components/layout/page-chrome";
 import { Skeleton } from "../components/ui/skeleton";
@@ -211,13 +213,22 @@ export function DownloadsPage() {
           <div className="relative min-w-full flex-1 sm:min-w-40">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint-foreground" />
             <Input
-              type="search"
+              role="searchbox"
               value={view.search}
               onChange={(e) => setView((v) => ({ ...v, search: e.target.value }))}
               placeholder={t("downloads.search")}
               aria-label={t("downloads.search")}
-              className="pl-9"
+              className="px-9"
             />
+            {view.search && (
+              <button
+                onClick={() => setView((v) => ({ ...v, search: "" }))}
+                aria-label={t("list.clearSearch")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-faint-foreground hover:text-foreground"
+              >
+                <X size={16} />
+              </button>
+            )}
           </div>
           <Select
             aria-label={t("downloads.status")}
@@ -242,7 +253,9 @@ export function DownloadsPage() {
             <option value="title">{t("downloads.sort.title")}</option>
           </Select>
         </div>
-        <ScrollRow label={t("downloads.labels")}>
+        {/* Select stays put beside the labels, which scroll when there are many. */}
+        <div className="flex items-center gap-2">
+        <ScrollRow label={t("downloads.labels")} className="min-w-0 flex-1">
           {labelsQuery.isError ? (
             <InlineQueryError
               description={t("downloads.labelsError")}
@@ -259,7 +272,7 @@ export function DownloadsPage() {
                   <button
                     onClick={() => setLabelToDelete(label)}
                     aria-label={t("downloads.labelDelete", { name: label })}
-                    className="ml-1 rounded-full p-0.5 text-faint-foreground opacity-0 transition-opacity hover:text-danger group-hover/chip:opacity-100"
+                    className="ml-1 rounded-full p-0.5 text-faint-foreground opacity-0 pointer-coarse:opacity-100 transition-opacity hover:text-danger group-hover/chip:opacity-100"
                   >
                     <X size={12} />
                   </button>
@@ -274,19 +287,21 @@ export function DownloadsPage() {
             <Plus size={12} />
             {t("downloads.newLabel")}
           </button>
+        </ScrollRow>
           <Button
-            variant={selectMode ? "default" : "outline"}
+            variant="outline"
             size="sm"
+            aria-pressed={selectMode}
             onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
             aria-label={t("downloads.selectMode")}
-            className="ml-auto shrink-0 gap-1.5"
+            className={cn("shrink-0 gap-1.5", selectMode && ACTIVE_TINT)}
           >
             <ListChecks size={16} />
             {t("downloads.selectMode")}
           </Button>
-        </ScrollRow>
+        </div>
         {selectMode && (
-          <ScrollRow className="gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <CheckboxField
               className="shrink-0 gap-1.5"
               checked={allVisibleSelected}
@@ -298,7 +313,8 @@ export function DownloadsPage() {
               {t("downloads.selected", { n: selected.size })}
             </span>
             {selected.size > 0 && (
-              <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              // Icons alone on a phone, so the four actions share one line.
+              <div className="flex w-full items-center gap-1.5 sm:ml-auto sm:w-auto">
                 <Button
                   variant="outline"
                   size="sm"
@@ -308,7 +324,7 @@ export function DownloadsPage() {
                   className="gap-1.5"
                 >
                   <Play size={16} />
-                  {t("downloads.batchStart")}
+                  <span className="max-sm:hidden">{t("downloads.batchStart")}</span>
                 </Button>
                 <Button
                   variant="outline"
@@ -319,7 +335,7 @@ export function DownloadsPage() {
                   className="gap-1.5"
                 >
                   <Pause size={16} />
-                  {t("downloads.batchPause")}
+                  <span className="max-sm:hidden">{t("downloads.batchPause")}</span>
                 </Button>
                 <LabelSelect
                   labels={labels}
@@ -341,7 +357,7 @@ export function DownloadsPage() {
                 </Button>
               </div>
             )}
-          </ScrollRow>
+          </div>
         )}
         <div className="flex items-center gap-2">
           <FolderDown size={16} className="shrink-0 text-faint-foreground" />
