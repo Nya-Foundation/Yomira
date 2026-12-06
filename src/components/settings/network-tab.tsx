@@ -137,6 +137,11 @@ export function NetworkTab() {
           {[780, 1280, 1600, 2400].map((width) => <option key={width} value={width}>{width}px</option>)}
         </Select>
       </Row>
+      <Row label={t("settings.network.concurrency")} hint={t("settings.network.concurrencyHint")}>
+        <Input type="number" min={1} max={8} value={draft.downloadConcurrency}
+          onChange={(e) => patch({ downloadConcurrency: Math.max(1, Math.min(8, Math.round(Number(e.target.value)) || 1)) })}
+          aria-label={t("settings.network.concurrency")} className="w-24" />
+      </Row>
       <Row label={t("settings.network.cacheSize")} hint={t("settings.network.cacheSizeHint")}>
         <Input type="number" min={64} max={16384} step={64} value={draft.imageCacheSizeMb}
           onChange={(e) => patch({ imageCacheSizeMb: Math.max(64, Math.min(16384, Number(e.target.value) || 64)) })}

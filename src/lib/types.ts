@@ -297,8 +297,8 @@ export interface BlacklistEntry {
 }
 
 // ---------------------------------------------------------------------------
-// Network config — verbatim mirror of `NetworkConfig` /
-// `SetNetworkConfigRequest` in src-tauri/src/app_state.rs / commands/app.rs.
+// Network config — verbatim mirror of `NetworkConfig` in
+// src-tauri/src/app_state.rs.
 // ---------------------------------------------------------------------------
 
 export interface NetworkConfig {
@@ -310,6 +310,7 @@ export interface NetworkConfig {
   hosts: Record<string, string[]>;
   imageCacheSizeMb: number;
   imageResolution: string;
+  downloadConcurrency: number; // 1–8
 }
 
 // ---------------------------------------------------------------------------

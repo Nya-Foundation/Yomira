@@ -31,6 +31,8 @@ const en = {
   "settings.network.imageRes": "Image resolution",
   "settings.network.imageResHint": "Requested width for new reader and download images. Higher resolutions depend on your account. Existing saved pages keep their original quality.",
   "settings.network.imageAuto": "Auto",
+  "settings.network.concurrency": "Images downloaded at once",
+  "settings.network.concurrencyHint": "How many images a gallery download fetches at the same time, from 1 to 8. More helps when images load slowly; requests to the site keep their pace. Applies to downloads started after the change.",
   "settings.network.cacheSize": "Image cache (MB)",
   "settings.network.cacheSizeHint": "Limit cached images. Saved downloads are managed separately.",
 
@@ -629,6 +631,8 @@ const zh: Record<TKey, string> = {
   "settings.network.imageRes": "图片分辨率",
   "settings.network.imageResHint": "新加载的阅读和下载图片的请求宽度。更高分辨率取决于账号权限，已保存图片的质量不变。",
   "settings.network.imageAuto": "自动",
+  "settings.network.concurrency": "同时下载的图片数",
+  "settings.network.concurrencyHint": "每个画廊下载时同时获取的图片数量，1 到 8。图片加载较慢时调高会更快，对站点的请求节奏不变。对修改后开始的下载生效。",
   "settings.network.cacheSize": "图片缓存（MB）",
   "settings.network.cacheSizeHint": "限制图片缓存大小，已保存的下载单独管理。",
 
