@@ -470,11 +470,16 @@ pub async fn toggle_favorite(
         return Err(EhError::NotSignedIn);
     }
     let url = crate::core::client::url::add_favorites_url(state.client.site(), gid, &token);
-    // The frontend calls this with the *current* slot when the gallery is
-    // already favorited; compare against the live popup state to decide
-    // between add/move and delete (favdel), like the original's dstCat=-1.
+    // Asking for the collection a gallery is already in removes it, and so
+    // does asking for none: the page does not always say which one it is in.
     let current = current_favorite_slot(&state.client, gid, &token).await;
-    let remove = current.is_some() && current == Some(slot);
+    let remove = current.is_some() && (slot < 0 || current == Some(slot));
+    if slot < 0 && !remove {
+        return Ok(ToggleFavoriteDto {
+            is_favorited: false,
+            slot: -1,
+        });
+    }
     let slot_string = slot.to_string();
     let cat: &str = if remove { "favdel" } else { &slot_string };
     state
@@ -503,10 +508,8 @@ pub struct ToggleFavoriteDto {
     pub slot: i32,
 }
 
-/// Port of `EhEngine.rateGallery` — POSTs `method=rategallery` to `api.php`
-/// with the `apiuid`/`apikey` cookie pair. `rating` is the star value
-/// 0.5-5.0 (the original's 1-10 "even steps" vote is `ceil(rating * 2)`,
-/// so any half-star lands on the even 2-10 scale the site accepts).
+/// Port of `EhEngine.rateGallery` — POSTs `method=rategallery` to `api.php`.
+/// `rating` is in hearts, 0.5-5.0.
 #[tauri::command]
 pub async fn rate_gallery(
     state: State<'_, AppState>,

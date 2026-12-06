@@ -511,6 +511,46 @@ fn quota_absent_markup_yields_default() {
     assert!(quota.search_reset_seconds.is_none());
 }
 
+#[test]
+fn gallery_detail_reads_the_collection_from_its_icon() {
+    let live = r##"<div id="gdf" onclick="return pop_fav()"><div style="float:left; cursor:pointer" id="fav"><div class="i" style="background-image:url(https://ehgt.org/g/fav.png); background-position:0px -59px; margin-left:10px" title="Reading list"></div></div><div style="float:left">&nbsp; <a id="favoritelink" href="#" onclick="return false">Reading list</a></div><div class="c"></div></div>"##;
+    let body = fixture("gallery_detail.html");
+    let start = body.find(r#"<div id="gdf">"#).unwrap();
+    let end = start + body[start..].find("</div>").unwrap() + "</div>".len();
+    let body = format!("{}{live}{}", &body[..start], &body[end..]);
+    let detail = parse_gallery_detail(&body).unwrap();
+    assert!(detail.favorited);
+    assert_eq!(detail.info.favorite_slot, 3);
+}
+
+#[test]
+fn gallery_detail_reads_the_accounts_own_rating_only_once_it_has_rated() {
+    let unrated = fixture("gallery_detail.html").replace(
+        r#"<div id="grating">"#,
+        r#"<div id="rating_image" class="ir"></div><script>var display_rating = 4.50;</script><div id="grating">"#,
+    );
+    assert!(parse_gallery_detail(&unrated).unwrap().user_rating < 0.0);
+
+    let rated = unrated
+        .replace(
+            r#"id="rating_image" class="ir""#,
+            r#"id="rating_image" class="ir irb""#,
+        )
+        .replace("var display_rating = 4.50;", "var display_rating = 3.50;");
+    let detail = parse_gallery_detail(&rated).unwrap();
+    assert!((detail.user_rating - 3.5).abs() < f32::EPSILON);
+    assert!((detail.average_rating - 4.5).abs() < f32::EPSILON);
+}
+
+#[test]
+fn api_credentials_come_from_the_gallery_page() {
+    assert_eq!(
+        parse_api_credentials(&fixture("gallery_detail.html")),
+        Some((123456, "abcdef0123456789abcd".to_string()))
+    );
+    assert_eq!(parse_api_credentials("<html></html>"), None);
+}
+
 // ---------------------------------------------------------------------
 // Addfav popup
 // ---------------------------------------------------------------------
@@ -545,6 +585,19 @@ fn favorite_popup_ignores_the_favdel_pseudo_slot() {
             r#"value="favdel" id="favdel" checked="checked""#,
         );
     assert_eq!(parse_favorite_popup(&body).slot, None);
+}
+
+#[test]
+fn favorite_popup_for_an_unfavorited_gallery_has_no_slot() {
+    // The site suggests the first collection by checking it; only a form that
+    // offers removal describes a gallery that is in one.
+    let body = r#"<form id="galpop" method="post">
+        <input type="radio" name="favcat" value="0" id="fav0" checked="checked" />
+        <input type="radio" name="favcat" value="1" id="fav1" />
+        <textarea name="favnote"></textarea>
+        <input type="submit" name="apply" value="Add to Favorites" />
+        <input type="hidden" name="update" value="1" /></form>"#;
+    assert_eq!(parse_favorite_popup(body).slot, None);
 }
 
 #[test]

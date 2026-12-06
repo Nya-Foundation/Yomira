@@ -21,8 +21,8 @@ use crate::core::models::{
 
 use super::gallery_list::parse_posted;
 use super::{
-    child_element, first_by_class, first_by_tag, own_text, parse_error, parse_i64, parse_int,
-    selector, unescape_xml,
+    child_element, first_by_class, first_by_tag, own_text, parse_error, parse_f32, parse_i64,
+    parse_int, selector, unescape_xml,
 };
 
 static PATTERN_ERROR: LazyLock<Regex> =
@@ -33,6 +33,10 @@ static PATTERN_DETAIL: LazyLock<Regex> = LazyLock::new(|| {
     )
     .unwrap()
 });
+static PATTERN_DISPLAY_RATING: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"var display_rating = ([\d.]+);").unwrap());
+static PATTERN_FAVORITE_ICON: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"background-position:\s*0px -(\d+)px").unwrap());
 static PATTERN_TORRENT: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#"<a[^<>]*onclick="return popUp\('([^']+)'[^)]+\)">Torrent Download \((\d+)\)</a>"#)
         .unwrap()
@@ -88,6 +92,13 @@ const UNAVAILABLE_STRING: &str = "This gallery is unavailable";
 
 /// `dd MMMMM yyyy, HH:mm` in UTC — port of WEB_COMMENT_DATE_FORMAT.
 const COMMENT_DATE_FORMAT: &str = "%d %B %Y, %H:%M";
+
+/// The `apiuid`/`apikey` pair a gallery page hands its scripts for `api.php`
+/// calls. The key belongs to the session, not to the gallery.
+pub fn parse_api_credentials(body: &str) -> Option<(i64, String)> {
+    let caps = PATTERN_DETAIL.captures(body)?;
+    Some((caps[3].parse().ok()?, caps[4].to_string()))
+}
 
 /// gid/token pair parsed out of a gallery URL, port of
 /// `GalleryDetailUrlParser.Result`.
@@ -222,6 +233,18 @@ fn parse_detail_block(detail: &mut GalleryDetail, d: &Html, body: &str) {
     if let Some(rating_count) = gm.select(&selector("#rating_count")).next() {
         detail.rating_count = parse_i64(&rating_count.text().collect::<String>(), 0);
     }
+    // The stars take a colour class once the account has rated, and
+    // `display_rating` then holds that rating instead of the average.
+    let rated = gm
+        .select(&selector("#rating_image"))
+        .next()
+        .and_then(|image| image.attr("class"))
+        .is_some_and(|class| class.split_whitespace().any(|c| c != "ir"));
+    if rated {
+        if let Some(m) = PATTERN_DISPLAY_RATING.captures(body) {
+            detail.user_rating = parse_f32(&m[1], -1.0);
+        }
+    }
     if let Some(rating_label) = gm.select(&selector("#rating_label")).next() {
         let text = rating_label.text().collect::<String>().trim().to_string();
         if text == "Not Yet Rated" {
@@ -244,9 +267,18 @@ fn parse_detail_block(detail: &mut GalleryDetail, d: &Html, body: &str) {
             if let Some(value) = fvd.attr("value") {
                 detail.info.favorite_slot = parse_int(value, -1);
             }
+        } else if detail.favorited {
+            // The collection is only drawn: an icon cut from a strip, one
+            // every 19px starting 2px down.
+            let icon = gdf.select(&selector("#fav .i")).next();
+            if let Some(m) = icon
+                .and_then(|icon| icon.attr("style"))
+                .and_then(|style| PATTERN_FAVORITE_ICON.captures(style))
+            {
+                detail.info.favorite_slot = (parse_int(&m[1], 2) - 2) / 19;
+            }
         }
     }
-    let _ = body;
 }
 
 /// One row of the `gdd` table (port of `parseDetailInfo`).

@@ -13,8 +13,9 @@ use super::selector;
 /// Current favorite state of one gallery as the addfav popup renders it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FavoritePopup {
-    /// Checked `favcat` collection slot. `None` when the gallery is not
-    /// favorited, or when the checked radio is the `favdel` pseudo-slot.
+    /// Collection the gallery is in. `None` when it is not favorited: the
+    /// form then offers no removal and pre-checks the first collection as a
+    /// suggestion, which is not a state.
     pub slot: Option<i32>,
     /// Contents of the `favnote` field; empty when the field is absent.
     pub note: String,
@@ -25,9 +26,14 @@ pub struct FavoritePopup {
 pub fn parse_favorite_popup(body: &str) -> FavoritePopup {
     let document = Html::parse_document(body);
 
+    let favorited = document
+        .select(&selector(r#"input[name="favcat"][value="favdel"]"#))
+        .next()
+        .is_some();
     let slot = document
         .select(&selector(r#"input[name="favcat"][checked]"#))
         .next()
+        .filter(|_| favorited)
         .and_then(|input| input.attr("value"))
         .and_then(|value| value.parse().ok());
 

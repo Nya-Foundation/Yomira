@@ -95,6 +95,8 @@ pub struct EhClient {
     /// Site-wide request pacing, shared by the reader and the download
     /// engine. Image byte fetches bypass it (they use `request` directly).
     throttle: tokio::sync::Mutex<Slots>,
+    /// `apiuid`/`apikey` from the last gallery page fetched, with its site.
+    api_key: RwLock<Option<(Site, i64, String)>>,
 }
 
 /// Minimum spacing between site HTML/API requests (e-hentai rate-limits by
@@ -187,6 +189,7 @@ impl EhClient {
             proxy: RwLock::new(config.proxy.clone()),
             in_flight: Arc::new(Mutex::new(HashMap::new())),
             preview_cache: Arc::new(tokio::sync::Mutex::new(PreviewCache::default())),
+            api_key: RwLock::new(None),
             throttle: tokio::sync::Mutex::new({
                 let idle = Instant::now()
                     .checked_sub(SITE_REQUEST_INTERVAL)
@@ -369,6 +372,9 @@ impl EhClient {
         let url = eh_url::gallery_detail_url(self.site(), gid, token, 0, false);
         let referer = eh_url::referer(self.site());
         let body = self.get_string(&url, Some(referer)).await?;
+        if let Some((uid, key)) = parser::parse_api_credentials(&body) {
+            *self.api_key.write().unwrap() = Some((self.site(), uid, key));
+        }
         parser::parse_gallery_detail(&body)
     }
 
@@ -413,52 +419,59 @@ impl EhClient {
         serde_json::from_str(&body).map_err(|e| EhError::Parse(e.to_string()))
     }
 
-    /// The `apiuid`/`apikey` pair for api.php calls: the `ipb_member_id` /
-    /// `ipb_pass_hash` cookie pair, exactly like the original reads them.
-    fn api_credentials(&self) -> Result<(i64, String), EhError> {
+    /// The `apiuid`/`apikey` pair for `api.php` calls. The site issues the key
+    /// in every gallery page; it is not the `ipb_pass_hash` cookie. The one
+    /// last seen is reused while it still belongs to this site and account,
+    /// and otherwise read from the gallery being acted on.
+    async fn api_credentials(&self, gid: u64, token: &str) -> Result<(i64, String), EhError> {
         let site = self.site();
         let origin = reqwest::Url::parse(eh_url::origin(site))
             .map_err(|e| EhError::Cookie(format!("invalid origin: {e}")))?;
-        let apiuid: i64 = self
+        let member: i64 = self
             .cookies
             .get_cookie_value(&origin, "ipb_member_id")
             .ok_or(EhError::NotSignedIn)?
             .trim_matches('"')
             .parse()
             .map_err(|_| EhError::Cookie("ipb_member_id is not numeric".into()))?;
-        let apikey = self
-            .cookies
-            .get_cookie_value(&origin, "ipb_pass_hash")
-            .ok_or(EhError::NotSignedIn)?;
-        Ok((apiuid, apikey))
+        let current = |this: &Self| {
+            this.api_key
+                .read()
+                .unwrap()
+                .clone()
+                .filter(|(s, uid, _)| *s == site && *uid == member)
+                .map(|(_, uid, key)| (uid, key))
+        };
+        if let Some(found) = current(self) {
+            return Ok(found);
+        }
+        self.get_gallery_detail(gid, token).await?;
+        current(self).ok_or(EhError::NotSignedIn)
     }
 
-    /// `api.php` `rategallery` call (port of `EhEngine.rateGallery`); the
-    /// `apiuid`/`apikey` pair is the `ipb_member_id`/`ipb_pass_hash` cookie
-    /// pair, exactly like the original reads them. Returns the new average
-    /// rating (0.0-5.0) from the response.
+    /// `api.php` `rategallery` call (port of `EhEngine.rateGallery`). `rating`
+    /// is in hearts (0.5-5.0); the site counts half steps, 1-10. Returns the
+    /// new average rating (0.0-5.0).
     pub async fn rate_gallery(&self, gid: u64, token: &str, rating: f64) -> Result<f32, EhError> {
-        let (apiuid, apikey) = self.api_credentials()?;
+        let (apiuid, apikey) = self.api_credentials(gid, token).await?;
         let payload = json!({
             "method": "rategallery",
             "apiuid": apiuid,
             "apikey": apikey,
             "gid": gid,
             "token": token,
-            "rating": (rating * 2.0).ceil() as i32,
+            "rating": (rating * 2.0).round() as i32,
         });
         let referer = eh_url::gallery_detail_url(self.site(), gid, token, 0, false);
-        let body = self.post_api_json(&payload, Some(&referer)).await?;
-        let value: Value =
-            serde_json::from_str(&body).map_err(|e| EhError::Parse(e.to_string()))?;
-        let average = value["rating_ave"]
-            .as_str()
-            .and_then(|s| s.parse::<f32>().ok())
-            .or_else(|| value["rating_ave"].as_f64().map(|f| f as f32))
+        let value = api_answer(&self.post_api_json(&payload, Some(&referer)).await?)?;
+        let average = &value["rating_avg"];
+        average
+            .as_f64()
+            .or_else(|| average.as_str().and_then(|s| s.parse().ok()))
+            .map(|average| average as f32)
             .ok_or_else(|| {
-                EhError::Parse(format!("rategallery response has no rating_ave: {body}"))
-            })?;
-        Ok(average)
+                EhError::Parse(format!("rategallery response has no rating_avg: {value}"))
+            })
     }
 
     /// POST a URL-encoded form (port of the `EhRequestBuilder` POST flow used
@@ -521,7 +534,7 @@ impl EhClient {
         comment_id: i64,
         vote: i64,
     ) -> Result<i64, EhError> {
-        let (apiuid, apikey) = self.api_credentials()?;
+        let (apiuid, apikey) = self.api_credentials(gid, token).await?;
         let payload = json!({
             "method": "votecomment",
             "apiuid": apiuid,
@@ -531,13 +544,12 @@ impl EhClient {
             "comment_id": comment_id,
             "comment_vote": vote,
         });
-        let body = self
-            .post_api_json(&payload, Some(eh_url::referer(self.site())))
-            .await?;
-        let value: Value =
-            serde_json::from_str(&body).map_err(|e| EhError::Parse(e.to_string()))?;
+        let referer = eh_url::gallery_detail_url(self.site(), gid, token, 0, false);
+        let value = api_answer(&self.post_api_json(&payload, Some(&referer)).await?)?;
         value["comment_score"].as_i64().ok_or_else(|| {
-            EhError::Parse(format!("votecomment response has no comment_score: {body}"))
+            EhError::Parse(format!(
+                "votecomment response has no comment_score: {value}"
+            ))
         })
     }
 
@@ -766,6 +778,20 @@ impl EhClient {
         check_body_errors(&body)?;
         Ok(body)
     }
+}
+
+/// Decode an `api.php` answer. A refusal arrives as `{"error": "..."}` with
+/// status 200 and is the site's own explanation; a signed-out session gets
+/// `{"login": ...}`.
+fn api_answer(body: &str) -> Result<Value, EhError> {
+    let value: Value = serde_json::from_str(body).map_err(|e| EhError::Parse(e.to_string()))?;
+    if let Some(error) = value["error"].as_str() {
+        return Err(EhError::Eh(error.to_string()));
+    }
+    if !value["login"].is_null() {
+        return Err(EhError::NotSignedIn);
+    }
+    Ok(value)
 }
 
 /// Truncate a body for error messages.
