@@ -13,12 +13,12 @@
 //! Eviction is LRU over an in-memory index (`atime` = a logical clock bumped
 //! on every hit); when the total size passes the cap the oldest entries are
 //! removed until at least ~10% of the cap in bytes is freed, so the cap is
-//! not re-hit immediately. The index is rebuilt by scanning the directory
-//! when it is missing (e.g. first run after an upgrade).
+//! not re-hit immediately. The index is built by scanning the directory on
+//! first use, off the startup path.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 use crate::core::error::EhError;
 use crate::core::EhClient;
@@ -96,21 +96,16 @@ struct CacheInner {
     entries: HashMap<String, CacheEntry>,
     total: u64,
     clock: u64,
+    scanned: bool,
 }
 
-/// On-disk LRU cache rooted at a fixed directory.
-pub struct ImageCache {
-    dir: PathBuf,
-    max_bytes: std::sync::atomic::AtomicU64,
-    inner: Mutex<CacheInner>,
-}
-
-impl ImageCache {
-    /// Open the cache rooted at `dir`, rebuilding the index from disk.
-    pub fn open(dir: PathBuf, max_bytes: u64) -> Result<Self, EhError> {
-        std::fs::create_dir_all(&dir)?;
-        let mut inner = CacheInner::default();
-        for item in std::fs::read_dir(&dir)? {
+impl CacheInner {
+    fn scan(dir: &Path) -> Result<Self, EhError> {
+        let mut inner = CacheInner {
+            scanned: true,
+            ..Default::default()
+        };
+        for item in std::fs::read_dir(dir)? {
             let item = item?;
             if !item.file_type()?.is_file() {
                 continue;
@@ -131,13 +126,38 @@ impl ImageCache {
             );
             inner.total += size;
         }
-        let cache = Self {
+        Ok(inner)
+    }
+}
+
+/// On-disk LRU cache rooted at a fixed directory.
+pub struct ImageCache {
+    dir: PathBuf,
+    max_bytes: std::sync::atomic::AtomicU64,
+    inner: Mutex<CacheInner>,
+}
+
+impl ImageCache {
+    /// Open the cache rooted at `dir`. The directory is not read here: a full
+    /// cache holds tens of thousands of files and this runs during startup.
+    pub fn open(dir: PathBuf, max_bytes: u64) -> Result<Self, EhError> {
+        std::fs::create_dir_all(&dir)?;
+        Ok(Self {
             dir,
             max_bytes: std::sync::atomic::AtomicU64::new(max_bytes),
-            inner: Mutex::new(inner),
-        };
-        cache.evict_if_needed()?;
-        Ok(cache)
+            inner: Mutex::default(),
+        })
+    }
+
+    fn index(&self) -> Result<MutexGuard<'_, CacheInner>, EhError> {
+        let mut inner = self
+            .inner
+            .lock()
+            .map_err(|_| EhError::Db("cache lock poisoned".into()))?;
+        if !inner.scanned {
+            *inner = CacheInner::scan(&self.dir)?;
+        }
+        Ok(inner)
     }
 
     /// Cache root (served by the loopback image server).
@@ -159,10 +179,7 @@ impl ImageCache {
     /// or `None` on a miss.
     pub fn get(&self, url: &str) -> Result<Option<PathBuf>, EhError> {
         let key = cache_key(url);
-        let mut inner = self
-            .inner
-            .lock()
-            .map_err(|_| EhError::Db("cache lock poisoned".into()))?;
+        let mut inner = self.index()?;
         let Some(file_name) = inner.entries.get(&key).map(|e| e.file_name.clone()) else {
             return Ok(None);
         };
@@ -197,10 +214,7 @@ impl ImageCache {
         tokio::fs::write(&tmp, bytes).await?;
         tokio::fs::rename(&tmp, &path).await?;
 
-        let mut inner = self
-            .inner
-            .lock()
-            .map_err(|_| EhError::Db("cache lock poisoned".into()))?;
+        let mut inner = self.index()?;
         if let Some(old) = inner.entries.remove(&key) {
             inner.total = inner.total.saturating_sub(old.size);
         }
@@ -226,10 +240,7 @@ impl ImageCache {
     /// single pass always continues until the total is under the cap.
     fn evict_if_needed(&self) -> Result<(), EhError> {
         let max = self.max_bytes();
-        let mut inner = self
-            .inner
-            .lock()
-            .map_err(|_| EhError::Db("cache lock poisoned".into()))?;
+        let mut inner = self.index()?;
         if inner.total <= max {
             return Ok(());
         }

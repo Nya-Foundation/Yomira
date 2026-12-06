@@ -58,8 +58,9 @@ Downloaded galleries are readable from Downloads without the site.
 - Changing the download folder does not move existing galleries. Restore the
   previous folder to read them.
 - Download metadata is written before a gallery enters the queue and replaced
-  atomically. After a restart, a gallery marked done with pages missing becomes
-  paused, and resuming fetches only the missing pages.
+  atomically. After a restart, finished galleries are checked on a background
+  thread so the file count does not delay startup: one with pages missing
+  becomes paused, and resuming fetches only the missing pages.
 
 ## Generated and tracked files
 
