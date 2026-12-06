@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Gauge } from "lucide-react";
 import { getQuota } from "../../lib/api";
 import { useT } from "../../lib/i18n";
-import { formatCount } from "../../lib/utils";
+import { cn, formatCount } from "../../lib/utils";
 
 function formatReset(t: ReturnType<typeof useT>, seconds: number): string {
   if (seconds < 3600) return t("quota.minutes", { n: Math.max(1, Math.ceil(seconds / 60)) });
@@ -13,7 +13,8 @@ function formatReset(t: ReturnType<typeof useT>, seconds: number): string {
 /**
  * Slim image-quota strip for the Home header area. Renders nothing without
  * a limit to measure against: guests, and accounts on the site's IP-based
- * limits, which report no figure at all.
+ * limits, which report no figure at all. A phone shows it only once the quota
+ * is running out; until then the row is worth more as covers.
  */
 export function QuotaBar() {
   const t = useT();
@@ -29,7 +30,7 @@ export function QuotaBar() {
   const pct = Math.min(100, (quota.imagesUsed / total) * 100);
 
   return (
-    <div className="flex shrink-0 items-center gap-2.5">
+    <div className={cn("flex shrink-0 items-center gap-2.5", pct < 70 && "max-sm:hidden")}>
       <Gauge size={16} className="shrink-0 text-faint-foreground" />
       <span className="shrink-0 text-caption text-muted-foreground">
         {t("quota.images", { a: formatCount(quota.imagesUsed), b: formatCount(total) })}

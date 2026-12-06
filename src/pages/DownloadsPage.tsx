@@ -272,7 +272,7 @@ export function DownloadsPage() {
                   <button
                     onClick={() => setLabelToDelete(label)}
                     aria-label={t("downloads.labelDelete", { name: label })}
-                    className="ml-1 rounded-full p-0.5 text-faint-foreground opacity-0 pointer-coarse:opacity-100 transition-opacity hover:text-danger group-hover/chip:opacity-100"
+                    className="ml-1 flex items-center justify-center rounded-full p-0.5 text-faint-foreground opacity-0 pointer-coarse:ml-0 pointer-coarse:size-9 pointer-coarse:min-h-0 pointer-coarse:min-w-0 pointer-coarse:opacity-100 transition-opacity hover:text-danger group-hover/chip:opacity-100"
                   >
                     <X size={12} />
                   </button>
@@ -282,7 +282,7 @@ export function DownloadsPage() {
           )}
           <button
             onClick={() => setNewLabelOpen(true)}
-            className="flex shrink-0 items-center gap-1 rounded-full border border-dashed border-border px-2.5 py-1 text-small text-muted-foreground transition-colors duration-150 hover:border-accent hover:text-accent"
+            className="tap-44 flex h-7 shrink-0 items-center gap-1 rounded-full border border-dashed border-border px-2.5 text-small pointer-coarse:h-9 pointer-coarse:px-3.5 text-muted-foreground transition-colors duration-150 hover:border-accent hover:text-accent"
           >
             <Plus size={12} />
             {t("downloads.newLabel")}

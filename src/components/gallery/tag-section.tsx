@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { TagGroup } from "../../lib/types";
 import { useBadgeColors } from "../../lib/categories";
-import { useT } from "../../lib/i18n";
+import { namespaceLabel, useT } from "../../lib/i18n";
 
 /**
  * Tag list grouped by namespace, one pill per tag. Pills link back to the
@@ -33,7 +33,7 @@ export function TagSection({
                   className="h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{ backgroundColor: badge.namespace(group.namespace) }}
                 />
-                {group.namespace}
+                {namespaceLabel(group.namespace)}
               </span>
               <div className="flex min-w-0 flex-wrap gap-1.5">
               {group.tags.map((tag) => {

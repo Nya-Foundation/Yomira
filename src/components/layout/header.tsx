@@ -56,7 +56,7 @@ export function Header({ onOpenPalette }: { onOpenPalette: () => void }) {
         >
           <Search size={16} />
           <span className="hidden min-w-0 flex-1 truncate text-left sm:block">{t("header.searchPlaceholder")}</span>
-          <kbd className="hidden sm:block rounded border border-border bg-surface-2 px-1 font-mono text-[10px] text-faint-foreground">
+          <kbd className="hidden sm:block rounded border border-border bg-surface-2 px-1 font-mono text-caption text-faint-foreground">
             /
           </kbd>
         </button>
@@ -71,7 +71,7 @@ export function Header({ onOpenPalette }: { onOpenPalette: () => void }) {
       >
         <span className="hidden sm:inline">{t("header.jumpTo")}</span>
         <Compass size={20} className="sm:hidden" />
-        <kbd className="hidden sm:block rounded border border-border bg-surface-2 px-1 font-mono text-[10px] text-faint-foreground">
+        <kbd className="hidden sm:block rounded border border-border bg-surface-2 px-1 font-mono text-caption text-faint-foreground">
           {/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}
         </kbd>
       </button>

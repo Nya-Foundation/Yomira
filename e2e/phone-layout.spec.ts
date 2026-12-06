@@ -29,3 +29,12 @@ test("a delete button that waits for hover on desktop is visible on a touch scre
   const remove = page.getByRole("button", { name: "Delete quick search language:english" });
   await expect(remove).toHaveCSS("opacity", "1");
 });
+
+test("the More sheet names its account and theme rows", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("link", { name: /^Sign(ed)? in$/ })).toBeVisible();
+  await sheet.getByRole("button", { name: "Switch to light theme" }).click();
+  await expect(sheet.getByRole("button", { name: "Switch to dark theme" })).toBeVisible();
+});

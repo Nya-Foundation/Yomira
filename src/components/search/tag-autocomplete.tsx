@@ -4,7 +4,7 @@ import { suggestTags, tagDbStatus } from "../../lib/api";
 import { useBadgeColors } from "../../lib/categories";
 import { useDebounced } from "../../lib/use-debounced";
 import type { TagSuggestion } from "../../lib/types";
-import { currentLocale, useT } from "../../lib/i18n";
+import { currentLocale, namespaceLabel, useT } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
 
 import { tagTokenAt, insertTagSuggestion } from "../../lib/search-tokens";
@@ -139,14 +139,14 @@ export function useTagAutocomplete(opts: {
               )}
             >
               <span
-                className="shrink-0 rounded px-1 py-px text-[10px] font-semibold uppercase leading-4"
+                className="shrink-0 rounded px-1 text-caption font-semibold uppercase"
                 style={{
                   color,
                   border: `1px solid ${color}55`,
                   backgroundColor: `${color}1f`,
                 }}
               >
-                {s.namespace}
+                {namespaceLabel(s.namespace)}
               </span>
               <span className="truncate text-foreground">
                 {s.name ? s.name : `${s.namespace}:`}

@@ -70,6 +70,11 @@ export function NetworkTab() {
   }
 
   const patch = (p: Partial<NetworkConfig>) => setDraft((d) => (d ? { ...d, ...p } : d));
+  const saved = configQuery.data;
+  const dirty =
+    !saved ||
+    hostsText !== formatHosts(saved.hosts) ||
+    JSON.stringify({ ...draft, hosts: saved.hosts }) !== JSON.stringify(saved);
   const proxyOff = draft.proxyType === "none";
 
   return (
@@ -138,17 +143,17 @@ export function NetworkTab() {
           aria-label={t("settings.network.cacheSize")} className="w-28" />
       </Row>
       <HostsEditor value={hostsText} onChange={setHostsText} />
-      <div className="flex items-center justify-between py-3.5">
+      {/* -bottom-5 cancels the page padding, so nothing scrolls past underneath. */}
+      <div className="sticky -bottom-5 -mt-px flex items-center justify-between gap-4 border-t border-border bg-background py-3.5">
         <p className="text-caption leading-5 text-faint-foreground">
           {t("settings.network.note")}
         </p>
         <Button
-          size="sm"
           onClick={() => {
             try { apply.mutate({ ...draft, imageResolution: draft.imageResolution ?? "a", hosts: parseHosts(hostsText) }); }
             catch (error) { toast.error(t("settings.network.applyFailed"), error instanceof Error ? error.message : String(error)); }
           }}
-          disabled={apply.isPending}
+          disabled={apply.isPending || !dirty}
         >
           {apply.isPending ? t("settings.network.applying") : t("settings.network.apply")}
         </Button>

@@ -84,7 +84,10 @@ export function Sidebar() {
             </NavLink>
           ))}
         </nav>
-        <div className="mt-5 flex items-center justify-between border-t border-border pt-4"><UserButton /><ThemeToggle /></div>
+        <div className="mt-4 space-y-1 border-t border-border pt-4">
+          <UserButton rowClassName={cn(navLink, "text-muted-foreground hover:bg-surface-2")} onClick={() => setMoreOpen(false)} />
+          <ThemeToggle rowClassName={cn(navLink, "w-full text-muted-foreground hover:bg-surface-2")} />
+        </div>
       </Sheet>
     </>
   );

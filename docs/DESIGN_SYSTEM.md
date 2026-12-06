@@ -93,9 +93,11 @@ There are three selection styles.
 - The reader's back action returns to the gallery page for online reading and
   to Downloads for offline reading.
 - Destructive actions ask for confirmation. Filters and navigation do not.
-- Touch targets must be at least 44px. Compact controls (chips, tag pills, small
-  buttons, segments) keep their drawn size and take the `tap-44` class, which
-  extends the target invisibly.
+- Touch targets must be at least 44px. Compact controls (chips, small buttons,
+  segments) draw 36px tall on a touch screen and take the `tap-44` class, which
+  extends the target to 44px invisibly. Two controls inside one chip get
+  explicit sizes instead: extended targets would overlap. Tag pills stay
+  denser, since a gallery lists dozens.
 - A press dims the control immediately.
 - A control that appears on hover (a delete button on a chip or row) is always
   shown on a touch screen.
