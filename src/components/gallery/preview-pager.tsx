@@ -3,13 +3,20 @@ import { Skeleton } from "../ui/skeleton";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { getPreviewSet } from "../../lib/api";
-import type { PreviewSet } from "../../lib/types";
+import type { PreviewPage, PreviewSet } from "../../lib/types";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useT } from "../../lib/i18n";
 import { CachedImage } from "../ui/cached-image";
 import { cn } from "../../lib/utils";
 
 /** Preview thumbnail grid with a pager over the site's preview pages. */
+/**
+ * Every tile has the same box, so the pager below does not move between
+ * preview pages. A page close to that shape fills it; a spread or a strip is
+ * shown whole instead of being cropped to its middle.
+ */
+const nearPortrait = (p: PreviewPage) => p.height > 0 && Math.abs(p.width / p.height - 5 / 7) < 0.08;
+
 export function PreviewPager({
   gid,
   token,
@@ -59,8 +66,7 @@ export function PreviewPager({
             <CachedImage
               url={p.thumb}
               alt={t("detail.pageAlt", { n: p.index + 1 })}
-              style={{ aspectRatio: `${p.width}/${p.height}` }}
-              className="w-full object-cover"
+              className={cn("aspect-[5/7] w-full", nearPortrait(p) ? "object-cover" : "object-contain")}
             />
             <span aria-hidden className="mt-auto py-0.5 text-center text-caption tabular-nums text-faint-foreground">
               {p.index + 1}
@@ -69,7 +75,7 @@ export function PreviewPager({
         ))}
         {query.isLoading &&
           Array.from({ length: 20 }, (_, i) => (
-            <Skeleton key={i} className="aspect-[3/4]" />
+            <Skeleton key={i} className="aspect-[5/7]" />
           ))}
       </div>
       {groups > 1 && (
