@@ -10,6 +10,15 @@ use crate::core::error::EhError;
 use crate::core::models::GalleryInfo;
 use crate::db::{BlacklistEntry, HistoryEntry, QuickSearchEntry};
 
+/// Match the native window frame to the app's theme. Nothing to do on a phone.
+#[tauri::command]
+pub async fn set_window_theme(window: tauri::WebviewWindow, dark: bool) {
+    #[cfg(desktop)]
+    crate::window_theme::apply(&window, dark);
+    #[cfg(not(desktop))]
+    let _ = (window, dark);
+}
+
 /// Base URL of the loopback image server. The webview composes image URLs
 /// from it, so displaying a thumbnail costs no IPC and `<img loading="lazy">`
 /// keeps its meaning; the server fetches and caches on first request.

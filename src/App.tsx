@@ -31,6 +31,7 @@ import { I18nProvider, useT } from "./lib/i18n";
 import { imageBaseReady, initImageSource } from "./lib/image-source";
 import { isEditableTarget } from "./lib/utils";
 import { useZoomShortcuts } from "./lib/use-zoom-shortcuts";
+import { hasWindowFullscreen, toggleFullscreen } from "./lib/use-fullscreen";
 import { useQuery } from "@tanstack/react-query";
 import { isTauri } from "./lib/api";
 import { automaticUpdateStatus, firstNoticeOf, UPDATE_QUERY_KEY } from "./lib/update-check";
@@ -104,6 +105,12 @@ export default function App() {
   // global keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // The webview has no fullscreen key of its own on the desktop.
+      if (e.key === "F11" && hasWindowFullscreen()) {
+        e.preventDefault();
+        void toggleFullscreen();
+        return;
+      }
       if (document.querySelector("dialog[open]")) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -130,7 +137,7 @@ export default function App() {
         {!isReader && <Sidebar />}
         <div className="flex min-w-0 flex-1 flex-col">
         {!isReader && <Header onOpenPalette={() => setPaletteOpen(true)} />}
-        <main id="main-content" tabIndex={-1} className={`min-h-0 flex-1 overflow-hidden ${isReader ? "" : "app-main"}`}>
+        <main id="main-content" tabIndex={-1} className={`min-h-0 flex-1 overflow-hidden outline-none ${isReader ? "" : "app-main"}`}>
           <Suspense
             fallback={
               <div className="flex h-full items-center justify-center">

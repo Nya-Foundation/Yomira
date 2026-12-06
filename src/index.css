@@ -135,6 +135,9 @@ body {
   }
   /* A field already marks focus with its border; a detached ring doubles it. */
   input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: -1px; }
+  /* WebKit draws focus moved by script as keyboard focus, so closing a dialog
+     with the mouse left a ring on the button that had opened it. */
+  :root[data-input="pointer"] :focus-visible:not(input, select, textarea) { outline: none; }
 }
 
 /* These work without a viewport-fit=cover opt-in: the Tauri WebView already

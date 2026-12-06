@@ -120,7 +120,7 @@ function ReaderSession() {
       } else if (e.key === "End") {
         e.preventDefault();
         setIndex(Math.max(0, pageCount - 1));
-      } else if (e.key === "F11" || e.key.toLowerCase() === "f") {
+      } else if (e.key.toLowerCase() === "f") {
         if (!fullscreen.supported) return;
         e.preventDefault();
         void fullscreen.toggle();
