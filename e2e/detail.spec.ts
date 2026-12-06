@@ -54,3 +54,21 @@ test.describe("gallery detail", () => {
     );
   });
 });
+
+test("rating is given in half hearts out of five", async ({ page }) => {
+  await page.goto("/gallery/1/abc");
+  await page.getByRole("button", { name: "Rate this gallery" }).click();
+  const dialog = page.getByRole("dialog");
+  const slider = dialog.getByRole("slider", { name: "Rate this gallery" });
+  await expect(dialog.getByText("Not rated")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Submit rating" })).toBeDisabled();
+  await slider.focus();
+  await page.keyboard.press("End");
+  await page.keyboard.press("ArrowLeft");
+  await expect(slider).toHaveAttribute("aria-valuetext", "4.5 / 5");
+  const third = await slider.locator("> span").nth(2).boundingBox();
+  await page.mouse.click(third!.x + third!.width * 0.25, third!.y + third!.height / 2);
+  await expect(slider).toHaveAttribute("aria-valuetext", "2.5 / 5");
+  await dialog.getByRole("button", { name: "Submit rating" }).click();
+  await expect(page.getByText("Your rating: 2.5 / 5").first()).toBeVisible();
+});

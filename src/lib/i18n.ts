@@ -568,12 +568,12 @@ const en = {
   "account.aria": "Account / sign in",
 
   // rating hearts
-  "rating.star": "Rate {n} star",
-  "rating.stars": "Rate {n} stars",
   "rating.title": "Rate this gallery",
   "rating.submit": "Submit rating",
   "rating.outOf": "Rated {n} out of 5",
-  "rating.yourRating": "Your rating: {n} / 10",
+  "rating.yourRating": "Your rating: {n} / 5",
+  "rating.value": "{n} / 5",
+  "rating.notRated": "Not rated",
 } as const;
 
 export type TKey = keyof typeof en;
@@ -1096,12 +1096,12 @@ const zh: Record<TKey, string> = {
   "account.signIn": "登录",
   "account.aria": "账号 / 登录",
 
-  "rating.star": "评 {n} 星",
-  "rating.stars": "评 {n} 星",
   "rating.title": "为画廊评分",
   "rating.submit": "提交评分",
   "rating.outOf": "5 分中 {n} 分",
-  "rating.yourRating": "你的评分：{n} / 10",
+  "rating.yourRating": "你的评分：{n} / 5",
+  "rating.value": "{n} / 5",
+  "rating.notRated": "尚未评分",
 };
 
 const ZH_CATEGORY_NAMES: Record<Category, string> = {
@@ -1115,6 +1115,22 @@ const ZH_CATEGORY_NAMES: Record<Category, string> = {
   Cosplay: "Cosplay",
   "Asian Porn": "亚洲色情",
   Misc: "其他",
+};
+
+const ZH_NAMESPACE_NAMES: Record<string, string> = {
+  artist: "艺术家",
+  character: "角色",
+  cosplayer: "Coser",
+  female: "女性",
+  group: "团队",
+  language: "语言",
+  location: "地点",
+  male: "男性",
+  mixed: "混合",
+  other: "其他",
+  parody: "原作",
+  reclass: "重新分类",
+  temp: "临时",
 };
 
 const DICTS: Record<Locale, Record<TKey, string>> = { en, "zh-CN": zh };
@@ -1167,4 +1183,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 /** Localized display name for a gallery category (English name is the data key). */
 export function categoryLabel(category: Category): string {
   return currentLocale() === "zh-CN" ? ZH_CATEGORY_NAMES[category] : category;
+}
+
+/** Localized display name for a tag namespace (the site's name is the data key). */
+export function namespaceLabel(namespace: string): string {
+  return (currentLocale() === "zh-CN" && ZH_NAMESPACE_NAMES[namespace]) || namespace;
 }

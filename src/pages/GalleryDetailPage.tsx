@@ -98,7 +98,7 @@ export function GalleryDetailPage() {
     mutationFn: (rating: number) => rateGallery(gidNum, token, rating),
     successMessage: t("detail.ratingSubmitted"),
     successDescription: (_result, rating) =>
-      t("rating.yourRating", { n: Math.round(rating * 2) }),
+      t("rating.yourRating", { n: rating }),
     errorMessage: t("detail.ratingFailed"),
     invalidateKeys: [["gallery-detail", gidNum, token]],
     onSuccess: () => setRatingOpen(false),
@@ -208,7 +208,7 @@ export function GalleryDetailPage() {
               </span>
               {d.myRating > 0 && (
                 <span className="text-caption text-muted-foreground tabular-nums">
-                  {t("rating.yourRating", { n: Math.round(d.myRating * 2) })}
+                  {t("rating.yourRating", { n: d.myRating })}
                 </span>
               )}
             </div>
@@ -217,9 +217,9 @@ export function GalleryDetailPage() {
           <RatingDialog
             open={ratingOpen}
             onOpenChange={setRatingOpen}
-            initialStars={Math.round(d.myRating * 2)}
+            initial={d.myRating}
             pending={rateMutation.isPending}
-            onSubmit={(stars) => rateMutation.mutate(stars / 2)}
+            onSubmit={rateMutation.mutate}
           />
 
           {/* Two columns on a phone, so no action is left alone on a ragged row. */}

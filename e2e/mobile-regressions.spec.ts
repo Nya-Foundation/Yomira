@@ -115,7 +115,9 @@ test("network settings import hosts, persist image quality and reject invalid ro
   await expect(editor).toHaveValue(/e-hentai.org/);
   await page.getByLabel("Import hosts.txt", { exact: true }).setInputFiles({ name: "hosts.txt", mimeType: "text/plain", buffer: Buffer.from("1.2.3.4 gallery.example\n::1 localhost\n") });
   await page.getByLabel("Image resolution", { exact: true }).selectOption("1600");
-  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  const apply = page.getByRole("button", { name: "Apply", exact: true });
+  await apply.click();
+  await expect(apply).toBeDisabled();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("exviewer.network") ?? "{}").imageResolution)).toBe("1600");
   await page.reload();
   await page.getByRole("tab", { name: "Network", exact: true }).click();

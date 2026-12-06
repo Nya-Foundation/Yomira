@@ -416,7 +416,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
             <span
               key={q.id}
               className={cn(
-                "group/chip flex shrink-0 items-center rounded-full border text-small transition-colors duration-150",
+                "group/chip flex shrink-0 items-center rounded-full border text-small transition-colors duration-150 pointer-coarse:h-9",
                 isSavedActive(q, searchInput, params)
                   ? "border-accent/40 bg-accent/15 text-accent"
                   : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground",
@@ -424,7 +424,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
             >
               <button
                 onClick={() => applyQuick(q)}
-                className="flex items-center gap-1 px-2 py-0.5"
+                className="tap-44 flex h-full items-center gap-1 px-2 py-0.5 pointer-coarse:pl-3.5 pointer-coarse:pr-1"
                 aria-label={t("list.applyQuickSearch", { name: q.name })}
                 title={filters ? filterSummary(filters, t) : undefined}
               >
@@ -434,7 +434,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
               <button
                 onClick={() => removeQuick.mutate({ id: q.id, name: q.name })}
                 aria-label={t("list.deleteQuickSearch", { name: q.name })}
-                className="rounded-full p-0.5 pr-1.5 text-faint-foreground opacity-0 pointer-coarse:opacity-100 transition-opacity hover:text-danger focus:opacity-100 group-hover/chip:opacity-100"
+                className="flex h-full items-center justify-center rounded-full p-0.5 pr-1.5 text-faint-foreground opacity-0 pointer-coarse:min-h-0 pointer-coarse:min-w-8 pointer-coarse:opacity-100 transition-opacity hover:text-danger focus:opacity-100 group-hover/chip:opacity-100"
               >
                 <X size={12} />
               </button>
@@ -444,7 +444,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
           {canSaveCurrent && (
             <button
               onClick={saveCurrent}
-              className="tap-44 flex shrink-0 items-center gap-1 rounded-full border border-dashed border-border px-2 py-0.5 text-small text-muted-foreground transition-colors duration-150 hover:border-border-strong hover:text-foreground"
+              className="tap-44 flex shrink-0 items-center gap-1 rounded-full border border-dashed border-border px-2 py-0.5 text-small text-muted-foreground transition-colors duration-150 hover:border-border-strong hover:text-foreground pointer-coarse:h-9 pointer-coarse:px-3.5"
             >
               <BookmarkPlus size={12} aria-hidden />
               {t("list.saveCurrent")}
@@ -464,12 +464,12 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
               onChange={(e) => setNewQuick(e.target.value)}
               placeholder={t("list.addQuickPlaceholder")}
               aria-label={t("list.addQuickFilter")}
-              className="h-6 w-24 rounded-full border border-dashed border-border bg-transparent px-2 text-small text-muted-foreground placeholder:text-faint-foreground focus:border-accent focus:outline-none"
+              className="h-6 w-24 rounded-full border border-dashed border-border bg-transparent px-2 text-small pointer-coarse:h-9 pointer-coarse:min-h-0 pointer-coarse:px-3.5 text-muted-foreground placeholder:text-faint-foreground focus:border-accent focus:outline-none"
             />
             <button
               type="submit"
               aria-label={t("list.addQuickAria")}
-              className="rounded-full p-0.5 text-faint-foreground hover:text-foreground"
+              className="tap-44 rounded-full p-0.5 text-faint-foreground hover:text-foreground"
             >
               <Plus size={16} />
             </button>

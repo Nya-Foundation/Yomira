@@ -22,7 +22,7 @@ export function GalleryViewToggle() {
           aria-pressed={view === mode}
           onClick={() => update({ galleryView: mode })}
           aria-label={t(mode === "thumbnail" ? "list.thumbnailView" : "list.detailView")}
-          className={cn("flex h-7.5 items-center justify-center px-2.5", segmentClass(view === mode))}
+          className={cn("flex h-7.5 items-center justify-center px-2.5 pointer-coarse:h-10 pointer-coarse:px-3", segmentClass(view === mode))}
         >
           {mode === "thumbnail" ? <LayoutGrid size={16} /> : <List size={16} />}
         </button>

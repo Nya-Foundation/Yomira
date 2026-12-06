@@ -1,116 +1,97 @@
-import { useEffect, useRef, useState } from "react";
-import { Star } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { Heart } from "lucide-react";
 import { useT } from "../../lib/i18n";
-import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { Spinner } from "../ui/spinner";
 
+const HEARTS = [1, 2, 3, 4, 5];
+const HEART_SIZE = 28;
+
 /**
- * 1-10 star rating dialog (EhViewer style). Stars fill on hover, the whole
- * row is keyboard-navigable (arrow keys move the selection, Home/End jump),
- * and confirming reports the selected star count.
+ * Rates a gallery from half a heart to five, the scale the site stores and the
+ * one every other rating in the app is drawn in. One slider: the left half of
+ * a heart picks the half step, and the arrow keys move by half.
  */
 export function RatingDialog({
   open,
   onOpenChange,
-  initialStars = 0,
+  initial = 0,
   pending = false,
   onSubmit,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  initialStars?: number;
+  initial?: number;
   pending?: boolean;
-  onSubmit: (stars: number) => void;
+  onSubmit: (rating: number) => void;
 }) {
   const t = useT();
-  const [selected, setSelected] = useState(initialStars);
+  const [selected, setSelected] = useState(initial);
   const [hover, setHover] = useState<number | null>(null);
-  const starRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const wasOpen = useRef(false);
 
-  // Reset the draft each time the dialog opens with the freshest rating.
   useEffect(() => {
     if (open && !wasOpen.current) {
-      setSelected(initialStars);
+      setSelected(initial);
       setHover(null);
     }
     wasOpen.current = open;
-  }, [open, initialStars]);
+  }, [open, initial]);
 
-  const effective = hover ?? selected;
-
-  const move = (to: number) => {
-    const next = Math.max(1, Math.min(10, to));
-    setSelected(next);
-    starRefs.current[next - 1]?.focus();
+  const shown = hover ?? selected;
+  const label = selected > 0 ? t("rating.value", { n: selected }) : t("rating.notRated");
+  const at = (e: MouseEvent<HTMLElement>, heart: number) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return e.clientX - box.left < box.width / 2 ? heart - 0.5 : heart;
+  };
+  const step = (by: number) => {
+    setHover(null);
+    setSelected((v) => Math.max(0.5, Math.min(5, v + by)));
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={t("rating.title")}>
       <div
-        className="flex items-center justify-center gap-1 py-2"
+        role="slider"
+        tabIndex={0}
+        aria-label={t("rating.title")}
+        aria-valuemin={0}
+        aria-valuemax={5}
+        aria-valuenow={selected}
+        aria-valuetext={label}
         onMouseLeave={() => setHover(null)}
+        onKeyDown={(e) => {
+          const by = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5, Home: -5, End: 5 }[e.key];
+          if (by === undefined) return;
+          e.preventDefault();
+          step(by);
+        }}
+        className="mx-auto flex w-fit cursor-pointer rounded-md py-2"
       >
-        {Array.from({ length: 10 }, (_, i) => i + 1).map((i) => (
-          <button
-            key={i}
-            ref={(el) => {
-              starRefs.current[i - 1] = el;
-            }}
-            type="button"
-            aria-label={i > 1 ? t("rating.stars", { n: i }) : t("rating.star", { n: i })}
-            aria-pressed={selected === i}
-            onClick={() => setSelected(i)}
-            onFocus={() => setSelected(i)}
-            onMouseEnter={() => setHover(i)}
-            onKeyDown={(e) => {
-              switch (e.key) {
-                case "ArrowRight":
-                case "ArrowUp":
-                  e.preventDefault();
-                  move(i + 1);
-                  break;
-                case "ArrowLeft":
-                case "ArrowDown":
-                  e.preventDefault();
-                  move(i - 1);
-                  break;
-                case "Home":
-                  e.preventDefault();
-                  move(1);
-                  break;
-                case "End":
-                  e.preventDefault();
-                  move(10);
-                  break;
-              }
-            }}
-            className="rounded p-0.5 text-faint-foreground transition-colors duration-100 hover:text-accent focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+        {HEARTS.map((heart) => (
+          <span
+            key={heart}
+            className="relative p-1 text-faint-foreground"
+            onMouseMove={(e) => setHover(at(e, heart))}
+            onClick={(e) => setSelected(at(e, heart))}
           >
-            <Star
-              size={20}
-              className={cn(
-                "transition-colors duration-100",
-                effective >= i ? "fill-accent text-accent" : "",
-              )}
-            />
-          </button>
+            <Heart size={HEART_SIZE} />
+            <span
+              className="absolute left-1 top-1 overflow-hidden text-accent"
+              style={{ width: Math.max(0, Math.min(1, shown - heart + 1)) * HEART_SIZE }}
+            >
+              <Heart size={HEART_SIZE} className="fill-current" />
+            </span>
+          </span>
         ))}
       </div>
-      <p className="mb-4 text-center text-caption text-faint-foreground tabular-nums">
-        {t("rating.yourRating", { n: selected })}
-      </p>
+      <p className="mb-4 mt-1 text-center text-caption text-faint-foreground tabular-nums">{label}</p>
       <div className="flex justify-end gap-2">
         <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
           {t("common.cancel")}
         </Button>
-        <Button
-          size="sm"
-          disabled={pending || selected === 0}
-          onClick={() => onSubmit(selected)}
-        >
+        <Button size="sm" disabled={pending || selected === 0} onClick={() => onSubmit(selected)}>
           {pending && <Spinner size={16} />}
           {t("rating.submit")}
         </Button>
