@@ -10,6 +10,7 @@ const SHORTCUTS: [string, TKey][] = [
   ["/", "shortcuts.focusSearch"],
   ["?", "shortcuts.help"],
   ["ArrowLeft / ArrowRight or J / K", "shortcuts.readerNav"],
+  ["F or F11", "shortcuts.fullscreen"],
   ["Space", "shortcuts.spaceNext"],
   ["Esc", "shortcuts.esc"],
   ["Enter", "shortcuts.enter"],

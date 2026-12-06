@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "desktop",
-  "description": "Desktop window position and size persistence",
+  "description": "Desktop window position and size persistence, and fullscreen for the reader",
   "windows": ["main"],
   "platforms": ["linux", "macOS", "windows"],
-  "permissions": ["window-state:default"]
+  "permissions": ["window-state:default", "core:window:allow-is-fullscreen", "core:window:allow-set-fullscreen"]
 }

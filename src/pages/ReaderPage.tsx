@@ -6,6 +6,8 @@ import { ContinuousReader } from "../components/reader/continuous-reader";
 import { EndOfGalleryCard } from "../components/reader/end-card";
 import { OfflineContext } from "../components/reader/page-query";
 import { PagedReader } from "../components/reader/paged-reader";
+import { useFullscreen } from "../lib/use-fullscreen";
+import { useWakeLock } from "../lib/use-wake-lock";
 import { ReaderToolbar } from "../components/reader/toolbar";
 import { Button } from "../components/ui/button";
 import { Spinner } from "../components/ui/spinner";
@@ -39,6 +41,8 @@ function ReaderSession() {
   const readerMode = useSettings((s) => s.settings.readerMode);
   const readerFit = useSettings((s) => s.settings.readerFit);
   const updateSettings = useSettings((s) => s.update);
+  const fullscreen = useFullscreen();
+  useWakeLock(useSettings((s) => s.settings.readerKeepAwake));
   const t = useT();
   const [controlsVisible, setControlsVisible] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
@@ -116,13 +120,17 @@ function ReaderSession() {
       } else if (e.key === "End") {
         e.preventDefault();
         setIndex(Math.max(0, pageCount - 1));
+      } else if (e.key === "F11" || e.key.toLowerCase() === "f") {
+        if (!fullscreen.supported) return;
+        e.preventDefault();
+        void fullscreen.toggle();
       } else if (e.key === "Escape") {
         back();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, pageCount, back, readerDirection, readerMode]);
+  }, [go, pageCount, back, readerDirection, readerMode, fullscreen.supported, fullscreen.toggle]);
 
   if (detailQuery.isLoading) {
     return (
@@ -156,6 +164,7 @@ function ReaderSession() {
         fit={readerFit}
         onFitChange={(f) => updateSettings({ readerFit: f })}
         onIndexChange={(i) => setIndex(Math.max(0, Math.min(i, pageCount - 1)))}
+        fullscreen={fullscreen.supported ? fullscreen : undefined}
         title={detailQuery.data?.title ?? ""}
         offlineStatus={offline && detailQuery.data && "availablePages" in detailQuery.data ? t("reader.offlineStatus", { a: detailQuery.data.availablePages.length, b: pageCount }) : undefined}
       />

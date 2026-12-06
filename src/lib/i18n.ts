@@ -550,6 +550,11 @@ const en = {
   "shortcuts.help": "Show this help",
   "shortcuts.readerNav": "Previous / next page (reader)",
   "shortcuts.spaceNext": "Next page (reader)",
+  "shortcuts.fullscreen": "Fullscreen (reader)",
+  "reader.fullscreen": "Fullscreen",
+  "reader.exitFullscreen": "Exit fullscreen",
+  "settings.reader.keepAwake": "Keep the screen on",
+  "settings.reader.keepAwakeHint": "While the reader is open, where the device supports it.",
   "shortcuts.esc": "Close dialogs, exit reader",
   "shortcuts.enter": "Open selected gallery",
 
@@ -1079,6 +1084,11 @@ const zh: Record<TKey, string> = {
   "shortcuts.help": "显示此帮助",
   "shortcuts.readerNav": "上一页 / 下一页（阅读器）",
   "shortcuts.spaceNext": "下一页（阅读器）",
+  "shortcuts.fullscreen": "全屏（阅读器）",
+  "reader.fullscreen": "全屏",
+  "reader.exitFullscreen": "退出全屏",
+  "settings.reader.keepAwake": "保持屏幕常亮",
+  "settings.reader.keepAwakeHint": "阅读器打开期间保持常亮（需设备支持）。",
   "shortcuts.esc": "关闭对话框、退出阅读器",
   "shortcuts.enter": "打开选中的画廊",
 

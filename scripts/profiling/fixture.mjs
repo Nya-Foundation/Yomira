@@ -19,7 +19,9 @@ export function installFixture(options) {
       if (listener.event === event) callbacks.get(listener.handler)?.({event, id, payload: null});
     }
   };
+  let fullscreen = false;
   window.__TAURI_INTERNALS__ = {
+    metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main', windowLabel: 'main' } },
     transformCallback: (callback) => { const id = nextId++; callbacks.set(id, callback); return id; },
     unregisterCallback: (id) => { callbacks.delete(id); },
     invoke: async (command, args = {}) => {
@@ -31,6 +33,8 @@ export function installFixture(options) {
         case 'plugin:store|save': return;
         case 'plugin:event|listen': { const id = nextId++; listeners.set(id, args); return id; }
         case 'plugin:event|unlisten': return;
+        case 'plugin:window|is_fullscreen': return fullscreen;
+        case 'plugin:window|set_fullscreen': fullscreen = args.value; return;
         case 'get_gallery_list': {
           const page = args.params.page;
           return { galleries: Array.from({length:25}, (_, i) => gallery(page * 25 + i + 1)), total: 1000, pages:40, nextPage: page < 39 ? page + 1 : null };
