@@ -9,7 +9,6 @@ or command for it exists.
 
 - Search within online favorites, and batch move and delete.
 - Local favorites.
-- Search, status filter and sorting in Downloads.
 - MyTags and site settings using the existing session.
 
 ## Reading
