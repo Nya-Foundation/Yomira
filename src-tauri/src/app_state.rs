@@ -44,6 +44,8 @@ pub struct AppState {
     /// for [`SESSION_CHECK_TTL`] instead of hitting `favorites.php` on every
     /// UI poll. Invalidated by sign-in/sign-out.
     pub session_check: Mutex<Option<(bool, std::time::Instant)>>,
+    /// PIN lock (`{app_data}/lock.json`).
+    pub app_lock: crate::app_lock::AppLock,
 }
 
 /// How long a live session validation stays authoritative.

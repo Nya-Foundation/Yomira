@@ -12,6 +12,7 @@
 //! * App data lives in `app_config_dir()/exviewer.db`, owned by rusqlite.
 //!   Frontend access goes through typed commands; migrations run in `Db::open`.
 
+mod app_lock;
 pub mod app_state;
 pub mod commands;
 pub mod cookies;
@@ -113,6 +114,7 @@ fn build_state(app: &tauri::App) -> Result<Built, Box<dyn std::error::Error>> {
             downloads,
             signin_lock: tokio::sync::Mutex::new(()),
             session_check: Mutex::new(None),
+            app_lock: app_lock::AppLock::load(data_dir.join("lock.json")),
         },
         remote_requests,
     ))
@@ -123,6 +125,8 @@ pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build());
+    #[cfg(mobile)]
+    let builder = builder.plugin(tauri_plugin_biometric::init());
     #[cfg(desktop)]
     let builder = builder
         // Fullscreen belongs to the reader: restoring it would start the app

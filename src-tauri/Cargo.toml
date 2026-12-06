@@ -32,6 +32,10 @@ base64 = "0.23.1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "cookies", "brotli", "gzip", "json", "multipart", "socks", "stream"] }
 tauri-plugin-store = "2.4.4"
 rusqlite = { version = "0.32", features = ["bundled"] }
+ring = "0.17"
+
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-biometric = "~2.3"
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm"] }

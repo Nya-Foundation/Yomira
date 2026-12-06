@@ -28,6 +28,11 @@ handled in Rust. Extend the existing modules before adding a layer.
   `exviewer.*` browser storage keys date from before the rename. They are kept
   so existing installations keep their data. Changing one is a data migration.
 - The demo data loads only outside Tauri. Native startup must not import it.
+- The app lock keeps its PIN as a stretched hash in `lock.json`, with the count
+  of wrong attempts beside it, and only Rust reads it. The lock screen is a
+  modal dialog, so it sits above every other dialog and makes the page inert.
+  Biometric unlock goes through `tauri-plugin-biometric`, which is built into
+  the phone targets only. The lock hides the interface; it encrypts nothing.
 
 ## Offline reading
 

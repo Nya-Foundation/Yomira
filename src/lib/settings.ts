@@ -25,6 +25,10 @@ export interface AppSettings {
   readerKeepAwake: boolean;
   /** Ask GitHub once a day whether a newer release exists. */
   checkUpdates: boolean;
+  /** Seconds the app may stay in the background before the PIN lock engages. */
+  lockAfter: number;
+  /** Offer fingerprint or face unlock on the lock screen. */
+  lockBiometric: boolean;
 }
 
 const DEFAULTS: AppSettings = {
@@ -39,6 +43,8 @@ const DEFAULTS: AppSettings = {
   readerPreloadCount: 3,
   readerKeepAwake: true,
   checkUpdates: true,
+  lockAfter: 0,
+  lockBiometric: false,
 };
 
 const LS_KEY = "exviewer.settings";

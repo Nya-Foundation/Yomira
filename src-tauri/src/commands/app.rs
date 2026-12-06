@@ -5,6 +5,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
+use crate::app_lock::{Attempt, LockStatus};
 use crate::app_state::{AppState, NetworkConfig};
 use crate::core::error::EhError;
 use crate::core::models::GalleryInfo;
@@ -17,6 +18,33 @@ pub async fn set_window_theme(window: tauri::WebviewWindow, dark: bool) {
     crate::window_theme::apply(&window, dark);
     #[cfg(not(desktop))]
     let _ = (window, dark);
+}
+
+/// Whether a PIN is set, and how long until another attempt is accepted.
+#[tauri::command]
+pub async fn app_lock_status(state: State<'_, AppState>) -> Result<LockStatus, EhError> {
+    Ok(state.app_lock.status())
+}
+
+#[tauri::command]
+pub async fn app_lock_verify(state: State<'_, AppState>, pin: String) -> Result<Attempt, EhError> {
+    state.app_lock.verify(&pin)
+}
+
+/// Set the PIN, or change it given the one in use (`current` is ignored when
+/// none is set).
+#[tauri::command]
+pub async fn app_lock_set_pin(
+    state: State<'_, AppState>,
+    current: String,
+    pin: String,
+) -> Result<Attempt, EhError> {
+    state.app_lock.set_pin(&current, &pin)
+}
+
+#[tauri::command]
+pub async fn app_lock_disable(state: State<'_, AppState>, pin: String) -> Result<Attempt, EhError> {
+    state.app_lock.disable(&pin)
 }
 
 /// Base URL of the loopback image server. The webview composes image URLs

@@ -9,6 +9,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Select } from "../ui/select";
 import { Skeleton } from "../ui/skeleton";
+import { AppLockSection } from "./app-lock-section";
 
 const BLACKLIST_TYPES: { value: string; labelKey: TKey }[] = [
   { value: "title", labelKey: "settings.privacy.typeTitle" },
@@ -121,6 +122,7 @@ function BlockedContent() {
 export function PrivacyTab() {
   return (
     <div className="divide-y divide-border">
+      <AppLockSection />
       <BlockedContent />
     </div>
   );
