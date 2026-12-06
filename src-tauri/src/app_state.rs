@@ -86,7 +86,8 @@ impl Default for NetworkConfig {
                 .collect(),
             image_cache_size_mb: crate::image_cache::DEFAULT_MAX_BYTES / 1024 / 1024,
             image_resolution: "a".into(),
-            download_concurrency: 1,
+            // The original client downloads with three threads by default.
+            download_concurrency: 3,
         }
     }
 }
