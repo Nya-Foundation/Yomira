@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
-import { Globe, Loader2 } from "lucide-react";
-import { normalizeError, signInWithCookies, signInWithWebview } from "../lib/api";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Globe, Loader2, LogOut } from "lucide-react";
+import { checkSignIn, normalizeError, signInWithCookies, signInWithWebview } from "../lib/api";
+import { useSignOut } from "../lib/use-sign-out";
 import { toast } from "../stores/toast";
 import { useT } from "../lib/i18n";
-import { Button } from "../components/ui/button";
+import { Button, GhostLink } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
 import { Separator } from "../components/ui/separator";
 
@@ -17,6 +18,9 @@ export function SignInPage() {
   const [cookieLoading, setCookieLoading] = useState(false);
   const [cookies, setCookies] = useState("");
   const [cookieError, setCookieError] = useState<string | null>(null);
+  const { data: signedIn } = useQuery({ queryKey: ["signin"], queryFn: checkSignIn });
+  const [switching, setSwitching] = useState(false);
+  const signOut = useSignOut();
 
   const done = () => {
     void queryClient.invalidateQueries({ queryKey: ["signin"] });
@@ -53,11 +57,35 @@ export function SignInPage() {
       await signInWithCookies(cookies);
       done();
     } catch (e) {
-      setCookieError(normalizeError(e).message);
+      const err = normalizeError(e);
+      setCookieError(err.kind === "notSignedIn" ? t("signin.rejected") : err.message);
     } finally {
       setCookieLoading(false);
     }
   };
+
+  if (signedIn && !switching) {
+    return (
+      <div className="flex h-full overflow-y-auto p-4 sm:p-6">
+        <div className="m-auto w-full max-w-sm shrink-0 rounded-lg border border-border bg-surface p-6">
+          <h2 className="text-title font-semibold tracking-tight">{t("signin.signedInTitle")}</h2>
+          <p className="mt-1 text-small leading-5 text-muted-foreground">{t("signin.signedInDesc")}</p>
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <GhostLink to="/">{t("favorites.browse")}</GhostLink>
+            <Button variant="outline" size="sm" onClick={() => signOut.mutate()} disabled={signOut.isPending} className="gap-1.5">
+              <LogOut size={16} /> {t("common.signOut")}
+            </Button>
+          </div>
+          <button
+            onClick={() => setSwitching(true)}
+            className="tap-44 mt-4 text-caption text-faint-foreground underline-offset-2 hover:text-foreground hover:underline"
+          >
+            {t("signin.switch")}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-full overflow-y-auto p-4 sm:p-6">
