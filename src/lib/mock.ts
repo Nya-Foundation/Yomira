@@ -17,6 +17,7 @@ import type {
   TagGroup,
   TorrentInfo,
   ToplistTimespan,
+  FavoriteCollection,
   FavoriteItem,
 } from "./types";
 import { CATEGORIES } from "./types";
@@ -344,6 +345,9 @@ interface HistoryEntry {
   time: number;
 }
 
+/** Two renamed collections; the rest keep the site's default names. */
+const FAVORITE_NAMES = ["To read", "Artbooks", ...Array.from({ length: 8 }, (_, i) => `Favorites ${i + 2}`)];
+
 function favoriteEntries(): FavEntry[] {
   try {
     return JSON.parse(localStorage.getItem(FAV_KEY) ?? "[]") as FavEntry[];
@@ -597,9 +601,13 @@ export const mock = {
     page: number,
     slot: number | null,
     sort: "f" | "p" | null = null,
-  ): Promise<{ items: FavoriteItem[]; nextPage: number | null }> {
+  ): Promise<{ items: FavoriteItem[]; nextPage: number | null; collections: FavoriteCollection[] }> {
     await delay();
     let entries = favoriteEntries();
+    const collections = FAVORITE_NAMES.map((name, i) => ({
+      name,
+      count: entries.filter((e) => e.slot === i).length,
+    }));
     if (slot !== null) entries = entries.filter((e) => e.slot === slot);
     const items = entries.map((e) => ({
       ...getGallery(e.gid),
@@ -608,7 +616,7 @@ export const mock = {
     }));
     items.sort((a, b) => (sort === "p" ? b.posted - a.posted : b.favoritedTime - a.favoritedTime));
     const pageItems = items.slice(page * 25, page * 25 + 25);
-    return { items: pageItems, nextPage: (page + 1) * 25 < items.length ? page + 1 : null };
+    return { items: pageItems, nextPage: (page + 1) * 25 < items.length ? page + 1 : null, collections };
   },
 
   async getFavoriteNote(gid: number): Promise<string> {

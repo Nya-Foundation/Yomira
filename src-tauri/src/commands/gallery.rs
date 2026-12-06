@@ -401,10 +401,23 @@ pub async fn get_favorites(
         items: result.galleries.iter().map(favorite_item_dto).collect(),
         next_page,
         pages: dto_pages(result.pages),
+        collections: favorite_collections(&result),
     })
 }
 
-/// `api.ts` getFavorites return: `{ items, nextPage, pages }`.
+fn favorite_collections(result: &parser::FavoritesResult) -> Vec<FavoriteCollectionDto> {
+    result
+        .cat_array
+        .iter()
+        .zip(&result.count_array)
+        .map(|(name, &count)| FavoriteCollectionDto {
+            name: name.clone(),
+            count: count.max(0) as u32,
+        })
+        .collect()
+}
+
+/// `api.ts` getFavorites return: `{ items, nextPage, pages, collections }`.
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FavoritesResponseDto {
@@ -412,6 +425,14 @@ pub struct FavoritesResponseDto {
     pub next_page: Option<ListPage>,
     /// Total page count (0 when unknown).
     pub pages: u32,
+    /// The account's ten collections in slot order, as the site names them.
+    pub collections: Vec<FavoriteCollectionDto>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct FavoriteCollectionDto {
+    pub name: String,
+    pub count: u32,
 }
 
 /// GET the addfav popup and parse the gallery's current favorite state.

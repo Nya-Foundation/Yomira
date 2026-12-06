@@ -138,6 +138,12 @@ export interface FavoriteItem extends GalleryInfo {
   favoritedTime: number;
 }
 
+/** One of the account's ten favorite collections, as the site names it. */
+export interface FavoriteCollection {
+  name: string;
+  count: number;
+}
+
 // ---------------------------------------------------------------------------
 // Downloads (`DownloadDto` in src-tauri/src/commands/downloads.rs).
 // `thumb` is a regular (uncached) URL served through the image cache like

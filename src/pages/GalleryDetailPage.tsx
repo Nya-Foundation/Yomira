@@ -17,6 +17,7 @@ import {
 } from "../lib/api";
 import { readProgress } from "../lib/reading-progress";
 import type { GalleryDetail, GalleryInfo } from "../lib/types";
+import { useFavoriteCollections } from "../lib/favorite-collections";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { currentLocale, useT } from "../lib/i18n";
 import { Button, GhostLink } from "../components/ui/button";
@@ -75,12 +76,15 @@ export function GalleryDetailPage() {
     try { sessionStorage.setItem(scrollKey, String(top)); } catch { /* Best effort. */ }
   };
 
+  const collections = useFavoriteCollections((s) => s.collections);
   const favMutation = useToastedMutation({
     mutationFn: (slot: number) => toggleFavorite(gidNum, token, slot),
     successMessage: (result) =>
       result.isFavorited ? t("detail.addedFav") : t("detail.removedFav"),
     successDescription: (result) =>
-      result.isFavorited ? t("detail.slot", { n: result.slot + 1 }) : undefined,
+      result.isFavorited
+        ? collections[result.slot]?.name || t("detail.slot", { n: result.slot + 1 })
+        : undefined,
     errorMessage: t("detail.favUpdateFailed"),
     invalidateKeys: [["gallery-detail", gidNum, token], ["favorites"]],
     // The answer already says where the gallery ended up; the refetch that

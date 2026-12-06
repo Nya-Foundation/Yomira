@@ -37,6 +37,10 @@ export const CATEGORY_COLORS_LIGHT: Record<Category, string> = {
 
 export const FAVORITE_SLOTS = 10;
 
+export function favoriteSlotColor(slot: number): string {
+  return slot === 0 ? "#fb7185" : `hsl(${slot * 36} 60% 55%)`;
+}
+
 /** Restrained per-namespace tag colors (hex, muted to sit on the dark UI). */
 export const NAMESPACE_COLORS: Record<string, string> = {
   female: "#c77ba2",
