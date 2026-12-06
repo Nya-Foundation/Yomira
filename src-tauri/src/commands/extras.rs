@@ -94,6 +94,33 @@ pub async fn get_news(state: State<'_, AppState>, page: i32) -> Result<Vec<NewsI
 }
 
 // ---------------------------------------------------------------------------
+// Update check
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct UpdateStatusDto {
+    /// The version of this build.
+    pub current: &'static str,
+    /// A newer published release, if there is one.
+    pub latest: Option<crate::update::Release>,
+}
+
+/// Report this build's version and, with `check`, whether a newer release has
+/// been published.
+#[tauri::command]
+pub async fn update_status(check: bool) -> Result<UpdateStatusDto, EhError> {
+    let current = env!("CARGO_PKG_VERSION");
+    let latest = if check {
+        crate::update::newer_than(current)
+            .await
+            .map_err(EhError::Eh)?
+    } else {
+        None
+    };
+    Ok(UpdateStatusDto { current, latest })
+}
+
+// ---------------------------------------------------------------------------
 // Quota (port of EhEngine.getHomeDetail + EhHomeParser)
 // ---------------------------------------------------------------------------
 

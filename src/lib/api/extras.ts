@@ -1,4 +1,4 @@
-import type { GalleryListResponse, NewsItem, Quota } from "../types";
+import type { GalleryListResponse, NewsItem, Quota, UpdateStatus } from "../types";
 
 import { invokeOrThrow, isTauri, loadMock } from "./transport";
 
@@ -16,6 +16,12 @@ export async function imageLookup(
 export async function getNews(page: number): Promise<NewsItem[]> {
   if (!isTauri()) return (await loadMock()).mock.getNews(page);
   return invokeOrThrow("get_news", { page });
+}
+
+/** `check` asks GitHub for the newest release; without it only the build's version is read. */
+export async function updateStatus(check: boolean): Promise<UpdateStatus> {
+  if (!isTauri()) return { current: "", latest: null };
+  return invokeOrThrow("update_status", { check });
 }
 
 export async function getQuota(): Promise<Quota> {

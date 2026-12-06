@@ -206,6 +206,12 @@ export type ArchiveResolution = "res" | "org";
 // `searchResetSeconds` count down to the next reset when known.
 // ---------------------------------------------------------------------------
 
+/** This build's version and a newer published release, if one is known. */
+export interface UpdateStatus {
+  current: string;
+  latest: { version: string; url: string } | null;
+}
+
 export interface NewsItem {
   title: string;
   date: string;

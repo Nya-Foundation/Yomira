@@ -31,6 +31,27 @@ import { I18nProvider, useT } from "./lib/i18n";
 import { imageBaseReady, initImageSource } from "./lib/image-source";
 import { isEditableTarget } from "./lib/utils";
 import { useZoomShortcuts } from "./lib/use-zoom-shortcuts";
+import { useQuery } from "@tanstack/react-query";
+import { isTauri } from "./lib/api";
+import { automaticUpdateStatus, firstNoticeOf, UPDATE_QUERY_KEY } from "./lib/update-check";
+import { toast } from "./stores/toast";
+
+/** Says once, per version, that a newer release exists. */
+function useUpdateNotice(settingsLoaded: boolean) {
+  const t = useT();
+  const enabled = useSettings((s) => s.settings.checkUpdates);
+  const { data } = useQuery({
+    queryKey: UPDATE_QUERY_KEY,
+    queryFn: () => automaticUpdateStatus(enabled),
+    enabled: settingsLoaded && isTauri(),
+    staleTime: Infinity,
+    retry: false,
+  });
+  const version = data?.latest?.version;
+  useEffect(() => {
+    if (version && firstNoticeOf(version)) toast.info(t("update.available", { v: version }), t("update.availableDesc"));
+  }, [version, t]);
+}
 
 export default function App() {
   const t = useT();
@@ -42,6 +63,7 @@ export default function App() {
   const initSettings = useSettings((s) => s.init);
   const loaded = useSettings((s) => s.loaded);
   useZoomShortcuts(loaded);
+  useUpdateNotice(loaded);
   const theme = useSettings((s) => s.settings.theme);
   const density = useSettings((s) => s.settings.density);
   const displayScale = useSettings((s) => s.settings.displayScale);

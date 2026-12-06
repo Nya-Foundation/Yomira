@@ -68,6 +68,7 @@ pub fn all() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         download::set_download_root,
         extras::image_lookup,
         extras::get_news,
+        extras::update_status,
         extras::get_quota,
         extras::get_favorite_note,
         extras::modify_favorite_note,

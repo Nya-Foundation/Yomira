@@ -38,8 +38,8 @@ legal age in their jurisdiction.
 - **Network.** Proxy, DNS over HTTPS, built-in and custom hosts, image
   resolution and a size-limited image cache.
 
-Local favorites, MyTags editing, backup and import, automatic updates and iOS
-are not available yet. See the [roadmap](docs/ROADMAP.md).
+Local favorites, MyTags editing, backup and import, and iOS are not available
+yet. See the [roadmap](docs/ROADMAP.md).
 
 ## Screenshots
 
@@ -69,8 +69,8 @@ Each release includes a `SHA256SUMS` file.
 | Linux x64 | `.deb`, `.AppImage` | Built on Ubuntu 22.04 |
 | macOS | `.dmg` for Apple Silicon and for Intel | Unsigned and not notarized; Gatekeeper blocks the first launch |
 
-Yomira does not update itself. Install a newer release over the existing one;
-your data is kept.
+Yomira tells you when a newer release is published but does not install it.
+Install the new release over the existing one; your data is kept.
 
 ## Development
 
@@ -112,8 +112,9 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml
 Application data stays in the platform's application directory. The session is
 stored there in `cookies.json`, readable only by the current user. Yomira has
 no analytics or telemetry. It connects to the gallery service and its image
-servers, to jsDelivr or GitHub for the tag dictionary and, when DNS over HTTPS
-is enabled, to the DNS resolver.
+servers, to jsDelivr or GitHub for the tag dictionary, to GitHub once a day to check
+for a newer release (this can be turned off) and, when DNS over HTTPS is
+enabled, to the DNS resolver.
 
 Do not include cookies or personal galleries in issue reports.
 
