@@ -114,9 +114,7 @@ const DEFAULT_NETWORK_CONFIG: NetworkConfig = {
   dohEnabled: false,
   hosts: {},
   imageCacheSizeMb: 512,
-  thumbResolution: 0,
   imageResolution: "a",
-  fixThumbUrl: true,
 };
 
 const NETWORK_KEY = "exviewer.network";

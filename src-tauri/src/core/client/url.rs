@@ -74,9 +74,6 @@ pub const URL_MY_TAGS_EX: &str = "https://exhentai.org/mytags";
 pub const URL_WATCHED_E: &str = "https://e-hentai.org/watched";
 pub const URL_WATCHED_EX: &str = "https://exhentai.org/watched";
 
-pub const URL_PREFIX_THUMB_E: &str = "https://ehgt.org/";
-pub const URL_PREFIX_THUMB_EX: &str = "https://exhentai.org/t/";
-
 pub fn referer(site: Site) -> &'static str {
     match site {
         Site::E => REFERER_E,
@@ -158,11 +155,6 @@ pub fn my_tags_url(site: Site) -> &'static str {
     }
 }
 
-pub fn thumb_url_prefix() -> &'static str {
-    // The original always uses the ehgt.org prefix now.
-    URL_PREFIX_THUMB_E
-}
-
 /// `https://host/g/{gid}/{token}/[?p=N][&hc=1]` (port of `getGalleryDetailUrl`).
 pub fn gallery_detail_url(
     site: Site,
@@ -218,39 +210,6 @@ pub fn tag_definition_url(tag: &str) -> String {
     format!("https://ehwiki.org/wiki/{}", tag.replace(' ', "_"))
 }
 
-/// Port of `EhUrl.getFixedPreviewThumbUrl` — rewrite
-/// `https://exhentai.org/t/ab/cd/abcdef..._250.jpg` to
-/// `https://ehgt.org/ab/cd/abcdef..._250.jpg` when the path segments line up.
-pub fn fixed_preview_thumb_url(origin_url: &str) -> String {
-    let Ok(url) = reqwest::Url::parse(origin_url) else {
-        return origin_url.to_string();
-    };
-    let segs: Vec<&str> = url
-        .path_segments()
-        .map(|s| s.filter(|s| !s.is_empty()).collect())
-        .unwrap_or_default();
-    if segs.len() < 3 {
-        return origin_url.to_string();
-    }
-    let n = segs.len();
-    let (last, second_last, third_last) = (segs[n - 1], segs[n - 2], segs[n - 3]);
-    if last.starts_with(third_last)
-        && last
-            .get(third_last.len()..)
-            .is_some_and(|rest| rest.starts_with(second_last))
-    {
-        format!(
-            "{}{}/{}/{}",
-            thumb_url_prefix(),
-            third_last,
-            second_last,
-            last
-        )
-    } else {
-        origin_url.to_string()
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -276,21 +235,6 @@ mod tests {
         assert_eq!(
             page_url(Site::E, 1234567, 41, "abc123def4"),
             "https://e-hentai.org/s/abc123def4/1234567-42"
-        );
-    }
-
-    #[test]
-    fn fixed_thumb_rewrite() {
-        assert_eq!(
-            fixed_preview_thumb_url(
-                "https://exhentai.org/t/fe/1f/fe1fcfa9bf8fba2f03982eda0aa347cc9d6a6372-145921-1050-1492-jpg_250.jpg"
-            ),
-            "https://ehgt.org/fe/1f/fe1fcfa9bf8fba2f03982eda0aa347cc9d6a6372-145921-1050-1492-jpg_250.jpg"
-        );
-        // Segments don't line up — returned unchanged.
-        assert_eq!(
-            fixed_preview_thumb_url("https://exhentai.org/t/aa/bb/xyz.jpg"),
-            "https://exhentai.org/t/aa/bb/xyz.jpg"
         );
     }
 

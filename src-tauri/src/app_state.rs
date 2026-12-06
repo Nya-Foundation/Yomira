@@ -64,10 +64,7 @@ pub struct NetworkConfig {
     /// Full hosts table (host → IPs) replacing the built-in one.
     pub hosts: HashMap<String, Vec<String>>,
     pub image_cache_size_mb: u64,
-    /// 0 = original, 1 = 250px, 2 = 300px.
-    pub thumb_resolution: i32,
     pub image_resolution: String,
-    pub fix_thumb_url: bool,
 }
 
 impl Default for NetworkConfig {
@@ -83,9 +80,7 @@ impl Default for NetworkConfig {
                 .map(|(k, v)| (k, v.iter().map(|ip| ip.to_string()).collect()))
                 .collect(),
             image_cache_size_mb: crate::image_cache::DEFAULT_MAX_BYTES / 1024 / 1024,
-            thumb_resolution: 0,
             image_resolution: "a".into(),
-            fix_thumb_url: true,
         }
     }
 }
@@ -138,14 +133,8 @@ impl NetworkConfig {
         if let Some(mb) = db.get_setting("image_cache_size_mb")? {
             cfg.image_cache_size_mb = mb.parse().unwrap_or(cfg.image_cache_size_mb);
         }
-        if let Some(res) = db.get_setting("thumb_resolution")? {
-            cfg.thumb_resolution = res.parse().unwrap_or(0);
-        }
         if let Some(res) = db.get_setting("image_resolution")? {
             cfg.image_resolution = res;
-        }
-        if let Some(fix) = db.get_setting("fix_thumb_url")? {
-            cfg.fix_thumb_url = fix == "1";
         }
         Ok(cfg)
     }
@@ -163,8 +152,6 @@ impl NetworkConfig {
         )?;
         db.set_setting("image_cache_size_mb", &self.image_cache_size_mb.to_string())?;
         db.set_setting("image_resolution", &self.image_resolution)?;
-        db.set_setting("thumb_resolution", &self.thumb_resolution.to_string())?;
-        db.set_setting("fix_thumb_url", if self.fix_thumb_url { "1" } else { "0" })?;
         Ok(())
     }
 
@@ -187,9 +174,7 @@ impl NetworkConfig {
             site,
             proxy,
             doh_enabled: self.doh_enabled,
-            thumb_resolution: self.thumb_resolution,
             image_resolution: self.image_resolution.clone(),
-            fix_thumb_url: self.fix_thumb_url,
             ..Default::default()
         })
     }

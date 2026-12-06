@@ -132,21 +132,6 @@ export function NetworkTab() {
           {[780, 1280, 1600, 2400].map((width) => <option key={width} value={width}>{width}px</option>)}
         </Select>
       </Row>
-      <Row label={t("settings.network.thumbRes")} hint={t("settings.network.thumbHint")}>
-        <Select
-          aria-label={t("settings.network.thumbRes")}
-          value={String(draft.thumbResolution)}
-          onChange={(e) => patch({ thumbResolution: Number(e.target.value) })}
-          className="w-40"
-        >
-          <option value={1}>{t("settings.network.thumbLow")}</option>
-          <option value={2}>{t("settings.network.thumbMedium")}</option>
-          <option value={0}>{t("settings.network.thumbHigh")}</option>
-        </Select>
-      </Row>
-      <Row label={t("settings.network.fixThumb")} hint={t("settings.network.fixThumbHint")}>
-        <Switch checked={draft.fixThumbUrl} onCheckedChange={(fixThumbUrl) => patch({ fixThumbUrl })} aria-label={t("settings.network.fixThumb")} />
-      </Row>
       <Row label={t("settings.network.cacheSize")} hint={t("settings.network.cacheSizeHint")}>
         <Input type="number" min={64} max={16384} step={64} value={draft.imageCacheSizeMb}
           onChange={(e) => patch({ imageCacheSizeMb: Math.max(64, Math.min(16384, Number(e.target.value) || 64)) })}

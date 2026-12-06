@@ -9,25 +9,6 @@ fn body_errors_detect_ip_ban() {
 }
 
 #[test]
-fn fix_thumb_resolution() {
-    let client = EhClient::with_defaults(ClientConfig::default()).unwrap();
-    let url = "https://ehgt.org/a/b/abcdef-1-2-3-jpg_250.jpg";
-    assert_eq!(client.fix_thumb(url), url);
-
-    let client = EhClient::with_defaults(ClientConfig {
-        thumb_resolution: 2,
-        ..Default::default()
-    })
-    .unwrap();
-    assert_eq!(
-        client.fix_thumb(url),
-        "https://ehgt.org/a/b/abcdef-1-2-3-jpg_300.jpg"
-    );
-    // No underscore before the extension → untouched.
-    assert_eq!(client.fix_thumb("https://x/y.jpg"), "https://x/y.jpg");
-}
-
-#[test]
 fn image_lookup_form_fields_match_the_original() {
     // All toggles on: file part aside, the original EhEngine.imageSearch
     // adds fs_similar/fs_covers/fs_exp ("on") then f_sfile=File Search.

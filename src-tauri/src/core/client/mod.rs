@@ -20,7 +20,6 @@ pub mod url;
 
 use std::collections::HashMap;
 use std::net::IpAddr;
-use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Arc, RwLock};
 use std::time::{Duration, Instant};
 
@@ -64,12 +63,7 @@ pub struct ClientConfig {
     pub proxy: Option<String>,
     pub doh_enabled: bool,
     pub connect_timeout: Duration,
-    /// 0 = original resolution, 1 = 250px, 2 = 300px
-    /// (port of `Settings.getThumbResolution()`).
-    pub thumb_resolution: i32,
     pub image_resolution: String,
-    /// Port of `Settings.getFixThumbUrl()`.
-    pub fix_thumb_url: bool,
 }
 
 impl Default for ClientConfig {
@@ -79,9 +73,7 @@ impl Default for ClientConfig {
             proxy: None,
             doh_enabled: false,
             connect_timeout: Duration::from_secs(15),
-            thumb_resolution: 0,
             image_resolution: "a".into(),
-            fix_thumb_url: true,
         }
     }
 }
@@ -94,8 +86,6 @@ pub struct EhClient {
     doh: Arc<DohResolver>,
     site: RwLock<Site>,
     proxy: RwLock<Option<String>>,
-    thumb_resolution: AtomicI32,
-    fix_thumb_url: AtomicBool,
     /// In-flight image dedup: url|referer → shared fetch result.
     in_flight: Arc<InFlightMap>,
     /// Preview sets and harvested ptokens for ptoken resolution, keyed
@@ -169,11 +159,6 @@ impl std::fmt::Debug for EhClient {
         f.debug_struct("EhClient")
             .field("site", &self.site)
             .field("proxy", &self.proxy)
-            .field(
-                "thumb_resolution",
-                &self.thumb_resolution.load(Ordering::Relaxed),
-            )
-            .field("fix_thumb_url", &self.fix_thumb_url.load(Ordering::Relaxed))
             .finish_non_exhaustive()
     }
 }
@@ -200,8 +185,6 @@ impl EhClient {
             doh,
             site: RwLock::new(config.site),
             proxy: RwLock::new(config.proxy.clone()),
-            thumb_resolution: AtomicI32::new(config.thumb_resolution),
-            fix_thumb_url: AtomicBool::new(config.fix_thumb_url),
             in_flight: Arc::new(Mutex::new(HashMap::new())),
             preview_cache: Arc::new(tokio::sync::Mutex::new(PreviewCache::default())),
             throttle: tokio::sync::Mutex::new({
@@ -272,10 +255,6 @@ impl EhClient {
         *self.site.write().map_err(|_| EhError::Cancelled)? = config.site;
         *self.proxy.write().map_err(|_| EhError::Cancelled)? = config.proxy.clone();
         self.doh.set_enabled(config.doh_enabled);
-        self.thumb_resolution
-            .store(config.thumb_resolution, Ordering::Relaxed);
-        self.fix_thumb_url
-            .store(config.fix_thumb_url, Ordering::Relaxed);
 
         {
             // Applying network preferences also refreshes pooled connections and cookies.
@@ -373,15 +352,7 @@ impl EhClient {
     pub async fn get_gallery_list(&self, url: &str) -> Result<GalleryListResult, EhError> {
         let referer = eh_url::referer(self.site());
         let body = self.get_string(url, Some(referer)).await?;
-        let mut result = parser::parse_gallery_list(&body)?;
-        let fix = self.fix_thumb_url.load(Ordering::Relaxed);
-        for gi in &mut result.galleries {
-            gi.thumb = self.fix_thumb(&gi.thumb);
-            if fix {
-                gi.thumb = eh_url::fixed_preview_thumb_url(&gi.thumb);
-            }
-        }
-        Ok(result)
+        parser::parse_gallery_list(&body)
     }
 
     /// Fetch and parse a gallery detail page.
@@ -393,9 +364,7 @@ impl EhClient {
         let url = eh_url::gallery_detail_url(self.site(), gid, token, 0, false);
         let referer = eh_url::referer(self.site());
         let body = self.get_string(&url, Some(referer)).await?;
-        let mut detail = parser::parse_gallery_detail(&body)?;
-        detail.info.thumb = self.fix_thumb(&detail.info.thumb);
-        Ok(detail)
+        parser::parse_gallery_detail(&body)
     }
 
     // ------------------------------------------------------------------
@@ -702,11 +671,7 @@ impl EhClient {
         let body = response.text().await.map_err(EhError::from)?;
         check_body_errors(&body)?;
 
-        let mut result = parser::parse_gallery_list(&body)?;
-        for gi in &mut result.galleries {
-            gi.thumb = self.fix_thumb(&gi.thumb);
-        }
-        Ok((final_url, result))
+        Ok((final_url, parser::parse_gallery_list(&body)?))
     }
 
     // ------------------------------------------------------------------
@@ -775,24 +740,6 @@ impl EhClient {
     // ------------------------------------------------------------------
     // Misc helpers
     // ------------------------------------------------------------------
-
-    /// Port of `EhUtils.handleThumbUrlResolution`.
-    pub fn fix_thumb(&self, url: &str) -> String {
-        let resolution = self.thumb_resolution.load(Ordering::Relaxed);
-        let target = match resolution {
-            1 => "250",
-            2 => "300",
-            _ => return url.to_string(),
-        };
-        let index1 = url.rfind('_');
-        let index2 = url.rfind('.');
-        match (index1, index2) {
-            (Some(i1), Some(i2)) if i1 < i2 => {
-                format!("{}{}{}", &url[..=i1], target, &url[i2..])
-            }
-            _ => url.to_string(),
-        }
-    }
 
     async fn post_api_json(
         &self,

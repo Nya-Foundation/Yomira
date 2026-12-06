@@ -307,8 +307,6 @@ export interface NetworkConfig {
   hosts: Record<string, string[]>;
   imageCacheSizeMb: number;
   imageResolution: string;
-  thumbResolution: number; // 0 = original, 1 = 250px, 2 = 300px
-  fixThumbUrl: boolean;
 }
 
 // ---------------------------------------------------------------------------
