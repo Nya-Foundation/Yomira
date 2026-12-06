@@ -32,11 +32,13 @@ import {
   DEFAULT_LIST_PARAMS,
   type GalleryInfo,
   type ListParams,
+  type QuickSearch,
   type ToplistTimespan,
 } from "../lib/types";
 import { MODE_CAPS } from "../lib/list-modes";
 import { infiniteGridProps } from "../lib/infinite-grid";
 import { useDebounced } from "../lib/use-debounced";
+import { filterSummary, filtersToSave, hasFilters, isAlreadySaved, isSavedActive, savedFilters } from "../lib/saved-search";
 import { useMediaQuery } from "../lib/use-media-query";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { cn } from "../lib/utils";
@@ -149,8 +151,8 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
   const quickEntries = quickQuery.data ?? [];
 
   const addQuick = useToastedMutation({
-    mutationFn: (keyword: string) => createQuickSearch({ name: keyword, keyword }),
-    successMessage: (_data, keyword) => t("list.quickAdded", { name: keyword }),
+    mutationFn: createQuickSearch,
+    successMessage: (_data, entry) => t("list.quickAdded", { name: entry.name }),
     errorMessage: t("list.quickAddFailed"),
     invalidateKeys: [["quick-searches"]],
   });
@@ -164,6 +166,23 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
   useEffect(() => {
     setParams((p) => ({ ...p, search }));
   }, [search]);
+
+  /** A keyword adds to what is typed; a search saved with filters is restored whole. */
+  const applyQuick = (q: QuickSearch) => {
+    const filters = savedFilters(q);
+    if (!filters) {
+      setSearchInput((cur) => (cur.includes(q.keyword) ? cur : `${cur} ${q.keyword}`.trim()));
+      return;
+    }
+    setSearchInput(q.keyword);
+    setParams((p) => ({ ...p, ...filters, search: q.keyword }));
+  };
+  const canSaveCurrent =
+    (searchInput.trim() !== "" || hasFilters(params)) && !isAlreadySaved(quickEntries, searchInput, params);
+  const saveCurrent = () => {
+    const keyword = searchInput.trim();
+    addQuick.mutate({ name: keyword || filterSummary(params, t), keyword, ...filtersToSave(params) });
+  };
 
   /**
    * History records what was committed, not every prefix the user happened to
@@ -391,23 +410,25 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
         {/* quick search chips */}
         {caps.query && (quickEntries.length > 0 || quickAdding) && (
         <ScrollRow label={t("list.quick")}>
-          {quickEntries.map((q) => (
+          {quickEntries.map((q) => {
+            const filters = savedFilters(q);
+            return (
             <span
               key={q.id}
               className={cn(
                 "group/chip flex shrink-0 items-center rounded-full border text-small transition-colors duration-150",
-                searchInput.includes(q.keyword)
+                isSavedActive(q, searchInput, params)
                   ? "border-accent/40 bg-accent/15 text-accent"
                   : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground",
               )}
             >
               <button
-                onClick={() =>
-                  setSearchInput((cur) => (cur.includes(q.keyword) ? cur : `${cur} ${q.keyword}`.trim()))
-                }
-                className="px-2 py-0.5"
+                onClick={() => applyQuick(q)}
+                className="flex items-center gap-1 px-2 py-0.5"
                 aria-label={t("list.applyQuickSearch", { name: q.name })}
+                title={filters ? filterSummary(filters, t) : undefined}
               >
+                {filters && <Filter size={12} aria-hidden />}
                 {q.name}
               </button>
               <button
@@ -418,13 +439,23 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
                 <X size={12} />
               </button>
             </span>
-          ))}
+            );
+          })}
+          {canSaveCurrent && (
+            <button
+              onClick={saveCurrent}
+              className="tap-44 flex shrink-0 items-center gap-1 rounded-full border border-dashed border-border px-2 py-0.5 text-small text-muted-foreground transition-colors duration-150 hover:border-border-strong hover:text-foreground"
+            >
+              <BookmarkPlus size={12} aria-hidden />
+              {t("list.saveCurrent")}
+            </button>
+          )}
           <form
             className="flex shrink-0 items-center gap-1"
             onSubmit={(e) => {
               e.preventDefault();
               const v = newQuick.trim();
-              if (v && !quickEntries.some((q) => q.keyword === v)) addQuick.mutate(v);
+              if (v && !quickEntries.some((q) => q.keyword === v)) addQuick.mutate({ name: v, keyword: v });
               setNewQuick("");
             }}
           >

@@ -104,12 +104,16 @@ fn history_records_and_pages() {
 fn quick_search_crud() {
     let db = Db::open_in_memory().unwrap();
     let id = db
-        .add_quick_search("miku", "hatsune miku", Some("[]"), 3, -1, -1)
+        .add_quick_search("miku", "hatsune miku", Some("Manga,Non-H"), 3.5, 20, -1)
         .unwrap();
-    db.add_quick_search("other", "x", None, -1, -1, -1).unwrap();
+    db.add_quick_search("other", "x", None, -1.0, -1, -1)
+        .unwrap();
     let all = db.quick_searches().unwrap();
     assert_eq!(all.len(), 2);
     assert_eq!(all[0].name, "other"); // newest first
+    assert_eq!(all[0].min_rating, -1.0);
+    assert_eq!(all[1].categories.as_deref(), Some("Manga,Non-H"));
+    assert_eq!((all[1].min_rating, all[1].min_pages), (3.5, 20));
     db.delete_quick_search(id).unwrap();
     assert_eq!(db.quick_searches().unwrap().len(), 1);
 }

@@ -25,7 +25,7 @@ legal age in their jurisdiction.
 
 - **Browse.** Home, Popular, Watched and Toplist; grid and list layouts;
   category, rating and page-count filters; image search, tag autocomplete and
-  saved keywords.
+  saved searches.
 - **Galleries.** Tags, previews, ratings, comments, online favorites with
   notes, torrents and archive downloads. Tags can be shown in Chinese.
 - **Read.** Paged and continuous modes, right-to-left reading, fit to page or
