@@ -20,3 +20,40 @@ test("a successful sign-in refreshes the account state in place", async ({ page 
   // is focused again.
   await expect(account.getByText("U", { exact: true })).toBeVisible();
 });
+
+test("the sign-in page shows the session in use and lets it be ended or replaced", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("exviewer.signed_in", "1"));
+  await page.goto("/signin");
+  await expect(page.getByRole("heading", { name: "You are signed in" })).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Use a different account" }).click();
+  await expect(page.getByRole("textbox")).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+});
+
+test("cookies the site rejects are reported as rejected", async ({ page }) => {
+  await page.addInitScript(() => {
+    // The native path, with a site that answers "not signed in" to the pasted session.
+    (window as any).__TAURI_INTERNALS__ = {
+      transformCallback: () => 0,
+      unregisterCallback: () => {},
+      invoke: async (command: string) => {
+        if (command === "sign_in_with_cookies") throw { kind: "notSignedIn", code: 401, message: "not signed in" };
+        if (command === "check_sign_in") return false;
+        if (command === "plugin:store|load") return 1;
+        if (command === "plugin:store|get") return [null, false];
+        if (command === "image_base_url") return location.origin;
+        if (command === "update_status") return { current: "1.0.0", latest: null };
+        return [];
+      },
+    };
+  });
+  await page.goto("/signin");
+  await page.getByRole("textbox").fill("ipb_member_id=1; ipb_pass_hash=00");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("The site did not accept these cookies");
+});

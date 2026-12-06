@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { checkSignIn, isTauri, signOut, updateStatus } from "../../lib/api";
+import { checkSignIn, isTauri, updateStatus } from "../../lib/api";
+import { useSignOut } from "../../lib/use-sign-out";
 import { automaticUpdateStatus, rememberUpdateStatus, UPDATE_QUERY_KEY } from "../../lib/update-check";
 import { useT } from "../../lib/i18n";
 import { useSettings, type AppSettings } from "../../lib/settings";
@@ -96,16 +97,8 @@ function ThemePicker() {
 function AccountRow() {
   const t = useT();
   const { data: signedIn } = useQuery({ queryKey: ["signin"], queryFn: checkSignIn });
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const mutation = useMutation({
-    mutationFn: signOut,
-    onSuccess: () => {
-      queryClient.clear();
-      toast.info(t("settings.general.signedOut"));
-      void navigate("/signin");
-    },
-  });
+  const mutation = useSignOut();
   return (
     <Row
       label={t("settings.general.account")}
