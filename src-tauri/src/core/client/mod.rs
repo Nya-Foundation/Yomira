@@ -272,6 +272,11 @@ impl EhClient {
         self.cookies.clone()
     }
 
+    /// The proxy in use, as `scheme://host:port`.
+    pub fn proxy(&self) -> Option<String> {
+        self.proxy.read().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
     /// Current gallery site.
     pub fn site(&self) -> Site {
         *self.site.read().unwrap_or_else(|p| p.into_inner())

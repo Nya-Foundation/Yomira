@@ -50,7 +50,7 @@ pub async fn tag_db_status(state: State<'_, AppState>) -> Result<TagDbStatusDto,
 pub async fn update_tag_db(state: State<'_, AppState>) -> Result<(), EhError> {
     state
         .tag_db
-        .update()
+        .update(state.client.proxy().as_deref())
         .await
         .map_err(|e| EhError::Eh(format!("tag database update failed: {e}")))
 }
