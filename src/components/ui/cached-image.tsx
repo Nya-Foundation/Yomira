@@ -5,6 +5,13 @@ import { useT } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
 
 /**
+ * A placeholder stays still, and an image that had to be waited for fades in
+ * once. One that arrives sooner than this, such as a cache hit, just appears:
+ * fading every cover costs style and paint work on each scrolled row.
+ */
+const FADE_AFTER_MS = 120;
+
+/**
  * Image served through the backend's loopback image server. The `src` is
  * derived from the remote URL with no IPC, so the browser keeps its own
  * lazy-loading and request priorities and the backend fetches on first
@@ -31,9 +38,10 @@ export function CachedImage({
   const [failed, setFailed] = useState<string | null>(null);
   const [shown, setShown] = useState<string | null>(null);
 
-  const wasPending = useRef(false);
-  const pendingAtMount = useCallback((el: HTMLImageElement | null) => {
-    if (el) wasPending.current = !el.complete;
+  const pendingSince = useRef<number | null>(null);
+  const fade = useRef(false);
+  const trackPending = useCallback((el: HTMLImageElement | null) => {
+    if (el) pendingSince.current = el.complete ? null : performance.now();
   }, []);
 
   const src = imageSrc(url);
@@ -65,19 +73,21 @@ export function CachedImage({
   return (
     <img
       key={key}
-      ref={pendingAtMount}
+      ref={trackPending}
       src={src}
       alt={alt}
       loading={loading}
       decoding="async"
       draggable={false}
       referrerPolicy={referrerPolicy}
-      onLoad={() => setShown(key)}
+      onLoad={() => {
+        fade.current =
+          pendingSince.current !== null && performance.now() - pendingSince.current > FADE_AFTER_MS;
+        setShown(key);
+      }}
       onError={() => setFailed(key)}
       className={cn(
-        // A still placeholder, then one short fade for an image that had to
-        // load; a pulse per thumbnail would animate the whole grid.
-        shown === key ? wasPending.current && "animate-[fade-in_160ms_ease-out]" : "bg-surface-2",
+        shown === key ? fade.current && "animate-[fade-in_160ms_ease-out]" : "bg-surface-2",
         className,
       )}
       style={style}

@@ -6,10 +6,8 @@ import { CommandPalette } from "./components/layout/command-palette";
 import { ShortcutsDialog } from "./components/layout/shortcuts-dialog";
 import { ToastViewport } from "./components/ui/toast";
 import { Spinner } from "./components/ui/spinner";
+import { GalleryListPage } from "./pages/GalleryListPage";
 
-const GalleryListPage = lazy(() =>
-  import("./pages/GalleryListPage").then((m) => ({ default: m.GalleryListPage })),
-);
 const GalleryDetailPage = lazy(() =>
   import("./pages/GalleryDetailPage").then((m) => ({ default: m.GalleryDetailPage })),
 );

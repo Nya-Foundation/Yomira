@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { suggestTags, tagDbStatus } from "../../lib/api";
 import { useBadgeColors } from "../../lib/categories";
 import { useDebounced } from "../../lib/use-debounced";
@@ -74,14 +75,16 @@ export function useTagAutocomplete(opts: {
   const apply = (s: TagSuggestion) => {
     if (!token) return;
     const next = insertTagSuggestion(query, token, s);
-    onApply(next.text);
-    setClosed(true);
-    setSuggestions([]);
-    setCaret(next.caret);
-    requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.setSelectionRange(next.caret, next.caret);
+    // Committed at once so the caret can be placed in the same turn: placing
+    // it a frame later would undo a selection made in the meantime.
+    flushSync(() => {
+      onApply(next.text);
+      setClosed(true);
+      setSuggestions([]);
+      setCaret(next.caret);
     });
+    inputRef.current?.focus();
+    inputRef.current?.setSelectionRange(next.caret, next.caret);
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

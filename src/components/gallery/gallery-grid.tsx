@@ -225,9 +225,11 @@ export function GalleryGrid({
                 key={row.key}
                 data-index={row.index}
                 ref={virtualizer.measureElement}
-                className="absolute left-0 grid"
+                className="absolute left-0 top-0 grid"
                 style={{
-                  top: Math.round(row.start),
+                  // Whole pixels keep text and covers sharp. A transform, unlike
+                  // `top`, keeps one row's paint apart from the others.
+                  transform: `translateY(${Math.round(row.start)}px)`,
                   width,
                   padding: `0 ${PAD_X}px ${view === "detail" ? 0 : gap}px`,
                   gridTemplateColumns: `repeat(${cols}, ${colW}px)`,

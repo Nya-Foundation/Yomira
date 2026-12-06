@@ -96,7 +96,8 @@ There are three selection styles.
 - A press dims the control immediately.
 - Transitions run 150–180ms on transform and opacity only, and honor
   `prefers-reduced-motion`. Covers do not animate on hover or scroll. A cover
-  that had to load fades in once; a placeholder does not pulse.
+  that took noticeably long to load fades in once; one that arrives at once
+  just appears, and a placeholder does not pulse.
 - A loading state occupies the boxes of what replaces it. Skeletons use the
   real layout's classes, and content being replaced (a preview page, a reader
   page) stays in place until its successor arrives.

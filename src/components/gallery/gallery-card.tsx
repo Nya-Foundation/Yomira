@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Link } from "react-router-dom";
 import { CachedImage } from "../ui/cached-image";
 import { RatingHearts } from "./rating-hearts";
@@ -6,7 +7,7 @@ import { useBadgeColors } from "../../lib/categories";
 import type { GalleryInfo } from "../../lib/types";
 import { formatRelativeTime } from "../../lib/utils";
 
-export function GalleryCard({ gallery, detail = false }: { gallery: GalleryInfo; detail?: boolean }) {
+export const GalleryCard = memo(function GalleryCard({ gallery, detail = false }: { gallery: GalleryInfo; detail?: boolean }) {
   const t = useT();
   const badge = useBadgeColors();
   const to = `/gallery/${gallery.gid}/${gallery.token}`;
@@ -59,7 +60,7 @@ export function GalleryCard({ gallery, detail = false }: { gallery: GalleryInfo;
       </div>
     </Link>
   );
-}
+});
 
 /** The same boxes a card occupies, so nothing moves when the real one lands. */
 export function GalleryCardSkeleton({ detail = false }: { detail?: boolean }) {
