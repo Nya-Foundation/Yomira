@@ -18,6 +18,12 @@ const queryClient = new QueryClient({
   },
 });
 
+// Which device was used last. index.css reads it to leave out the focus ring
+// when the app moves focus after a click.
+for (const [event, input] of [["pointerdown", "pointer"], ["keydown", "keyboard"]] as const) {
+  window.addEventListener(event, () => { document.documentElement.dataset.input = input; }, true);
+}
+
 // Before the first paint: the persisted copy only arrives later, over IPC.
 applyRememberedPaint();
 

@@ -23,6 +23,8 @@ mod image_cache;
 mod side_http;
 pub mod tags;
 mod update;
+#[cfg(desktop)]
+mod window_theme;
 
 use std::sync::{Arc, Mutex, RwLock};
 

@@ -59,3 +59,20 @@ test("a desktop build asks its window for fullscreen, by button or F11", async (
   await expect(page.getByRole("button", { name: "Fullscreen", exact: true })).toBeVisible();
   expect(await calls()).toBe(2);
 });
+
+test("F11 makes the window fullscreen from any screen, and the reader leaves that alone", async ({ page }) => {
+  const { installFixture } = await import("../scripts/profiling/fixture.mjs");
+  await page.addInitScript(installFixture);
+  await page.goto("/downloads");
+  await expect(page.getByRole("button", { name: "New label", exact: true })).toBeVisible();
+  const calls = () => page.evaluate(() => (window as any).__profileCalls["plugin:window|set_fullscreen"] ?? 0);
+  await page.keyboard.press("F11");
+  await expect.poll(calls).toBe(1);
+
+  await page.goto("/read/1/fixture?source=download");
+  await expect(page.getByRole("slider", { name: "Page", exact: true })).toBeVisible();
+  const before = await calls();
+  await page.getByRole("button", { name: "Go back", exact: true }).click();
+  await expect(page).toHaveURL(/\/downloads$/);
+  expect(await calls()).toBe(before);
+});

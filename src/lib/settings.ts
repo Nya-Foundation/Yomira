@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { Store } from "@tauri-apps/plugin-store";
 import { create } from "zustand";
 import { isTauri } from "./api/transport";
@@ -142,6 +143,8 @@ export const useSettings = create<SettingsState>((set, get) => ({
 
 export function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle("light", theme === "light");
+  // The title bar follows; a build without the command just keeps its frame.
+  if (isTauri()) void invoke("set_window_theme", { dark: theme !== "light" }).catch(() => {});
 }
 
 export function applyDensity(density: Density) {
