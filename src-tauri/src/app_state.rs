@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use crate::core::error::EhError;
 use crate::core::{built_in_hosts, ClientConfig, EhClient, InMemoryCookieStore, Site};
 use crate::db::Db;
+use crate::download::spider::MAX_CONCURRENCY;
 use crate::download::DownloadManager;
 use crate::image_cache::ImageCache;
 use crate::tags::TagDb;
@@ -67,6 +68,8 @@ pub struct NetworkConfig {
     pub hosts: HashMap<String, Vec<String>>,
     pub image_cache_size_mb: u64,
     pub image_resolution: String,
+    /// Images one gallery downloads at once, 1 to `spider::MAX_CONCURRENCY`.
+    pub download_concurrency: usize,
 }
 
 impl Default for NetworkConfig {
@@ -83,6 +86,7 @@ impl Default for NetworkConfig {
                 .collect(),
             image_cache_size_mb: crate::image_cache::DEFAULT_MAX_BYTES / 1024 / 1024,
             image_resolution: "a".into(),
+            download_concurrency: 1,
         }
     }
 }
@@ -138,6 +142,13 @@ impl NetworkConfig {
         if let Some(res) = db.get_setting("image_resolution")? {
             cfg.image_resolution = res;
         }
+        if let Some(concurrency) = db.get_setting("download_concurrency")? {
+            cfg.download_concurrency = concurrency
+                .parse()
+                .map_or(cfg.download_concurrency, |n: usize| {
+                    n.clamp(1, MAX_CONCURRENCY)
+                });
+        }
         Ok(cfg)
     }
 
@@ -154,6 +165,10 @@ impl NetworkConfig {
         )?;
         db.set_setting("image_cache_size_mb", &self.image_cache_size_mb.to_string())?;
         db.set_setting("image_resolution", &self.image_resolution)?;
+        db.set_setting(
+            "download_concurrency",
+            &self.download_concurrency.to_string(),
+        )?;
         Ok(())
     }
 
@@ -210,6 +225,7 @@ mod tests {
             proxy_port: 7890,
             doh_enabled: true,
             image_cache_size_mb: 42,
+            download_concurrency: 4,
             ..Default::default()
         };
         cfg.hosts
@@ -221,6 +237,13 @@ mod tests {
         assert_eq!(loaded.proxy_type, "socks5");
         assert!(loaded.doh_enabled);
         assert_eq!(loaded.image_cache_size_mb, 42);
+        assert_eq!(loaded.download_concurrency, 4);
+
+        // The settings page sends back what it was given.
+        let sent = serde_json::to_value(&loaded).unwrap();
+        assert_eq!(sent["downloadConcurrency"], 4);
+        let received: NetworkConfig = serde_json::from_value(sent).unwrap();
+        assert_eq!(received.download_concurrency, 4);
         assert_eq!(loaded.hosts["example.org"], vec!["1.2.3.4".to_string()]);
 
         let client_config = loaded.to_client_config().unwrap();

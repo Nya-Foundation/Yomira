@@ -1,4 +1,5 @@
 use super::*;
+use std::sync::atomic::AtomicUsize;
 use std::sync::Mutex;
 
 /// Records download order and serves canned results; failures and the
@@ -7,6 +8,9 @@ struct MockSource {
     calls: Mutex<Vec<i32>>,
     fail_at: Option<i32>,
     block: Arc<AtomicBool>,
+    /// Image downloads under way, and the most seen at once.
+    active: AtomicUsize,
+    peak: AtomicUsize,
 }
 
 impl MockSource {
@@ -15,6 +19,8 @@ impl MockSource {
             calls: Mutex::new(Vec::new()),
             fail_at: None,
             block: Arc::new(AtomicBool::new(false)),
+            active: AtomicUsize::new(0),
+            peak: AtomicUsize::new(0),
         }
     }
 }
@@ -41,9 +47,13 @@ impl PageSource for MockSource {
         _referer: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<FetchedImage, EhError>> + Send + 'a>> {
         Box::pin(async move {
+            let active = self.active.fetch_add(1, Ordering::Relaxed) + 1;
+            self.peak.fetch_max(active, Ordering::Relaxed);
+            tokio::time::sleep(std::time::Duration::from_millis(2)).await;
             while self.block.load(Ordering::Relaxed) {
                 tokio::time::sleep(std::time::Duration::from_millis(2)).await;
             }
+            self.active.fetch_sub(1, Ordering::Relaxed);
             // The mock URL carries the page index.
             let index: i32 = image_url.trim_start_matches("mock://").parse().unwrap();
             self.calls.lock().unwrap().push(index);
@@ -85,6 +95,7 @@ async fn downloads_all_pages_in_order() {
         "tok",
         5,
         0,
+        1,
         &mut info,
         Arc::new(AtomicBool::new(false)),
         &|n| progress.lock().unwrap().push(n),
@@ -97,6 +108,7 @@ async fn downloads_all_pages_in_order() {
     // gallery order even with the one-page lookahead.
     let calls = source.calls.lock().unwrap().clone();
     assert_eq!(calls, vec![0, 1, 2, 3, 4], "lookahead broke in-order fetch");
+    assert_eq!(source.peak.load(Ordering::Relaxed), 1);
     assert_eq!(
         progress.into_inner().unwrap(),
         vec![1, 2, 3, 4, 5],
@@ -120,6 +132,7 @@ async fn downloads_all_pages_in_order() {
         "tok",
         5,
         den.count_pages(),
+        1,
         &mut info2,
         Arc::new(AtomicBool::new(false)),
         &|_| {},
@@ -127,6 +140,72 @@ async fn downloads_all_pages_in_order() {
     .await
     .unwrap();
     assert_eq!(source.calls.lock().unwrap().len(), 5);
+    std::fs::remove_dir_all(&root).ok();
+}
+
+#[tokio::test]
+async fn downloads_several_images_at_once_up_to_the_limit() {
+    let root = temp_dir("concurrent");
+    let source = Arc::new(MockSource::new());
+    let den = GalleryDen::open(&root, "gid-title").unwrap();
+    let mut info = SpiderInfo::new(7, "tok", 12, 1, 40);
+    let progress = std::sync::Mutex::new(Vec::new());
+
+    run_gallery(
+        source.clone(),
+        &den,
+        7,
+        "tok",
+        12,
+        0,
+        3,
+        &mut info,
+        Arc::new(AtomicBool::new(false)),
+        &|n| progress.lock().unwrap().push(n),
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(source.peak.load(Ordering::Relaxed), 3);
+    assert_eq!(den.count_pages(), 12);
+    assert_eq!(progress.into_inner().unwrap(), (1..=12).collect::<Vec<_>>());
+    assert_eq!(info.start_page, 12);
+    assert_eq!(info.ptoken_map.len(), 12);
+    std::fs::remove_dir_all(&root).ok();
+}
+
+#[tokio::test]
+async fn a_failure_keeps_the_images_already_downloading() {
+    let root = temp_dir("concurrent-failed");
+    let mut source = MockSource::new();
+    source.fail_at = Some(4);
+    let source = Arc::new(source);
+    let den = GalleryDen::open(&root, "gid-title").unwrap();
+    let mut info = SpiderInfo::new(7, "tok", 12, 1, 40);
+
+    let result = run_gallery(
+        source.clone(),
+        &den,
+        7,
+        "tok",
+        12,
+        0,
+        3,
+        &mut info,
+        Arc::new(AtomicBool::new(false)),
+        &|_| {},
+    )
+    .await;
+    assert!(matches!(result, Err(EhError::Eh(_))));
+
+    // Pages 5 and 6 were downloading beside the failed page 4; nothing
+    // later may start.
+    let calls = source.calls.lock().unwrap().clone();
+    assert!(calls.iter().all(|&index| index <= 6), "started {calls:?}");
+    assert!(den.find_page(3).is_some());
+    assert!(den.find_page(4).is_none());
+    assert_eq!(den.count_pages() as usize, calls.len() - 1);
+    assert_eq!(info.start_page, 4);
     std::fs::remove_dir_all(&root).ok();
 }
 
@@ -146,6 +225,7 @@ async fn failure_propagates_and_stops_the_run() {
         "tok",
         5,
         0,
+        1,
         &mut info,
         Arc::new(AtomicBool::new(false)),
         &|_| {},
@@ -180,7 +260,7 @@ async fn cancel_aborts_between_pages() {
         });
     }
 
-    let result = run_gallery(source, &den, 7, "tok", 50, 0, &mut info, cancel, &|n| {
+    let result = run_gallery(source, &den, 7, "tok", 50, 0, 1, &mut info, cancel, &|n| {
         seen.store(n, Ordering::Relaxed)
     })
     .await;

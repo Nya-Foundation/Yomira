@@ -38,7 +38,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 
 use serde::Serialize;
@@ -229,6 +229,8 @@ struct Inner {
     /// Cancel flags for in-flight galleries (gid → flag).
     cancels: Mutex<HashMap<u64, Arc<AtomicBool>>>,
     source: Arc<dyn PageSource>,
+    /// Images one gallery downloads at once; read when a gallery starts.
+    concurrency: AtomicUsize,
     /// Set at startup so state changes can reach the webview.
     app: RwLock<Option<tauri::AppHandle>>,
 }
@@ -303,6 +305,7 @@ impl DownloadManager {
                 notify: Notify::new(),
                 cancels: Mutex::new(HashMap::new()),
                 source,
+                concurrency: AtomicUsize::new(1),
                 app: RwLock::new(None),
             }),
         })
@@ -370,6 +373,12 @@ impl DownloadManager {
             .read()
             .map(|r| r.clone())
             .unwrap_or_default()
+    }
+
+    /// Set how many images a gallery downloads at once. A gallery already
+    /// downloading keeps the value it started with.
+    pub fn set_concurrency(&self, concurrency: usize) {
+        self.inner.concurrency.store(concurrency, Ordering::Relaxed);
     }
 
     /// Change (and persist) the download root, creating it when missing.
@@ -734,6 +743,7 @@ impl DownloadManager {
             &item.token,
             item.pages,
             start,
+            self.inner.concurrency.load(Ordering::Relaxed),
             &mut spider_info,
             cancel,
             &on_progress,

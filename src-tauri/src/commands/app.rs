@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use tauri::State;
 
 use crate::app_lock::{Attempt, LockStatus};
@@ -10,6 +10,7 @@ use crate::app_state::{AppState, NetworkConfig};
 use crate::core::error::EhError;
 use crate::core::models::GalleryInfo;
 use crate::db::{BlacklistEntry, HistoryEntry, QuickSearchEntry};
+use crate::download::spider::MAX_CONCURRENCY;
 
 /// Match the native window frame to the app's theme. Nothing to do on a phone.
 #[tauri::command]
@@ -323,34 +324,11 @@ pub async fn get_network_config(state: State<'_, AppState>) -> Result<NetworkCon
     NetworkConfig::load(&state.db)
 }
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SetNetworkConfigRequest {
-    pub site: String,
-    pub proxy_type: String,
-    pub proxy_host: String,
-    pub proxy_port: u16,
-    pub doh_enabled: bool,
-    pub hosts: std::collections::HashMap<String, Vec<String>>,
-    pub image_cache_size_mb: u64,
-    pub image_resolution: String,
-}
-
 #[tauri::command]
 pub async fn set_network_config(
     state: State<'_, AppState>,
-    config: SetNetworkConfigRequest,
+    config: NetworkConfig,
 ) -> Result<NetworkConfig, EhError> {
-    let config = NetworkConfig {
-        site: config.site,
-        proxy_type: config.proxy_type,
-        proxy_host: config.proxy_host,
-        proxy_port: config.proxy_port,
-        doh_enabled: config.doh_enabled,
-        hosts: config.hosts,
-        image_cache_size_mb: config.image_cache_size_mb,
-        image_resolution: config.image_resolution,
-    };
     if !matches!(config.site.as_str(), "e" | "ex") {
         return Err(EhError::Eh(format!("unknown site: {}", config.site)));
     }
@@ -365,6 +343,9 @@ pub async fn set_network_config(
         "a" | "780" | "1280" | "1600" | "2400"
     ) {
         return Err(EhError::Eh("unsupported image resolution".into()));
+    }
+    if !(1..=MAX_CONCURRENCY).contains(&config.download_concurrency) {
+        return Err(EhError::Eh("unsupported download concurrency".into()));
     }
     for (host, ips) in &config.hosts {
         if host.is_empty()
@@ -388,6 +369,7 @@ pub async fn set_network_config(
     state
         .image_cache
         .set_max_bytes(config.image_cache_size_mb.saturating_mul(1024 * 1024))?;
+    state.downloads.set_concurrency(config.download_concurrency);
     Ok(config)
 }
 

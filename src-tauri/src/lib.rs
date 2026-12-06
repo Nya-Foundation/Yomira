@@ -99,6 +99,7 @@ fn build_state(app: &tauri::App) -> Result<Built, Box<dyn std::error::Error>> {
         data_dir.join("downloads"),
         download_source,
     )?;
+    downloads.set_concurrency(network.download_concurrency);
 
     Ok((
         AppState {

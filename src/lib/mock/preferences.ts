@@ -115,6 +115,7 @@ const DEFAULT_NETWORK_CONFIG: NetworkConfig = {
   hosts: {},
   imageCacheSizeMb: 512,
   imageResolution: "a",
+  downloadConcurrency: 1,
 };
 
 const NETWORK_KEY = "exviewer.network";

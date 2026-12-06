@@ -113,6 +113,21 @@ downloads. Finished galleries are counted on a background thread, which took
 240–445 ms here, and the image cache is indexed by its first lookup. Neither
 was measured on cold storage or on a phone, where a scan costs more.
 
+### Download concurrency, 2026-12-06
+
+Live site, signed out, one public gallery, 12 pages per run (2.0–2.8 MB),
+wired connection with images arriving in well under half a second.
+
+| Images downloaded at once | Run 1 | Run 2 |
+| ---: | ---: | ---: |
+| 1 | 7.9 s | 6.6 s |
+| 4 | 6.2 s | 6.5 s |
+
+Each page needs one paced site request, 500 ms apart, so 12 pages take at
+least 6 s whatever the setting. Downloading several images at once only helps
+when an image takes longer than that spacing, as on a slow connection or
+proxy. That case was not measured.
+
 ### Android tablet, 2026-11-08
 
 Xiaomi Pad 5 Pro, Android 13, WebView 151, 1600×2560 at 2.25x, packaged debug

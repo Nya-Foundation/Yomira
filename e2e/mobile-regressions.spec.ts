@@ -107,7 +107,7 @@ test("pagination retries a failed continuation without discarding loaded galleri
   await expect(page.locator('a[href="/gallery/1/fixture"]')).toBeVisible();
 });
 
-test("network settings import hosts, persist image quality and reject invalid rows", async ({ page }) => {
+test("network settings import hosts, persist image quality and download concurrency, and reject invalid rows", async ({ page }) => {
   await page.goto("/settings");
   await page.getByRole("tab", { name: "Network", exact: true }).click();
   await page.getByRole("button", { name: "Load built-in hosts", exact: true }).click();
@@ -115,13 +115,16 @@ test("network settings import hosts, persist image quality and reject invalid ro
   await expect(editor).toHaveValue(/e-hentai.org/);
   await page.getByLabel("Import hosts.txt", { exact: true }).setInputFiles({ name: "hosts.txt", mimeType: "text/plain", buffer: Buffer.from("1.2.3.4 gallery.example\n::1 localhost\n") });
   await page.getByLabel("Image resolution", { exact: true }).selectOption("1600");
+  await page.getByLabel("Images downloaded at once", { exact: true }).fill("3");
   const apply = page.getByRole("button", { name: "Apply", exact: true });
   await apply.click();
   await expect(apply).toBeDisabled();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("exviewer.network") ?? "{}").imageResolution)).toBe("1600");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("exviewer.network") ?? "{}").downloadConcurrency)).toBe(3);
   await page.reload();
   await page.getByRole("tab", { name: "Network", exact: true }).click();
   await expect(page.getByLabel("Image resolution", { exact: true })).toHaveValue("1600");
+  await expect(page.getByLabel("Images downloaded at once", { exact: true })).toHaveValue("3");
   await expect(editor).toHaveValue(/1\.2\.3\.4 gallery\.example/);
   await editor.fill("999.1.1.1 bad.example");
   await page.getByRole("button", { name: "Apply", exact: true }).click();
