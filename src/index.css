@@ -57,9 +57,15 @@
 
 :root {
   color-scheme: dark;
+  /* The heart icon in a tile that includes the gap to the next one. A data
+     URL cannot read the theme's variables, so the colors are repeated. */
+  --heart-empty: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 24' fill='none' stroke='%239696a0' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5'/%3E%3C/svg%3E");
+  --heart-full: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 24' fill='%23fb7185' stroke='%23fb7185' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5'/%3E%3C/svg%3E");
 }
 
 :root.light {
+  --heart-empty: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 24' fill='none' stroke='%23666670' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5'/%3E%3C/svg%3E");
+  --heart-full: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 24' fill='%23be123c' stroke='%23be123c' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5'/%3E%3C/svg%3E");
   --color-background: #fafafa;
   --color-elevated: #f4f4f5;
   --color-surface: #ffffff;
@@ -341,4 +347,21 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
   .app-slider { height: 44px; }
   .app-slider::-webkit-slider-thumb { height: 20px; width: 20px; margin-top: -8px; }
   .app-slider::-moz-range-thumb { height: 20px; width: 20px; }
+}
+
+/* A rating as two tiled backgrounds. Five inline icons per card made every
+   scrolled row cost far more to paint and layerize. */
+.rating-hearts {
+  display: inline-block;
+  flex-shrink: 0;
+  width: calc(var(--heart-size) * 17 / 3);
+  height: var(--heart-size);
+  background: var(--heart-empty) left center / calc(var(--heart-size) * 7 / 6) 100% repeat-x;
+}
+.rating-hearts > span {
+  display: block;
+  width: calc(var(--heart-size) * 7 / 6 * var(--hearts));
+  max-width: 100%;
+  height: 100%;
+  background: var(--heart-full) left center / calc(var(--heart-size) * 7 / 6) 100% repeat-x;
 }

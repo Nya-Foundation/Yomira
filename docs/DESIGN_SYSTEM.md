@@ -50,6 +50,8 @@ not compete with the covers.
 - Icons are Lucide at one stroke weight, set once in `src/main.tsx`, in four
   sizes: 12 inside chips, 16 in buttons and inline, 20 in navigation and
   headers, 24 in empty states.
+- Anything repeated in every gallery card is drawn with CSS, not as an inline
+  icon: the rating is two tiled backgrounds (`.rating-hearts`).
 
 ## Selection
 
