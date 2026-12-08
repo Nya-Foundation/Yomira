@@ -12,8 +12,8 @@
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-Yomira is an unofficial E-Hentai / ExHentai client for Android, Windows, Linux
-and macOS, built with Rust, Tauri 2 and React. It follows the gallery workflows
+Yomira is an unofficial E-Hentai / ExHentai client for Android, iOS, Windows,
+Linux and macOS, built with Rust, Tauri 2 and React. It follows the gallery workflows
 of [Ehviewer_CN_SXJ](https://github.com/xiaojieonly/Ehviewer_CN_SXJ) in an
 interface that works with touch, keyboard and mouse.
 
@@ -68,6 +68,7 @@ Each release includes a `SHA256SUMS` file.
 | Platform | Package | Notes |
 | --- | --- | --- |
 | Android 7.0+ | Universal APK (ARM64, ARMv7) | Signed |
+| iOS 14+ | `.ipa` | Unsigned; install with AltStore, SideStore or TrollStore |
 | Windows x64 | `.exe` installer | Unsigned; SmartScreen may warn |
 | Linux x64 | `.deb`, `.AppImage` | Built on Ubuntu 22.04 |
 | macOS | `.dmg` for Apple Silicon and for Intel | Unsigned and not notarized; Gatekeeper blocks the first launch |
