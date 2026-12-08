@@ -17,6 +17,7 @@ handled in Rust. Extend the existing modules before adding a layer.
 | `src-tauri/src/download/` | Download queue, page fetching, local files and offline reading |
 | `src-tauri/src/tags/` | Tag dictionary download, lookup and suggestions |
 | `src-tauri/gen/android/` | The maintained Android project |
+| `src-tauri/Info.ios.plist` | iOS settings merged into the generated Xcode project |
 
 ## Contracts and persistence
 

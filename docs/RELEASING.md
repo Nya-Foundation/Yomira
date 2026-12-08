@@ -39,7 +39,7 @@ version code. There are no prerelease channels.
 1. Plans the next version without publishing, and stops if Android signing is
    not configured.
 2. Runs the full checks.
-3. Builds Windows x64, Linux x64, macOS ARM64, macOS x64 and Android ARM from
+3. Builds Windows x64, Linux x64, macOS ARM64, macOS x64, Android ARM and iOS ARM64 from
    the tip of `main`, stamping the planned version into `package.json`,
    `Cargo.toml`, `Cargo.lock` and `tauri.conf.json`.
 4. Signs and verifies the Android APK. The key exists only in a temporary

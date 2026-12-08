@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path';
 const files = [...new Set(execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
   { encoding: 'utf8' }).split('\0').filter(Boolean))];
 const errors = [];
-const forbidden = /(^|\/)(node_modules|target|dist|artifacts|test-results|playwright-report|\.gradle|\.idea|\.agents)(\/|$)|(^|\/)\.env(?!\.example$)(\.|$)|\.(jks|keystore|p12|pfx|pem|apk|aab|exe|dmg|AppImage|db|tsbuildinfo)$|(^|\/)(local\.properties|tauri\.settings\.gradle|tauri\.build\.gradle\.kts|tauri\.properties|cookies\.json|skills-lock\.json)$/;
+const forbidden = /(^|\/)(node_modules|target|dist|artifacts|test-results|playwright-report|\.gradle|\.idea|\.agents)(\/|$)|(^|\/)\.env(?!\.example$)(\.|$)|\.(jks|keystore|p12|pfx|pem|apk|aab|ipa|exe|dmg|AppImage|db|tsbuildinfo)$|(^|\/)(local\.properties|tauri\.settings\.gradle|tauri\.build\.gradle\.kts|tauri\.properties|cookies\.json|skills-lock\.json)$/;
 for (const file of files) {
   if (!existsSync(file)) continue; // Pending deletions are not publishable files.
   if (forbidden.test(file) || /\/java\/.*\/generated\//.test(file) || /\/jniLibs\//.test(file)) {
