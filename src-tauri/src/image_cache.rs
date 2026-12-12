@@ -253,7 +253,7 @@ impl ImageCache {
         victims.sort_by_key(|(_, atime)| *atime);
         let mut freed = 0u64;
         for (key, _) in victims {
-            if freed >= target_free && inner.total - freed <= max {
+            if freed >= target_free && inner.total <= max {
                 break;
             }
             if let Some(entry) = inner.entries.remove(&key) {
@@ -418,6 +418,24 @@ mod tests {
         // LRU order kept: the most recent entries survive on disk.
         assert!(cache.get("https://x/14.jpg").unwrap().is_some());
         assert!(cache.get("https://x/0.jpg").unwrap().is_none());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[tokio::test]
+    async fn lowering_the_cap_evicts_until_the_remaining_files_fit() {
+        let dir = temp_dir("lower-cap");
+        let cache = ImageCache::open(dir.clone(), 300).unwrap();
+        for i in 0..3 {
+            cache
+                .store(&format!("https://x/{i}.jpg"), &[0; 100], "jpg")
+                .await
+                .unwrap();
+        }
+
+        cache.set_max_bytes(100).unwrap();
+        assert_eq!(cache.inner.lock().unwrap().total, 100);
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        assert!(cache.get("https://x/2.jpg").unwrap().is_some());
         std::fs::remove_dir_all(&dir).ok();
     }
 
