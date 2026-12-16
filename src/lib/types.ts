@@ -184,12 +184,14 @@ export interface DownloadEntry {
   dirPath: string | null;
   error: string | null;
   time: number; // epoch milliseconds
+  /** Set while the gallery downloads as one archive; `total` is 0 until known. */
+  archive?: { received: number; total: number } | null;
 }
 
 // ---------------------------------------------------------------------------
 // Torrents and archiver (`TorrentDto` / `ArchiverInfoDto` in src-tauri).
-// `TorrentInfo.size` is bytes; `ArchiverInfo.params` mirrors the archiver
-// form's hidden fields.
+// `TorrentInfo.size` is bytes. Archive costs and sizes are the site's own
+// wording ("Free!", "390 GP", "18.56 MiB").
 // ---------------------------------------------------------------------------
 
 export interface TorrentInfo {
@@ -201,13 +203,24 @@ export interface TorrentInfo {
   url: string;
 }
 
-export interface ArchiverInfo {
-  action: string;
-  params: Array<[string, string]>;
-  costText: string;
+export type ArchiveResolution = "res" | "org";
+
+export interface ArchiveOption {
+  resolution: ArchiveResolution;
+  cost: string;
+  size: string;
 }
 
-export type ArchiveResolution = "res" | "org";
+export interface ArchiverInfo {
+  options: ArchiveOption[];
+  funds: { gp: number; credits: number } | null;
+}
+
+/** GP in thousands, as the GP exchange states it, and credits. */
+export interface Balance {
+  kgp: number;
+  credits: number;
+}
 
 // ---------------------------------------------------------------------------
 // News (`NewsItemDto`), quota (`QuotaDto`) and search history.

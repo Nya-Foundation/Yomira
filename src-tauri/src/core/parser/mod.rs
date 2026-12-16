@@ -32,7 +32,10 @@ use scraper::{ElementRef, Selector};
 
 use crate::core::error::EhError;
 
-pub use archiver::{parse_archiver, parse_archiver_download_link, ArchiverForm, ArchiverInfo};
+pub use archiver::{
+    parse_archiver, parse_archiver_download_link, parse_exchange_balance, ArchiverForm,
+    ArchiverInfo, Funds,
+};
 pub use favorite_popup::{parse_favorite_popup, FavoritePopup};
 pub use favorites::{parse_favorites, FavoritesResult};
 pub use gallery_detail::{

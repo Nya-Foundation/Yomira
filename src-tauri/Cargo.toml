@@ -33,6 +33,7 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 tauri-plugin-store = "2.4.4"
 rusqlite = { version = "0.32", features = ["bundled"] }
 ring = "0.17"
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
 
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
 tauri-plugin-biometric = "~2.3"

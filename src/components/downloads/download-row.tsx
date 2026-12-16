@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useT, type TKey } from "../../lib/i18n";
 import { readProgress } from "../../lib/reading-progress";
 import type { DownloadEntry, DownloadState } from "../../lib/types";
-import { cn } from "../../lib/utils";
+import { cn, formatBytes } from "../../lib/utils";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
@@ -53,7 +53,10 @@ export function DownloadRow({
   const t = useT();
   const readerPath = `/read/${d.gid}/${d.token}?source=download`;
   const savedPosition = readProgress(d.gid);
-  const progress = d.pages > 0 ? Math.min(1, d.finishedPages / d.pages) : 0;
+  const archive = d.archive;
+  const progress = archive
+    ? archive.total > 0 ? Math.min(1, archive.received / archive.total) : 0
+    : d.pages > 0 ? Math.min(1, d.finishedPages / d.pages) : 0;
 
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-4">
@@ -95,7 +98,11 @@ export function DownloadRow({
             />
           </div>
           <span className="shrink-0 text-caption text-faint-foreground tabular-nums">
-            {t("downloads.progress", { a: d.finishedPages, b: d.pages })}
+            {archive
+              ? archive.total > 0
+                ? t("downloads.archiveProgress", { a: formatBytes(archive.received), b: formatBytes(archive.total) })
+                : t("downloads.archive")
+              : t("downloads.progress", { a: d.finishedPages, b: d.pages })}
           </span>
           {d.state === "failed" && d.error && (
             <span className="truncate text-caption text-danger">{d.error}</span>

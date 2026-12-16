@@ -33,8 +33,14 @@ pub struct ArchiverForm {
 pub struct ArchiverInfo {
     pub original: Option<ArchiverForm>,
     pub resample: Option<ArchiverForm>,
-    /// Funds line when present (e-hentai shows GP/credit balance text).
-    pub funds: Option<String>,
+    pub funds: Option<Funds>,
+}
+
+/// The account's balance as the archiver page states it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Funds {
+    pub gp: i64,
+    pub credits: i64,
 }
 
 impl ArchiverInfo {
@@ -63,8 +69,12 @@ static PATTERN_ESTIMATED_SIZE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?s)Estimated\s*Size:\s*(?:&nbsp;)?\s*<strong>([^<]+)</strong>").unwrap()
 });
 static PATTERN_FUNDS: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?s)>([^<>]*(?:GP|Credits)[^<>]*(?:GP|Credits)[^<>]*)<").unwrap()
+    Regex::new(r"(?s)Current Funds:.{0,80}?([\d,]+)\s*GP\b.{0,200}?([\d,]+)\s*Credits").unwrap()
 });
+static PATTERN_EXCHANGE_CREDITS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"Available:\s*([\d,]+)\s*Credits").unwrap());
+static PATTERN_EXCHANGE_KGP: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"Available:\s*([\d,]+)\s*kGP").unwrap());
 static PATTERN_DOWNLOAD_LINK: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"href="([^"]+)">Click Here To Start Downloading"#).unwrap());
 
@@ -110,10 +120,27 @@ pub fn parse_archiver(body: &str) -> ArchiverInfo {
             _ => {}
         }
     }
-    info.funds = PATTERN_FUNDS
-        .captures(body)
-        .map(|c| c[1].trim().to_string());
+    info.funds = PATTERN_FUNDS.captures(body).and_then(|c| {
+        Some(Funds {
+            gp: parse_amount(&c[1])?,
+            credits: parse_amount(&c[2])?,
+        })
+    });
     info
+}
+
+/// Credits and GP in thousands from the GP exchange (`exchange.php?t=gp`),
+/// the one account page that states both.
+pub fn parse_exchange_balance(body: &str) -> Option<(i64, i64)> {
+    let amount = |pattern: &Regex| parse_amount(&pattern.captures(body)?[1]);
+    Some((
+        amount(&PATTERN_EXCHANGE_KGP)?,
+        amount(&PATTERN_EXCHANGE_CREDITS)?,
+    ))
+}
+
+fn parse_amount(text: &str) -> Option<i64> {
+    text.replace(',', "").parse().ok()
 }
 
 /// The temporary archive link on the page behind `document.location`
@@ -218,18 +245,34 @@ mod tests {
 
     #[test]
     fn parses_gp_cost_and_funds() {
-        let body = r#"<div>Current Funds: <strong>You have 12 GP and 340 Credits.</strong></div>
-            <div>Download Cost: &nbsp;<strong>1 GP + 1 Credit</strong></div>
-            <form action="archiver.php?gid=1&token=t&or=k" method="post">
-              <input type="hidden" name="dltype" value="org"/>
-              <input type="submit" name="dlcheck" value="Download Original Archive"/>
+        let body = r#"<p>Current Funds:</p><p>1,250 GP [<a href="https://ehwiki.org/wiki/Gallery_Points" target="ehwiki">?</a>] &nbsp; 112,691 Credits [<a href="https://ehwiki.org/wiki/Credits" target="ehwiki">?</a>]</p>
+            <div style="text-align:center; margin-top:4px">Download Cost: &nbsp; <strong>390 GP</strong></div>
+            <form action="https://e-hentai.org/archiver.php?gid=4407173&amp;token=a07df42a75" method="post">
+              <input type="hidden" name="dltype" value="org" />
+              <div style="margin:3px auto"><input type="submit" name="dlcheck" value="Download Original Archive" style="width:180px" /></div>
             </form>"#;
         let info = parse_archiver(body);
         assert_eq!(
-            info.funds.as_deref(),
-            Some("You have 12 GP and 340 Credits.")
+            info.funds,
+            Some(Funds {
+                gp: 1250,
+                credits: 112_691
+            })
         );
-        assert_eq!(info.original.unwrap().cost, "1 GP + 1 Credit");
+        let original = info.original.unwrap();
+        assert_eq!(original.cost, "390 GP");
+        assert_eq!(
+            original.action,
+            "https://e-hentai.org/archiver.php?gid=4407173&token=a07df42a75"
+        );
+    }
+
+    #[test]
+    fn parses_exchange_balance() {
+        let body = r#"<div style="margin-top:5px; font-weight:bold">Available: 112,691 Credits</div>
+            <div style="margin-top:5px; font-weight:bold">Available: 32 kGP</div>"#;
+        assert_eq!(parse_exchange_balance(body), Some((32, 112_691)));
+        assert_eq!(parse_exchange_balance("<p>Please log in</p>"), None);
     }
 
     #[test]

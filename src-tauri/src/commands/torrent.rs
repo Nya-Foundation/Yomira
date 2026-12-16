@@ -5,13 +5,10 @@
 
 //! Torrent + archiver commands — the `src/lib/api.ts` contract.
 //!
-//! All mechanics ported from `EhEngine.getTorrentList` / `getArchiver` /
-//! `downloadArchiver` (see `core/client/mod.rs`): the torrent list is GET
-//! `gallerytorrents.php?gid&t`, the archiver dialog page is GET
-//! `archiver.php?gid&token`, and the archive download is the form POST +
-//! `document.location` + "Click Here To Start Downloading" chain. Files land
-//! in the downloads engine's root (`get_download_root`) so everything the
-//! user saves sits under the one directory they can relocate.
+//! The torrent list is GET `gallerytorrents.php?gid&t` and torrent files land
+//! in the downloads engine's root (`get_download_root`). The archiver dialog
+//! reads `archiver.php?gid&token`; the archive itself downloads through the
+//! queue (`add_download` with a resolution).
 
 use serde::Serialize;
 use tauri::State;
@@ -119,23 +116,30 @@ fn torrent_file_name(url: &str) -> String {
     }
 }
 
-/// `types.ts` archiver dialog info: the original ("org") form's POST target
-/// and hidden fields, plus the GP/credit cost text.
+/// One archive the site offers: "org" (original) or "res" (resampled), with
+/// the cost and estimated size as the site words them ("Free!", "390 GP").
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArchiveOptionDto {
+    pub resolution: String,
+    pub cost: String,
+    pub size: String,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArchiverDto {
-    /// Form `action` — the `archiver.php?...&or=...` URL the original POSTs.
-    pub action: String,
-    /// Hidden form fields (`dltype`, `dlcheck`) the original posts back.
-    pub params: Vec<(String, String)>,
-    /// Cost text for both resolutions ("Original: Free! · Resample: Free!").
-    pub cost_text: String,
+    pub options: Vec<ArchiveOptionDto>,
+    pub funds: Option<Funds>,
 }
 
-/// GET the `archiver.php` page and extract the download form action, hidden
-/// fields and cost text (port of `EhEngine.getArchiver` +
-/// `ArchiveParser.parseArchiver`). `download_archive` re-resolves the form
-/// for the chosen resolution, so this is informational for the dialog.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct Funds {
+    pub gp: i64,
+    pub credits: i64,
+}
+
+/// The archives the site offers for a gallery and the account's balance.
 #[tauri::command]
 pub async fn get_archiver_info(
     state: State<'_, AppState>,
@@ -147,74 +151,41 @@ pub async fn get_archiver_info(
     }
     let page = state.client.get_archiver_page(gid, &token).await?;
     let info = crate::core::parser::parse_archiver(&page);
-    let form = info
-        .original
-        .as_ref()
-        .or(info.resample.as_ref())
-        .ok_or_else(|| EhError::Eh("archiver page has no download form".to_string()))?;
-    let params = [
-        ("dltype".to_string(), form.dltype.clone()),
-        ("dlcheck".to_string(), form.dlcheck.clone()),
-    ]
-    .into_iter()
-    .filter(|(_, v)| !v.is_empty())
-    .collect();
-    let cost_text = [
-        info.original
-            .as_ref()
-            .map(|f| ("Original", f.cost.as_str())),
-        info.resample
-            .as_ref()
-            .map(|f| ("Resample", f.cost.as_str())),
-    ]
-    .into_iter()
-    .flatten()
-    .filter(|(_, cost)| !cost.is_empty())
-    .map(|(label, cost)| format!("{label}: {cost}"))
-    .collect::<Vec<_>>()
-    .join(" · ");
+    let options: Vec<_> = [&info.original, &info.resample]
+        .into_iter()
+        .flatten()
+        .map(|form| ArchiveOptionDto {
+            resolution: form.dltype.clone(),
+            cost: form.cost.clone(),
+            size: form.size.clone(),
+        })
+        .collect();
+    if options.is_empty() {
+        return Err(EhError::Eh("archiver page has no download form".into()));
+    }
     Ok(ArchiverDto {
-        action: form.action.clone(),
-        params,
-        cost_text,
+        options,
+        funds: info.funds.map(|f| Funds {
+            gp: f.gp,
+            credits: f.credits,
+        }),
     })
 }
 
-/// Download the gallery archive zip for one resolution ("res" or "org"):
-/// the full `EhEngine.downloadArchiver` chain (archiver page → form POST →
-/// `document.location` → download link), streamed into
-/// `<download_root>/archives/<gid>_<resolution>.zip`. Returns the saved
-/// absolute path.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct Balance {
+    pub kgp: i64,
+    pub credits: i64,
+}
+
+/// GP in thousands and credits; `None` when signed out.
 #[tauri::command]
-pub async fn download_archive(
-    state: State<'_, AppState>,
-    gid: u64,
-    token: String,
-    resolution: String,
-) -> Result<String, EhError> {
-    if resolution != "res" && resolution != "org" {
-        return Err(EhError::Eh(format!(
-            "invalid archive resolution {resolution:?} (expected \"res\" or \"org\")"
-        )));
-    }
+pub async fn get_balance(state: State<'_, AppState>) -> Result<Option<Balance>, EhError> {
     if !state.cookie_store.has_signed_in() {
-        return Err(EhError::NotSignedIn);
+        return Ok(None);
     }
-    let url = state
-        .client
-        .resolve_archive_download_url(gid, &token, &resolution)
-        .await?;
-    let dir = state.downloads.root().join("archives");
-    std::fs::create_dir_all(&dir)
-        .map_err(|e| EhError::Eh(format!("create {}: {e}", dir.display())))?;
-    let dest = dir.join(format!("{gid}_{resolution}.zip"));
-    let referer =
-        crate::core::client::url::gallery_detail_url(state.client.site(), gid, &token, 0, false);
-    state
-        .client
-        .download_file(&url, Some(&referer), &dest)
-        .await?;
-    Ok(dest.to_string_lossy().into_owned())
+    let balance = state.client.get_balance().await?;
+    Ok(balance.map(|(kgp, credits)| Balance { kgp, credits }))
 }
 
 #[cfg(test)]

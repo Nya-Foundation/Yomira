@@ -6,6 +6,8 @@ use tauri::State;
 
 use crate::app_state::AppState;
 use crate::core::error::EhError;
+use crate::core::EhCookieStore;
+use crate::download::archive::ArchiveProgress;
 use crate::download::manager::{DownloadItem, DownloadManager, DownloadState};
 use crate::download::GalleryDownloadInfo;
 
@@ -27,6 +29,7 @@ pub struct DownloadItemDto {
     pub dir_path: String,
     pub error: Option<String>,
     pub time: i64,
+    pub archive: Option<ArchiveProgress>,
 }
 
 fn item_dto(item: &DownloadItem, manager: &DownloadManager) -> DownloadItemDto {
@@ -48,6 +51,7 @@ fn item_dto(item: &DownloadItem, manager: &DownloadManager) -> DownloadItemDto {
             .into_owned(),
         error: item.error.clone(),
         time: item.time,
+        archive: item.archive,
     }
 }
 
@@ -78,14 +82,19 @@ pub async fn list_downloads(state: State<'_, AppState>) -> Result<Vec<DownloadIt
 }
 
 /// Fetch the gallery detail (title/thumb/pages/previews) and enqueue the
-/// download, optionally under a label.
+/// download, optionally under a label. With `archive` ("org" or "res") it
+/// comes down as the site's zip, which the first time spends GP or credits.
 #[tauri::command]
 pub async fn add_download(
     state: State<'_, AppState>,
     gid: u64,
     token: String,
     label: Option<String>,
+    archive: Option<String>,
 ) -> Result<DownloadItemDto, EhError> {
+    if archive.is_some() && !state.cookie_store.has_signed_in() {
+        return Err(EhError::NotSignedIn);
+    }
     let detail = state.client.get_gallery_detail(gid, &token).await?;
     let info = GalleryDownloadInfo {
         gid: detail.info.gid,
@@ -103,9 +112,10 @@ pub async fn add_download(
             .collect(),
     };
     let manager = state.downloads.clone();
-    let item = tokio::task::spawn_blocking(move || manager.enqueue(info, label))
-        .await
-        .map_err(|e| EhError::Db(format!("add_download failed: {e}")))??;
+    let item =
+        tokio::task::spawn_blocking(move || manager.enqueue(info, label, archive.as_deref()))
+            .await
+            .map_err(|e| EhError::Db(format!("add_download failed: {e}")))??;
     let manager = state.downloads.clone();
     Ok(item_dto(&item, &manager))
 }

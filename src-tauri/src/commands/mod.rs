@@ -27,7 +27,7 @@ pub fn all() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         torrent::get_torrent_list,
         torrent::download_torrent,
         torrent::get_archiver_info,
-        torrent::download_archive,
+        torrent::get_balance,
         auth::check_sign_in,
         auth::sign_in_with_cookies,
         auth::sign_in_with_webview,
