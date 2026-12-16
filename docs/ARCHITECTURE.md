@@ -61,6 +61,12 @@ Downloaded galleries are readable from Downloads without the site.
   atomically. After a restart, finished galleries are checked on a background
   thread so the file count does not delay startup: one with pages missing
   becomes paused, and resuming fetches only the missing pages.
+- A gallery downloaded as the site's archive keeps a hidden partial zip in its
+  folder until the zip is complete. That file marks it as an archive download,
+  so pausing, a failure or a restart continue the same zip with a range
+  request, and the site does not charge again for an archive already paid
+  for. The finished zip is unpacked into ordinary page files in archive order
+  and deleted; the archive's image count replaces the listed page count.
 
 ## Generated and tracked files
 

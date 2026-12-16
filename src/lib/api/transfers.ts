@@ -1,11 +1,11 @@
-import type { ArchiveResolution, ArchiverInfo, TorrentInfo } from "../types";
+import type { ArchiverInfo, Balance, TorrentInfo } from "../types";
 
 import { invokeOrThrow, isTauri, loadMock } from "./transport";
 
 // ---------------------------------------------------------------------------
 // Torrents and archiver. All of these require a signed-in session on the
-// backend; `downloadTorrent` / `downloadArchive` resolve to the saved file
-// path on disk.
+// backend; `downloadTorrent` resolves to the saved file path on disk. An
+// archive downloads through the queue: `addDownload` with a resolution.
 // ---------------------------------------------------------------------------
 
 export async function getTorrentList(gid: number, token: string): Promise<TorrentInfo[]> {
@@ -23,11 +23,8 @@ export async function getArchiverInfo(gid: number, token: string): Promise<Archi
   return invokeOrThrow("get_archiver_info", { gid, token });
 }
 
-export async function downloadArchive(
-  gid: number,
-  token: string,
-  resolution: ArchiveResolution,
-): Promise<string> {
-  if (!isTauri()) return (await loadMock()).mock.downloadArchive(gid, resolution);
-  return invokeOrThrow("download_archive", { gid, token, resolution });
+/** `null` when signed out. */
+export async function getBalance(): Promise<Balance | null> {
+  if (!isTauri()) return (await loadMock()).mock.getBalance();
+  return invokeOrThrow("get_balance");
 }

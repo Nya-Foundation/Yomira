@@ -26,6 +26,7 @@
 //! [`manager::CHANGED_EVENT`] (`download://changed`); the frontend is
 //! expected to refetch `list_downloads` on every emit.
 
+pub mod archive;
 pub mod den;
 pub mod manager;
 pub mod offline;

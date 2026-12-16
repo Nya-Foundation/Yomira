@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Globe, Loader2, LogOut } from "lucide-react";
-import { checkSignIn, normalizeError, signInWithCookies, signInWithWebview } from "../lib/api";
+import { checkSignIn, getBalance, normalizeError, signInWithCookies, signInWithWebview } from "../lib/api";
 import { useSignOut } from "../lib/use-sign-out";
 import { toast } from "../stores/toast";
 import { useT } from "../lib/i18n";
@@ -70,6 +70,7 @@ export function SignInPage() {
         <div className="m-auto w-full max-w-sm shrink-0 rounded-lg border border-border bg-surface p-6">
           <h2 className="text-title font-semibold tracking-tight">{t("signin.signedInTitle")}</h2>
           <p className="mt-1 text-small leading-5 text-muted-foreground">{t("signin.signedInDesc")}</p>
+          <AccountBalance />
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <GhostLink to="/">{t("favorites.browse")}</GhostLink>
             <Button variant="outline" size="sm" onClick={() => signOut.mutate()} disabled={signOut.isPending} className="gap-1.5">
@@ -138,5 +139,26 @@ export function SignInPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+/** GP comes from the GP exchange, which states it in thousands. */
+function AccountBalance() {
+  const t = useT();
+  const { data } = useQuery({ queryKey: ["balance"], queryFn: getBalance, staleTime: 300_000 });
+  if (!data) return null;
+  const stats = [
+    { label: t("signin.gp"), value: data.kgp > 0 ? t("signin.kgp", { n: data.kgp.toLocaleString() }) : "< 1 k" },
+    { label: t("signin.credits"), value: data.credits.toLocaleString() },
+  ];
+  return (
+    <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4">
+      {stats.map((stat) => (
+        <div key={stat.label}>
+          <dt className="text-caption text-faint-foreground">{stat.label}</dt>
+          <dd className="text-emphasis font-semibold tabular-nums">{stat.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

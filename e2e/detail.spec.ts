@@ -72,3 +72,21 @@ test("rating is given in half hearts out of five", async ({ page }) => {
   await dialog.getByRole("button", { name: "Submit rating" }).click();
   await expect(page.getByText("Your rating: 2.5 / 5").first()).toBeVisible();
 });
+
+test("an archive that costs anything is confirmed, then queued in Downloads", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("exviewer.signed_in", "1"));
+  await page.goto("/gallery/1000001/486ef");
+  await page.getByRole("button", { name: "Archive download" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Archive download" });
+  await expect(dialog).toContainText("Your funds: 12,480 GP · 427,020 credits");
+  await dialog.getByRole("button", { name: "Download Original" }).click();
+  await expect(dialog).toContainText(/Download the original archive for [\d,]+ GP\?/);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await dialog.getByRole("button", { name: "Download Original" }).click();
+  await dialog.getByRole("button", { name: /^Pay / }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.goto("/downloads");
+  await expect(page.locator("main")).toContainText("Archive");
+});

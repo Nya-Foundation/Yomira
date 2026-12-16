@@ -594,6 +594,15 @@ impl EhClient {
         Ok(parser::parse_quota(&body))
     }
 
+    /// GP in thousands and credits. The exchange is on e-hentai.org whichever
+    /// site is browsed; `None` when the page shows no balance (signed out).
+    pub async fn get_balance(&self) -> Result<Option<(i64, i64)>, EhError> {
+        let body = self
+            .get_string(eh_url::URL_GP_EXCHANGE, Some(eh_url::REFERER_E))
+            .await?;
+        Ok(parser::parse_exchange_balance(&body))
+    }
+
     // ------------------------------------------------------------------
     // Image search (port of EhEngine.imageSearch)
     // ------------------------------------------------------------------
