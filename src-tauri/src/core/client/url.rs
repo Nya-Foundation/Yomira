@@ -50,6 +50,9 @@ pub const HOME_EX: &str = "https://exhentai.org/home.php";
 
 pub const URL_NEWS_E: &str = "https://e-hentai.org/news.php";
 
+/// The GP exchange, which also lists the account's credits.
+pub const URL_GP_EXCHANGE: &str = "https://e-hentai.org/exchange.php?t=gp";
+
 pub const URL_POPULAR_E: &str = "https://e-hentai.org/popular";
 pub const URL_POPULAR_EX: &str = "https://exhentai.org/popular";
 

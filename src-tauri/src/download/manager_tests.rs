@@ -120,7 +120,9 @@ async fn wait_for(mut check: impl FnMut() -> bool) {
 #[test]
 fn enqueue_seeds_dir_metadata_and_persists() {
     let (_dir, manager) = test_manager("enqueue", Arc::new(MockSource::new()));
-    let item = manager.enqueue(info(42, 10), Some("fav".into())).unwrap();
+    let item = manager
+        .enqueue(info(42, 10), Some("fav".into()), None)
+        .unwrap();
 
     assert_eq!(item.state, DownloadState::Queued);
     assert_eq!(item.label.as_deref(), Some("fav"));
@@ -147,19 +149,19 @@ fn enqueue_requires_durable_offline_metadata() {
     let den = GalleryDen::open(&manager.root(), "42-Title 42").unwrap();
     // A directory at the metadata destination makes the atomic rename fail.
     std::fs::create_dir(den.path().join(SPIDER_INFO_FILENAME)).unwrap();
-    assert!(manager.enqueue(info(42, 3), None).is_err());
+    assert!(manager.enqueue(info(42, 3), None, None).is_err());
     assert!(manager.list().is_empty());
 }
 
 #[test]
 fn reenqueue_refreshes_and_moves_to_back() {
     let (_dir, manager) = test_manager("reenqueue", Arc::new(MockSource::new()));
-    manager.enqueue(info(1, 5), None).unwrap();
-    manager.enqueue(info(2, 5), None).unwrap();
+    manager.enqueue(info(1, 5), None, None).unwrap();
+    manager.enqueue(info(2, 5), None, None).unwrap();
 
     let mut refreshed = info(1, 7);
     refreshed.title = "Renamed".into();
-    let item = manager.enqueue(refreshed, None).unwrap();
+    let item = manager.enqueue(refreshed, None, None).unwrap();
     assert_eq!(item.title, "Renamed");
     assert_eq!(item.pages, 7);
 
@@ -174,7 +176,7 @@ fn reenqueue_refreshes_and_moves_to_back() {
 #[test]
 fn start_pause_and_remove_transitions() {
     let (_dir, manager) = test_manager("transitions", Arc::new(MockSource::new()));
-    let item = manager.enqueue(info(1, 5), None).unwrap();
+    let item = manager.enqueue(info(1, 5), None, None).unwrap();
     assert_eq!(item.state, DownloadState::Queued);
 
     manager.pause(1).unwrap();
@@ -199,7 +201,7 @@ fn start_pause_and_remove_transitions() {
     manager.remove(1, true).unwrap(); // unknown gid is a no-op
 
     // remove with delete_files wipes the dir
-    let item = manager.enqueue(info(2, 5), None).unwrap();
+    let item = manager.enqueue(info(2, 5), None, None).unwrap();
     let dir = item.dir_path(&manager.root());
     manager.remove(2, true).unwrap();
     assert!(!dir.exists());
@@ -209,7 +211,7 @@ fn start_pause_and_remove_transitions() {
 #[test]
 fn failed_download_can_be_requeued() {
     let (_dir, manager) = test_manager("requeue", Arc::new(MockSource::new()));
-    let item = manager.enqueue(info(1, 5), None).unwrap();
+    let item = manager.enqueue(info(1, 5), None, None).unwrap();
     let mut failed = item;
     failed.state = DownloadState::Failed;
     failed.error = Some("boom".into());
@@ -238,7 +240,7 @@ fn labels_crud_and_detach_on_delete() {
     assert!(manager.add_label("  ").is_err());
     assert_eq!(manager.labels().unwrap(), vec!["miku", "other"]);
 
-    manager.enqueue(info(1, 5), None).unwrap();
+    manager.enqueue(info(1, 5), None, None).unwrap();
     manager.set_label(1, Some("miku".into())).unwrap();
     assert_eq!(manager.get(1).unwrap().label.as_deref(), Some("miku"));
     manager.set_label(1, None).unwrap();
@@ -344,7 +346,7 @@ fn restore_scan_counts_pages_and_reconciles_states() {
 #[tokio::test]
 async fn worker_downloads_a_gallery_to_done() {
     let (dir, manager) = test_manager("done", Arc::new(MockSource::new()));
-    manager.enqueue(info(7, 4), None).unwrap();
+    manager.enqueue(info(7, 4), None, None).unwrap();
     manager.run_workers();
 
     wait_for(|| manager.get(7).map(|i| i.state) == Some(DownloadState::Done)).await;
@@ -372,7 +374,7 @@ async fn offline_reader_survives_restart_and_streams_without_network_or_cache() 
     use crate::download::offline;
     use crate::http_images::{spawn_server, LocalImages, RemoteResolver};
     let (dir, manager) = test_manager("offline-restart", Arc::new(MockSource::new()));
-    manager.enqueue(info(71, 4), None).unwrap();
+    manager.enqueue(info(71, 4), None, None).unwrap();
     manager.run_workers();
     wait_for(|| manager.get(71).map(|i| i.state) == Some(DownloadState::Done)).await;
     let gallery_dir = manager.get(71).unwrap().dir_path(&manager.root());
@@ -480,7 +482,7 @@ async fn worker_marks_failures_and_keeps_partial_pages() {
     let mut source = MockSource::new();
     source.fail_at = Some(1);
     let (_dir, manager) = test_manager("failed", Arc::new(source));
-    manager.enqueue(info(7, 4), None).unwrap();
+    manager.enqueue(info(7, 4), None, None).unwrap();
     manager.run_workers();
 
     wait_for(|| {
@@ -501,7 +503,7 @@ async fn worker_pauses_on_509_and_surfaces_the_error() {
     source.fail_at = Some(0);
     source.error = Some(EhError::Image509);
     let (_dir, manager) = test_manager("509", Arc::new(source));
-    manager.enqueue(info(7, 4), None).unwrap();
+    manager.enqueue(info(7, 4), None, None).unwrap();
     manager.run_workers();
 
     wait_for(|| {
@@ -526,7 +528,7 @@ async fn pause_mid_download_stops_between_pages() {
     source.delay = Duration::from_millis(10);
     let block = source.block.clone();
     let (_dir, manager) = test_manager("midpause", Arc::new(source));
-    manager.enqueue(info(7, 50), None).unwrap();
+    manager.enqueue(info(7, 50), None, None).unwrap();
     manager.run_workers();
 
     wait_for(|| {
@@ -559,7 +561,7 @@ async fn remove_cancels_an_active_download() {
     source.block = Arc::new(AtomicBool::new(true));
     let block = source.block.clone();
     let (_dir, manager) = test_manager("rmactive", Arc::new(source));
-    manager.enqueue(info(7, 10), None).unwrap();
+    manager.enqueue(info(7, 10), None, None).unwrap();
     manager.run_workers();
     wait_for(|| {
         manager
@@ -575,4 +577,128 @@ async fn remove_cancels_an_active_download() {
     // current page so it observes the cancel and unregisters.
     block.store(false, Ordering::Relaxed);
     wait_for(|| !manager.cancels_lock().contains_key(&7)).await;
+}
+
+/// Serves one zip, dropping the connection halfway through the first time.
+struct ArchiveSource {
+    zip: Vec<u8>,
+    offsets: Mutex<Vec<u64>>,
+}
+
+impl ArchiveSource {
+    fn new(pages: &[&[u8]]) -> Self {
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for (i, page) in pages.iter().enumerate() {
+            zip.start_file(
+                format!("{}.jpg", i + 1),
+                zip::write::SimpleFileOptions::default(),
+            )
+            .unwrap();
+            std::io::Write::write_all(&mut zip, page).unwrap();
+        }
+        Self {
+            zip: zip.finish().unwrap().into_inner(),
+            offsets: Mutex::new(Vec::new()),
+        }
+    }
+}
+
+impl PageSource for ArchiveSource {
+    fn resolve_page<'a>(
+        &'a self,
+        _: u64,
+        _: &'a str,
+        _: i32,
+    ) -> spider::Pending<'a, spider::ResolvedPage> {
+        unreachable!("an archive download fetches no pages")
+    }
+
+    fn fetch_image<'a>(&'a self, _: &'a str, _: &'a str) -> spider::Pending<'a, FetchedImage> {
+        unreachable!("an archive download fetches no pages")
+    }
+
+    fn resolve_archive<'a>(
+        &'a self,
+        _: u64,
+        _: &'a str,
+        resolution: &'a str,
+    ) -> spider::Pending<'a, String> {
+        assert_eq!(resolution, "res");
+        Box::pin(async { Ok("mock://archive".to_string()) })
+    }
+
+    fn fetch_archive<'a>(
+        &'a self,
+        _: &'a str,
+        part: &'a Path,
+        _: &'a AtomicBool,
+        on_progress: &'a (dyn Fn(u64, u64) + Send + Sync),
+    ) -> spider::Pending<'a, ()> {
+        Box::pin(async move {
+            let have = std::fs::metadata(part).unwrap().len() as usize;
+            let first = self.offsets.lock().unwrap().is_empty();
+            self.offsets.lock().unwrap().push(have as u64);
+            let end = if first {
+                self.zip.len() / 2
+            } else {
+                self.zip.len()
+            };
+            let mut file = std::fs::OpenOptions::new().append(true).open(part).unwrap();
+            std::io::Write::write_all(&mut file, &self.zip[have..end]).unwrap();
+            on_progress(end as u64, self.zip.len() as u64);
+            if first {
+                return Err(EhError::Eh("connection dropped".into()));
+            }
+            Ok(())
+        })
+    }
+}
+
+#[tokio::test]
+async fn archive_download_resumes_and_unpacks_into_pages() {
+    let source = Arc::new(ArchiveSource::new(&[b"one", b"two"]));
+    let (dir, manager) = test_manager("archive", source.clone());
+    // The listing said three pages; the archive's two win.
+    let item = manager.enqueue(info(9, 3), None, Some("res")).unwrap();
+    assert_eq!(
+        item.archive,
+        Some(ArchiveProgress {
+            received: 0,
+            total: 0
+        })
+    );
+    manager.run_workers();
+
+    wait_for(|| {
+        manager
+            .get(9)
+            .is_some_and(|i| i.state == DownloadState::Failed)
+    })
+    .await;
+    let failed = manager.get(9).unwrap();
+    assert_eq!(failed.archive.unwrap().total, source.zip.len() as u64);
+    manager.start(9).unwrap();
+    wait_for(|| {
+        manager
+            .get(9)
+            .is_some_and(|i| i.state == DownloadState::Done)
+    })
+    .await;
+
+    let half = (source.zip.len() / 2) as u64;
+    assert_eq!(*source.offsets.lock().unwrap(), vec![0, half]);
+    let done = manager.get(9).unwrap();
+    assert_eq!(
+        (done.pages, done.finished_pages, done.archive),
+        (2, 2, None)
+    );
+    let gallery = done.dir_path(&manager.root());
+    assert_eq!(std::fs::read(gallery.join("0002.jpg")).unwrap(), b"two");
+    assert_eq!(archive::pending(&gallery), None);
+
+    drop(manager);
+    let reopened =
+        DownloadManager::init(&dir.join("exviewer.db"), dir.join("downloads"), source).unwrap();
+    let restored = reopened.get(9).unwrap();
+    assert_eq!((restored.state, restored.pages), (DownloadState::Done, 2));
 }

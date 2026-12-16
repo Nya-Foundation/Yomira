@@ -47,6 +47,7 @@ use tokio::sync::Notify;
 
 use crate::core::error::EhError;
 
+use super::archive::{self, ArchiveProgress};
 use super::den::{suitable_dirname, GalleryDen, SpiderInfo, SPIDER_INFO_FILENAME};
 use super::spider::{self, PageSource};
 use super::store::{DownloadRow, DownloadStore};
@@ -130,6 +131,8 @@ pub struct DownloadItem {
     pub finished_pages: i32,
     /// Last error message for `Failed` / `Paused(509)` states (runtime only).
     pub error: Option<String>,
+    /// Set while the gallery downloads as one archive (runtime only).
+    pub archive: Option<ArchiveProgress>,
 }
 
 impl DownloadItem {
@@ -144,12 +147,15 @@ impl DownloadItem {
     fn reconcile(&mut self, root: &Path) {
         let dir = self.dir_path(root);
         let finished = if dir.is_dir() {
-            GalleryDen::at(dir).available_pages(self.pages).len() as i32
+            GalleryDen::at(dir.clone())
+                .available_pages(self.pages)
+                .len() as i32
         } else {
             0
         };
         self.finished_pages = finished.min(self.pages.max(0));
-        if self.pages > 0 && finished >= self.pages {
+        self.archive = archive::progress(&dir);
+        if self.archive.is_none() && self.pages > 0 && finished >= self.pages {
             self.state = DownloadState::Done;
             self.error = None;
         } else if matches!(
@@ -184,6 +190,7 @@ impl DownloadItem {
             time: row.time,
             finished_pages: 0,
             error: None,
+            archive: None,
         }
     }
 
@@ -399,10 +406,13 @@ impl DownloadManager {
 
     /// Add (or refresh + requeue) a download and seed its on-disk storage
     /// with the `.ehviewer` metadata (ptokens included).
+    /// With `archive` ("org" or "res") the gallery comes down as the site's
+    /// zip instead of page by page.
     pub fn enqueue(
         &self,
         info: GalleryDownloadInfo,
         label: Option<String>,
+        archive: Option<&str>,
     ) -> Result<DownloadItem, EhError> {
         let root = self.root();
         let now = chrono::Utc::now().timestamp_millis();
@@ -420,6 +430,15 @@ impl DownloadManager {
                 existing.label = label;
             }
             existing.error = None;
+            let running = matches!(
+                existing.state,
+                DownloadState::Done | DownloadState::Downloading
+            );
+            if let Some(resolution) = archive.filter(|_| !running) {
+                let dir = existing.dir_path(&root);
+                archive::mark(&dir, resolution)?;
+                existing.archive = archive::progress(&dir);
+            }
             if !matches!(
                 existing.state,
                 DownloadState::Done | DownloadState::Downloading | DownloadState::Queued
@@ -455,7 +474,11 @@ impl DownloadManager {
         spider_info.write_to_dir(den.path())?;
 
         let finished = den.available_pages(info.pages).len() as i32;
-        let state = if info.pages > 0 && finished >= info.pages {
+        let complete = info.pages > 0 && finished >= info.pages;
+        if let Some(resolution) = archive.filter(|_| !complete) {
+            archive::mark(den.path(), resolution)?;
+        }
+        let state = if complete {
             DownloadState::Done
         } else {
             DownloadState::Queued
@@ -474,6 +497,7 @@ impl DownloadManager {
             time: now,
             finished_pages: finished,
             error: None,
+            archive: archive::progress(den.path()),
         };
         self.inner.store.upsert(&item.to_row())?;
         items.push(item.clone());
@@ -687,6 +711,7 @@ impl DownloadManager {
         slot.error = error;
         if state == DownloadState::Done {
             slot.finished_pages = slot.pages;
+            slot.archive = None;
         }
         // Written under the lock, like `pause` and `start`, so a state change
         // made right after this one cannot be overwritten in the database.
@@ -703,6 +728,9 @@ impl DownloadManager {
         let root = self.root();
         let den = GalleryDen::open(&root, &item.dirname)
             .map_err(|e| EhError::Eh(format!("cannot create download dir: {e}")))?;
+        if let Some(resolution) = archive::pending(den.path()) {
+            return self.download_archive(item, &den, resolution, &cancel).await;
+        }
 
         let info_path = den.path().join(SPIDER_INFO_FILENAME);
         let mut spider_info = SpiderInfo::read(&info_path)
@@ -749,6 +777,59 @@ impl DownloadManager {
             &on_progress,
         )
         .await
+    }
+
+    async fn download_archive(
+        &self,
+        item: &DownloadItem,
+        den: &GalleryDen,
+        resolution: &str,
+        cancel: &AtomicBool,
+    ) -> Result<(), EhError> {
+        let source = &self.inner.source;
+        let url = source
+            .resolve_archive(item.gid, &item.token, resolution)
+            .await?;
+        let inner = self.inner.clone();
+        let gid = item.gid;
+        let on_progress = move |received: u64, total: u64| {
+            let mut items = inner.items.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(it) = items.iter_mut().find(|i| i.gid == gid) {
+                it.archive = Some(ArchiveProgress { received, total });
+            }
+            drop(items);
+            inner.emit_changed();
+        };
+        let part = archive::part_path(den.path(), resolution);
+        source
+            .fetch_archive(&url, &part, cancel, &on_progress)
+            .await?;
+
+        let dir = den.path().to_path_buf();
+        let (gid, token) = (item.gid as i64, item.token.clone());
+        let pages = tokio::task::spawn_blocking(move || {
+            let pages = archive::unpack(&part, &GalleryDen::at(dir.clone())).inspect_err(|_| {
+                // A damaged zip is fetched again from the start next time.
+                let _ = std::fs::File::create(&part);
+            })?;
+            let info_path = dir.join(SPIDER_INFO_FILENAME);
+            let mut info = SpiderInfo::read(&info_path)
+                .unwrap_or(None)
+                .filter(|info| info.gid == gid)
+                .unwrap_or_else(|| SpiderInfo::new(gid, token, pages, 0, 0));
+            info.pages = pages;
+            info.start_page = pages;
+            info.write_to_dir(&dir)?;
+            std::fs::remove_file(&part)?;
+            Ok::<_, EhError>(pages)
+        })
+        .await??;
+
+        let mut items = self.items_lock();
+        if let Some(it) = items.iter_mut().find(|i| i.gid == item.gid) {
+            it.pages = pages;
+        }
+        Ok(())
     }
 }
 

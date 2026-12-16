@@ -2,6 +2,7 @@ import { demoCover, demoPage } from "./mock/artwork";
 import type {
   ArchiverInfo,
   ArchiveResolution,
+  Balance,
   Comment,
   DownloadEntry,
   DownloadedGallery,
@@ -403,6 +404,7 @@ interface StoredDownload {
   finishedPages: number;
   error: string | null;
   time: number;
+  archive?: { received: number; total: number } | null;
 }
 
 function loadDownloads(): StoredDownload[] {
@@ -718,21 +720,19 @@ export const mock = {
 
   async getArchiverInfo(gid: number): Promise<ArchiverInfo> {
     await delay();
-    const g = getGallery(gid);
+    const pages = getGallery(gid).pages;
     return {
-      action: "https://e-hentai.org/archiver.php",
-      params: [
-        ["gid", String(gid)],
-        ["token", g.token],
-        ["archiver_id", (gid * 7919).toString()],
+      options: [
+        { resolution: "org", cost: `${pages * 97} GP`, size: `${(pages * 1.6).toFixed(2)} MiB` },
+        { resolution: "res", cost: "Free!", size: `${(pages * 0.3).toFixed(2)} MiB` },
       ],
-      costText: "Download Cost: 10,000 credits. You currently have 427,020 credits.",
+      funds: { gp: 12_480, credits: 427_020 },
     };
   },
 
-  async downloadArchive(gid: number, resolution: ArchiveResolution): Promise<string> {
-    await delay(400, 900);
-    return `${mockDownloadRoot()}\\${gid}${resolution === "org" ? "" : "-resample"}.zip`;
+  async getBalance(): Promise<Balance | null> {
+    await delay(60, 120);
+    return { kgp: 12, credits: 427_020 };
   },
 
   async translateTags(tags: MockTagRef[]): Promise<Array<string | null>> {
@@ -807,6 +807,7 @@ export const mock = {
         dirPath: s.state === "done" ? `${root}\\${s.gid}` : null,
         error: s.error,
         time: s.time,
+        archive: s.archive ?? null,
       };
     });
   },
@@ -821,7 +822,12 @@ export const mock = {
     localStorage.setItem(DL_ROOT_KEY, path);
   },
 
-  async addDownload(gid: number, token: string, label: string | null = null): Promise<void> {
+  async addDownload(
+    gid: number,
+    token: string,
+    label: string | null = null,
+    archive?: ArchiveResolution,
+  ): Promise<void> {
     await delay(120, 250);
     seedDownloadsIfNeeded();
     const list = loadDownloads();
@@ -831,7 +837,16 @@ export const mock = {
       existing.error = null;
       if (label) existing.label = label;
     } else {
-      list.unshift({ gid, token, state: "queued", label, finishedPages: 0, error: null, time: Date.now() });
+      list.unshift({
+        gid,
+        token,
+        state: "queued",
+        label,
+        finishedPages: 0,
+        error: null,
+        time: Date.now(),
+        archive: archive ? { received: 0, total: 0 } : null,
+      });
     }
     saveDownloads(list);
   },
