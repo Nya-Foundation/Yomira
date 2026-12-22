@@ -43,6 +43,8 @@ export function PagedReader({
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchDist = useRef<number | null>(null);
   const wheelAccum = useRef(0);
+  const wheelSpentAt = useRef(-Infinity);
+  const pageScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     wheelAccum.current = 0;
@@ -89,14 +91,24 @@ export function PagedReader({
         setPan((p) => ({ x: p.x, y: p.y - e.deltaY }));
         return;
       }
-      wheelAccum.current += e.deltaY;
-      if (wheelAccum.current >= 80) {
-        wheelAccum.current = 0;
-        go(1);
-      } else if (wheelAccum.current <= -80) {
-        wheelAccum.current = 0;
-        go(-1);
+      const scroller = pageScrollRef.current;
+      if (scroller) {
+        const room = e.deltaY > 0
+          ? scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop
+          : scroller.scrollTop;
+        // The tail of a flick that scrolled or turned the page must not turn
+        // the next one, so only a new gesture at the edge does.
+        if (room > 1 || e.timeStamp - wheelSpentAt.current < 200) {
+          wheelSpentAt.current = e.timeStamp;
+          wheelAccum.current = 0;
+          return;
+        }
       }
+      wheelAccum.current += e.deltaY;
+      if (Math.abs(wheelAccum.current) < 80) return;
+      go(wheelAccum.current > 0 ? 1 : -1);
+      wheelAccum.current = 0;
+      wheelSpentAt.current = e.timeStamp;
     },
     [zoom, go],
   );
@@ -168,7 +180,6 @@ export function PagedReader({
     }
   };
 
-  const pageScrollRef = useRef<HTMLDivElement>(null);
   const shownUrl = pageQuery.data?.url;
   useEffect(() => {
     if (pageScrollRef.current) pageScrollRef.current.scrollTop = 0;

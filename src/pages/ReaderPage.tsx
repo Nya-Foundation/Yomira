@@ -93,7 +93,9 @@ function ReaderSession() {
     [pageCount],
   );
 
-  useEffect(() => setAtEnd(false), [index, gidNum]);
+  useEffect(() => {
+    if (index < pageCount - 1) setAtEnd(false);
+  }, [index, pageCount]);
 
   // keyboard nav
   useEffect(() => {
