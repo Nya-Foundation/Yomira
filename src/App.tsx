@@ -139,7 +139,7 @@ export default function App() {
     <I18nProvider>
       <a href="#main-content" className="skip-link">{t("nav.skip")}</a>
       <div className="app-shell flex h-dvh w-full overflow-hidden bg-background">
-        {!isReader && <Sidebar />}
+        {!isReader && <Sidebar onOpenPalette={() => setPaletteOpen(true)} />}
         <div className="flex min-w-0 flex-1 flex-col">
         {!isReader && <Header onOpenPalette={() => setPaletteOpen(true)} />}
         <main id="main-content" tabIndex={-1} className={`min-h-0 flex-1 overflow-hidden outline-none ${isReader ? "" : "app-main"}`}>

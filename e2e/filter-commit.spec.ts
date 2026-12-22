@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 // in the sheet, and Apply is the only thing that commits them.
 test("category filters commit on Apply, not on every tap", async ({ page }) => {
   await page.goto("/");
-  const categories = page.getByRole("button", { name: "Category filters" });
+  const categories = page.getByRole("button", { name: /^Filters/ });
   await categories.click();
 
   const sheet = page.locator("dialog[open]");
@@ -32,7 +32,7 @@ test("category filters commit on Apply, not on every tap", async ({ page }) => {
 // backing out of.
 test("dismissing the sheet discards the edits", async ({ page }) => {
   await page.goto("/");
-  const categories = page.getByRole("button", { name: "Category filters" });
+  const categories = page.getByRole("button", { name: /^Filters/ });
   await categories.click();
 
   const sheet = page.locator("dialog[open]");

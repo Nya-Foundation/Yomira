@@ -2,22 +2,23 @@ import { nextListPage } from "../lib/pagination";
 import { PageToolbar, ScrollRow } from "../components/layout/page-chrome";
 import type { ListPage } from "../lib/types";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookmarkPlus, Filter, Hash, Info, Plus, ScanSearch, Search, SlidersHorizontal, X } from "lucide-react";
+import { BookmarkPlus, Ellipsis, Filter, Hash, Info, LayoutGrid, List, Plus, ScanSearch, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { ContinueReading } from "../components/gallery/continue-reading";
 import { GalleryGrid } from "../components/gallery/gallery-grid";
 import { GalleryViewToggle } from "../components/gallery/view-toggle";
 import { QuotaBar } from "../components/gallery/quota-bar";
-import { AdvancedSearchSheet, CategorySheet } from "../components/search/filter-sheets";
+import { countFilters, FilterSheet } from "../components/search/filter-sheet";
 import { ImageSearchDialog, type ImageSearchResult } from "../components/search/image-search-dialog";
 import { SearchHistoryDropdown } from "../components/search/search-history";
 import { useTagAutocomplete } from "../components/search/tag-autocomplete";
 import { Button, GhostLink } from "../components/ui/button";
 import { Dialog } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
+import { MenuButton, MenuItem } from "../components/ui/menu";
 import { Spinner } from "../components/ui/spinner";
 import { ACTIVE_TINT, Tabs, tabButtonId, tabPanelId } from "../components/ui/tabs";
-import { Tooltip } from "../components/ui/tooltip";
 import {
   checkSignIn,
   createQuickSearch,
@@ -27,7 +28,7 @@ import {
   recordSearch,
   type ListMode,
 } from "../lib/api";
-import { useT } from "../lib/i18n";
+import { currentLocale, useT } from "../lib/i18n";
 import {
   DEFAULT_LIST_PARAMS,
   type GalleryInfo,
@@ -38,13 +39,12 @@ import {
 import { MODE_CAPS } from "../lib/list-modes";
 import { loadListState, saveListState, TOPLIST_TIMESPANS } from "../lib/list-state";
 import { infiniteGridProps, LIST_CACHE } from "../lib/infinite-grid";
+import { useSettings } from "../lib/settings";
 import { useDebounced } from "../lib/use-debounced";
 import { filterSummary, filtersToSave, hasFilters, isAlreadySaved, isSavedActive, savedFilters } from "../lib/saved-search";
 import { useMediaQuery } from "../lib/use-media-query";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { cn } from "../lib/utils";
-
-const ACTIVE_FILTER = ACTIVE_TINT;
 
 export function GalleryListPage({ mode }: { mode: ListMode }) {
   const t = useT();
@@ -62,8 +62,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
   // queue ahead of the search actually meant. Trimming before the debounce
   // also stops a trailing space counting as a different query.
   const search = useDebounced(searchInput.trim(), 700);
-  const [catSheetOpen, setCatSheetOpen] = useState(false);
-  const [advSheetOpen, setAdvSheetOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [newQuick, setNewQuick] = useState("");
   const [imgSearchOpen, setImgSearchOpen] = useState(false);
   const [imageResults, setImageResults] = useState<ImageSearchResult | null>(null);
@@ -208,18 +207,19 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
   }, [query.data]);
   // Distinct searches and toplist timespans restore their own scroll offset.
   const scrollKey = `${mode}|${location.pathname}${location.search}|${JSON.stringify(params)}|${startPage}${mode === "toplist" ? `|${timespan}` : ""}`;
-  const activeCatCount = params.categories?.length ?? 0;
-  const advActive =
-    params.minRating != null ||
-    params.minPages != null ||
-    params.maxPages != null ||
-    !params.enableUploader ||
-    !params.enableTags ||
-    params.searchDesc ||
-    params.searchTorrent ||
-    params.searchLowPowerTags ||
-    params.searchDownvotedTags ||
-    params.searchExpunged;
+  const activeFilters = countFilters(params);
+  const canJump = caps.jump && !(firstPage?.pages === 0 && typeof firstPage.nextPage === "string");
+  const view = useSettings((s) => s.settings.galleryView);
+  const updateSettings = useSettings((s) => s.update);
+  const actions = [
+    caps.query && { icon: ScanSearch, label: t("imagesearch.aria"), run: () => setImgSearchOpen(true) },
+    canJump && { icon: Hash, label: t("jump.title"), run: () => setJumpOpen(true) },
+    caps.query && quickEntries.length === 0 && !quickAdding &&
+      { icon: BookmarkPlus, label: t("list.addQuickAria"), run: () => setQuickAdding(true) },
+  ].filter((action) => action !== false);
+  const isSearch = params.search !== "" || activeFilters > 0;
+  const showsContinue = mode === "home" && location.pathname === "/" && !isSearch && startPage === 0;
+  const total = firstPage?.total ?? 0;
 
   return (
     <div className="flex h-full flex-col">
@@ -228,25 +228,25 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
       {/* toolbar */}
       {(caps.query || caps.jump) && (
       <PageToolbar>
-        {mode === "toplist" && (
-          <Tabs
-            idBase="toplist-timespan"
-            className="self-start"
-            tabs={TOPLIST_TIMESPANS.map((value) => ({ value, label: t(`toplist.${value}`) }))}
-            value={timespan}
-            onValueChange={(value) => {
-              const next = TOPLIST_TIMESPANS.find((span) => span === value);
-              if (!next || next === timespan) return;
-              setTimespan(next);
-              setStartPage(0);
-              setJumpValue("1");
-              setImageResults(null);
-            }}
-          />
-        )}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
+          {mode === "toplist" && (
+            <Tabs
+              idBase="toplist-timespan"
+              className="min-w-0"
+              tabs={TOPLIST_TIMESPANS.map((value) => ({ value, label: t(`toplist.${value}`) }))}
+              value={timespan}
+              onValueChange={(value) => {
+                const next = TOPLIST_TIMESPANS.find((span) => span === value);
+                if (!next || next === timespan) return;
+                setTimespan(next);
+                setStartPage(0);
+                setJumpValue("1");
+                setImageResults(null);
+              }}
+            />
+          )}
           {caps.query && (<>
-          <div className="app-search relative w-full min-w-0 sm:w-auto sm:min-w-72 sm:flex-1">
+          <div className="app-search relative min-w-0 flex-1">
             {searchPending ? (
               <Spinner size={16} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" />
             ) : (
@@ -275,7 +275,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
                 commitSearch();
               }}
               placeholder={t(wide ? "list.searchPlaceholder" : "list.searchPlaceholderShort")}
-              className="pl-8 pr-9 pointer-coarse:pr-15"
+              className={cn("pl-8", searchInput && "pr-9 pointer-coarse:pr-12")}
               aria-label={t("list.searchAria")}
             />
             {autocomplete.dropdown}
@@ -292,60 +292,46 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
           </div>
           <Button
             variant="outline"
-            size="md"
-            className={cn(activeCatCount > 0 && ACTIVE_FILTER)}
-            onClick={() => setCatSheetOpen(true)}
-            aria-label={t("list.categoryFilters")}
-          >
-            <Filter size={16} />
-            <span className="hidden lg:inline">{t("list.categories")}</span>
-            {activeCatCount > 0 && (
-              <span className="rounded bg-accent/25 px-1 text-caption">{activeCatCount}</span>
-            )}
-          </Button>
-          <Button
-            variant="outline"
-            size="md"
-            onClick={() => setImgSearchOpen(true)}
-            aria-label={t("imagesearch.aria")}
-          >
-            <ScanSearch size={16} />
-          </Button>
-          </>)}
-          {caps.jump && !(firstPage?.pages === 0 && typeof firstPage.nextPage === "string") && <Tooltip content={t("jump.title")} side="bottom">
-            <span tabIndex={0} className="inline-flex">
-              <Button
-                variant="outline"
-                size="md"
-                onClick={() => setJumpOpen(true)}
-                aria-label={t("jump.title")}
-              >
-                <Hash size={16} />
-              </Button>
-            </span>
-          </Tooltip>}
-          {caps.query && quickEntries.length === 0 && !quickAdding && (
-            <Button
-              variant="outline"
-              size="md"
-              onClick={() => setQuickAdding(true)}
-              aria-label={t("list.addQuickAria")}
-            >
-              <BookmarkPlus size={16} />
-            </Button>
-          )}
-          <GalleryViewToggle />
-          {caps.query && (
-          <Button
-            variant="outline"
-            size="md"
-            className={cn(advActive && ACTIVE_FILTER)}
-            onClick={() => setAdvSheetOpen(true)}
-            aria-label={t("list.advanced")}
+            className={cn("shrink-0", activeFilters > 0 && ACTIVE_TINT)}
+            onClick={() => setFiltersOpen(true)}
+            aria-label={activeFilters > 0 ? `${t("list.filters")} (${activeFilters})` : t("list.filters")}
           >
             <SlidersHorizontal size={16} />
-            <span className="hidden lg:inline">{t("list.advanced")}</span>
+            <span className="hidden lg:inline">{t("list.filters")}</span>
+            {activeFilters > 0 && <span className="rounded bg-accent/25 px-1 text-caption">{activeFilters}</span>}
           </Button>
+          </>)}
+          {wide ? (
+            <>
+              {actions.map(({ icon: Icon, label, run }) => (
+                <Button key={label} variant="outline" onClick={run} aria-label={label} title={label}>
+                  <Icon size={16} />
+                </Button>
+              ))}
+              <GalleryViewToggle />
+            </>
+          ) : (
+            <MenuButton
+              variant="outline"
+              label={t("list.options")}
+              aria-label={t("list.options")}
+              className="ml-auto shrink-0"
+              menu={
+                <>
+                  {actions.map(({ icon: Icon, label, run }) => (
+                    <MenuItem key={label} icon={<Icon size={16} />} onSelect={run}>{label}</MenuItem>
+                  ))}
+                  <MenuItem icon={<LayoutGrid size={16} />} checked={view === "thumbnail"} onSelect={() => updateSettings({ galleryView: "thumbnail" })}>
+                    {t("list.thumbnailView")}
+                  </MenuItem>
+                  <MenuItem icon={<List size={16} />} checked={view === "detail"} onSelect={() => updateSettings({ galleryView: "detail" })}>
+                    {t("list.detailView")}
+                  </MenuItem>
+                </>
+              }
+            >
+              <Ellipsis size={16} />
+            </MenuButton>
           )}
         </div>
 
@@ -468,6 +454,14 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
           className="flex-1"
           scrollKey={scrollKey}
           galleries={galleries}
+          header={
+            showsContinue ? <ContinueReading />
+              : isSearch && total > 0 && (
+                <p className="px-4 pt-3 text-caption text-faint-foreground tabular-nums">
+                  {t("list.resultCount", { n: total.toLocaleString(currentLocale()) })}
+                </p>
+              )
+          }
           {...infiniteGridProps(query)}
           emptyTitle={t("list.emptyTitle")}
           emptyDescription={t("list.emptyDesc")}
@@ -531,11 +525,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
         </form>
       </Dialog>
 
-      {/* category sheet */}
-      <CategorySheet open={catSheetOpen} onOpenChange={setCatSheetOpen} params={params} setParams={setParams} />
-
-      {/* advanced sheet */}
-      <AdvancedSearchSheet open={advSheetOpen} onOpenChange={setAdvSheetOpen} params={params} setParams={setParams} />
+      <FilterSheet open={filtersOpen} onOpenChange={setFiltersOpen} params={params} setParams={setParams} />
     </div>
   );
 }

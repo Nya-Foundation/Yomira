@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("a saved search restores its keyword and its filters", async ({ page }) => {
   await page.goto("/");
-  const categories = page.getByRole("button", { name: "Category filters" });
+  const categories = page.getByRole("button", { name: /^Filters/ });
   const input = page.getByRole("combobox", { name: "Search galleries", exact: true });
   const sheet = page.locator("dialog[open]");
 
@@ -21,7 +21,7 @@ test("a saved search restores its keyword and its filters", async ({ page }) => 
 
   await input.fill("");
   await categories.click();
-  await sheet.getByRole("button", { name: "All categories" }).click();
+  await sheet.getByRole("button", { name: "Reset" }).click();
   await sheet.getByRole("button", { name: "Apply" }).click();
   await expect(categories).not.toContainText("1");
 

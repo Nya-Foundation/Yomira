@@ -567,7 +567,7 @@ const SORTED_TOP: Record<ToplistTimespan, GalleryInfo[]> = {
   ),
 };
 
-const WATCHED_TAG = "female:sole_female";
+const WATCHED_TAG = "sole female";
 
 const DEMO_PIN = "exviewer.demo.pin";
 const demoPin = () => localStorage.getItem(DEMO_PIN) ?? "";
@@ -582,8 +582,7 @@ export const mock = {
     let list = allGalleries();
     if (mode === "popular") list = SORTED_TOP.month;
     if (mode === "watched") {
-      const tag = WATCHED_TAG.slice(6);
-      list = list.filter((g) => galleryTags(g.gid).find((t) => t.namespace === "female")?.tags.includes(tag));
+      list = list.filter((g) => galleryTags(g.gid).find((t) => t.namespace === "female")?.tags.includes(WATCHED_TAG));
     }
     if (mode === "toplist") list = SORTED_TOP[timespan];
     return pageOf(applyParams(list, p), p.page);

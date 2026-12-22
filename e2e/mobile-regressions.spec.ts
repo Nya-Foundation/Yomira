@@ -71,10 +71,10 @@ test("native continuation links advance the listing and repeated cursors stop", 
   expect(requests).toHaveLength(3);
   expect(requests[1]).toMatchObject({ page: 0, cursor: "https://e-hentai.org/?next=900&f_search=example" });
   expect(requests[2].cursor).toContain("next=800");
-  await page.getByRole("button", { name: "Detailed list", exact: true }).click();
+  await page.getByRole("button", { name: "List options", exact: true }).click();
+  await page.getByRole("menuitemradio", { name: "Detailed list", exact: true }).click();
   await expect(page.locator('[data-gallery-view="detail"]').first()).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Detailed list", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('[data-gallery-view="detail"]').first()).toBeVisible();
 });
 

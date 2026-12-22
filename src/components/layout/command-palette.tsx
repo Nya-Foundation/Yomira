@@ -42,9 +42,9 @@ export function CommandPalette({
   }, [open]);
 
   const historyQuery = useQuery({
-    queryKey: ["history-recent"],
+    queryKey: ["history", "recent"],
     queryFn: () => getHistory(0),
-    staleTime: 30_000,
+    enabled: open,
   });
 
   const items = useMemo<Item[]>(() => {
