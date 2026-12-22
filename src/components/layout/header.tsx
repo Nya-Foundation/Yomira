@@ -1,8 +1,9 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Compass, Search } from "lucide-react";
+import { useIsFetching, useQueryClient } from "@tanstack/react-query";
+import { Compass, RefreshCw, Search } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useT, type TFunction, type TKey } from "../../lib/i18n";
-import { hasOwnSearch } from "../../lib/list-modes";
+import { hasOwnSearch, listKey } from "../../lib/list-modes";
 import { NavigationControls } from "./navigation-controls";
 
 export interface RouteMeta {
@@ -39,12 +40,14 @@ export function Header({ onOpenPalette }: { onOpenPalette: () => void }) {
   // Suppress the header search only where the page offers its own: Popular
   // and Toplist render no search field, so they need this one.
   const ownsSearch = hasOwnSearch(pathname);
+  const list = listKey(pathname);
 
   return (
     <header className="flex h-16 shrink-0 items-center gap-1.5 border-b border-border bg-background px-2 sm:gap-3 sm:px-5">
       <NavigationControls />
       <h1 className="min-w-0 truncate text-emphasis font-semibold">{title}</h1>
       <div className="flex-1" />
+      {list && <RefreshButton list={list} />}
       {!ownsSearch && (
         <button
           onClick={() => navigate("/", { state: { focusSearch: true } })}
@@ -76,5 +79,31 @@ export function Header({ onOpenPalette }: { onOpenPalette: () => void }) {
         </kbd>
       </button>
     </header>
+  );
+}
+
+function RefreshButton({ list }: { list: string }) {
+  const t = useT();
+  const queryClient = useQueryClient();
+  const loading = useIsFetching({
+    queryKey: [list],
+    type: "active",
+    predicate: (query) => query.state.status === "pending",
+  }) > 0;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (loading) return;
+        document.querySelector("[data-grid-scroll]")?.scrollTo(0, 0);
+        void queryClient.resetQueries({ queryKey: [list], type: "active" });
+      }}
+      aria-label={t("header.refresh")}
+      aria-busy={loading}
+      title={t("header.refresh")}
+      className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-surface-2 hover:text-foreground"
+    >
+      <RefreshCw size={20} className={cn(loading && "animate-spin")} />
+    </button>
   );
 }

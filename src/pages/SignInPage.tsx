@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Globe, Loader2, LogOut } from "lucide-react";
 import { checkSignIn, getBalance, normalizeError, signInWithCookies, signInWithWebview } from "../lib/api";
+import { dropLists } from "../lib/infinite-grid";
 import { useSignOut } from "../lib/use-sign-out";
 import { toast } from "../stores/toast";
 import { useT } from "../lib/i18n";
@@ -24,6 +25,7 @@ export function SignInPage() {
 
   const done = () => {
     void queryClient.invalidateQueries({ queryKey: ["signin"] });
+    dropLists(queryClient);
     toast.success(t("signin.signedIn"), t("signin.welcome"));
     void navigate("/");
   };

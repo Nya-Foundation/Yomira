@@ -36,7 +36,7 @@ import {
   type ToplistTimespan,
 } from "../lib/types";
 import { MODE_CAPS } from "../lib/list-modes";
-import { infiniteGridProps } from "../lib/infinite-grid";
+import { infiniteGridProps, LIST_CACHE } from "../lib/infinite-grid";
 import { useDebounced } from "../lib/use-debounced";
 import { filterSummary, filtersToSave, hasFilters, isAlreadySaved, isSavedActive, savedFilters } from "../lib/saved-search";
 import { useMediaQuery } from "../lib/use-media-query";
@@ -233,6 +233,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
     initialPageParam: startPage as ListPage,
     getNextPageParam: (last, _pages, _param, params) => nextListPage(last.nextPage, params),
     retry: 1,
+    ...LIST_CACHE,
   });
 
   const searchPending = searchInput.trim() !== params.search || (query.isFetching && !query.isFetchingNextPage);

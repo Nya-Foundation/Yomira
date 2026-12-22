@@ -1,3 +1,19 @@
+import type { QueryClient } from "@tanstack/react-query";
+
+/**
+ * Lists stay as the reader left them: a refetch on return would repeat every
+ * loaded page through the 500ms request queue, and an evicted list loses the
+ * reader's place. Half a day covers a long read without holding a session's
+ * worth of searches.
+ */
+export const LIST_CACHE = { staleTime: Infinity, gcTime: 12 * 60 * 60 * 1000 };
+
+/** For changes to what lists contain, since they do not refetch on their own. */
+export function dropLists(client: QueryClient) {
+  client.removeQueries({ queryKey: ["gallery-list"] });
+  client.removeQueries({ queryKey: ["favorites"] });
+}
+
 /** The parts of an infinite query the grid needs, named structurally so this
  *  does not depend on react-query's generics. */
 interface InfiniteQueryLike {

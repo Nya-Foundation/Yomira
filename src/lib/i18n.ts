@@ -98,6 +98,7 @@ const en = {
   // header
   "header.searchPlaceholder": "Search galleries...",
   "header.jumpTo": "Command palette...",
+  "header.refresh": "Refresh",
 
   // page jump dialog
   "jump.title": "Jump to page",
@@ -707,6 +708,7 @@ const zh: Record<TKey, string> = {
 
   "header.searchPlaceholder": "搜索画廊…",
   "header.jumpTo": "命令面板…",
+  "header.refresh": "刷新",
 
   "jump.title": "跳页",
   "jump.pageLabel": "第 {n} / {m} 页",

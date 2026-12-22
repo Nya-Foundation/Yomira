@@ -88,13 +88,22 @@ export function GalleryGrid({
     }
   }, [scrollKey, storageKey, galleries.length, width]);
 
-  // flush any pending throttled save on unmount so the final offset survives
+  // Runs after the next list is in place, so saving here would file that
+  // list's offset under this one.
   useEffect(() => {
     return () => {
       if (saveRafRef.current != null) cancelAnimationFrame(saveRafRef.current);
-      saveScroll();
+      saveRafRef.current = null;
     };
   }, [saveScroll]);
+
+  // A list loaded afresh starts at the top: the saved offset belonged to pages
+  // that are gone.
+  useLayoutEffect(() => {
+    if (!loading || !scrollRef.current) return;
+    scrollRef.current.scrollTop = 0;
+    restoredKeyRef.current = scrollKey ?? null;
+  }, [loading, scrollKey]);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;

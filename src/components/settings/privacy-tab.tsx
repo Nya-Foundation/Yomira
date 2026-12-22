@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { useState } from "react";
 import { blacklistCreate, blacklistDelete, blacklistList } from "../../lib/api";
 import { useT, type TKey } from "../../lib/i18n";
+import { dropLists } from "../../lib/infinite-grid";
 import type { BlacklistEntry } from "../../lib/types";
 import { toast } from "../../stores/toast";
 import { Button } from "../ui/button";
@@ -28,7 +29,10 @@ function BlockedContent() {
   const [content, setContent] = useState("");
 
   const query = useQuery({ queryKey: ["blacklist"], queryFn: blacklistList });
-  const invalidate = () => void queryClient.invalidateQueries({ queryKey: ["blacklist"] });
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ["blacklist"] });
+    dropLists(queryClient);
+  };
 
   const add = useMutation({
     mutationFn: () => blacklistCreate(type, content.trim()),

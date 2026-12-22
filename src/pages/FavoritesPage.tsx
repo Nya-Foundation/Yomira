@@ -1,5 +1,5 @@
 import { nextListPage } from "../lib/pagination";
-import { infiniteGridProps } from "../lib/infinite-grid";
+import { infiniteGridProps, LIST_CACHE } from "../lib/infinite-grid";
 import { ScrollRow } from "../components/layout/page-chrome";
 import type { ListPage } from "../lib/types";
 import { useState } from "react";
@@ -73,6 +73,7 @@ function OnlineFavorites({ slot, sort }: { slot: number | null; sort: FavoriteSo
     initialPageParam: 0 as ListPage,
     getNextPageParam: (last, _pages, _param, params) => nextListPage(last.nextPage, params),
     retry: 1,
+    ...LIST_CACHE,
   });
 
   const items = (query.data?.pages.flatMap((p) => p.items) ?? []) as FavoriteItem[];
