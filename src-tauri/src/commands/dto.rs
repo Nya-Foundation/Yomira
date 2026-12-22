@@ -260,7 +260,7 @@ pub struct ListParamsDto {
     #[serde(default)]
     pub search_torrent: bool,
     #[serde(default)]
-    pub search_lowpower_tags: bool,
+    pub search_low_power_tags: bool,
     #[serde(default)]
     pub search_downvoted_tags: bool,
     #[serde(default)]
@@ -285,7 +285,7 @@ impl Default for ListParamsDto {
             enable_tags: true,
             search_desc: false,
             search_torrent: false,
-            search_lowpower_tags: false,
+            search_low_power_tags: false,
             search_downvoted_tags: false,
             search_expunged: false,
         }

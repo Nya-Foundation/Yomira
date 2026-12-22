@@ -184,6 +184,13 @@ pub fn page_url(site: Site, gid: u64, index: i32, ptoken: &str) -> String {
     format!("{}s/{}/{}-{}", host(site), ptoken, gid, index + 1)
 }
 
+/// The same page from another image server. `skip_key` names the one that
+/// failed, like the `nl()` reload link on the page itself.
+pub fn skip_server_url(page_url: &str, skip_key: &str) -> String {
+    let separator = if page_url.contains('?') { '&' } else { '?' };
+    format!("{page_url}{separator}nl={skip_key}")
+}
+
 /// `gallerypopups.php?gid=..&t=..&act=addfav` (port of `getAddFavorites`).
 pub fn add_favorites_url(site: Site, gid: u64, token: &str) -> String {
     format!(
@@ -238,6 +245,19 @@ mod tests {
         assert_eq!(
             page_url(Site::E, 1234567, 41, "abc123def4"),
             "https://e-hentai.org/s/abc123def4/1234567-42"
+        );
+    }
+
+    #[test]
+    fn skipped_servers_accumulate() {
+        let once = skip_server_url("https://e-hentai.org/s/abc123def4/1234567-1", "111-222");
+        assert_eq!(
+            once,
+            "https://e-hentai.org/s/abc123def4/1234567-1?nl=111-222"
+        );
+        assert_eq!(
+            skip_server_url(&once, "333-444"),
+            "https://e-hentai.org/s/abc123def4/1234567-1?nl=111-222&nl=333-444"
         );
     }
 

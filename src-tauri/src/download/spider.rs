@@ -19,26 +19,15 @@ use std::path::Path;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
 use tokio::task::JoinSet;
 
-use crate::core::client::url as eh_url;
+pub use crate::core::client::ResolvedPage;
 use crate::core::error::EhError;
-use crate::core::parser;
 use crate::core::EhClient;
 
 use super::den::{GalleryDen, SpiderInfo};
-
-/// One resolved page: the image URL plus everything needed to fetch it.
-/// Port of the REQUEST stage of SpiderQueen's per-page state machine.
-#[derive(Debug, Clone)]
-pub struct ResolvedPage {
-    pub image_url: String,
-    /// Referer for the image request (the page URL itself).
-    pub referer: String,
-    /// Page token used to resolve this page; recorded into `.ehviewer`.
-    pub ptoken: Option<String>,
-}
 
 /// One downloaded page image, ready to be written to disk (the DOWNLOADING
 /// stage's result).
@@ -55,12 +44,14 @@ pub type Pending<'a, T> = Pin<Box<dyn Future<Output = Result<T, EhError>> + Send
 pub trait PageSource: Send + Sync {
     /// Resolve page `index` to its image URL (gtoken API → gallery page →
     /// redirect follow). Runs ahead of the image download (limited
-    /// lookahead), exactly like SpiderQueen's REQUEST stage.
+    /// lookahead), exactly like SpiderQueen's REQUEST stage. Passing the
+    /// result that `failed` earlier asks for another image server.
     fn resolve_page<'a>(
         &'a self,
         gid: u64,
         gtoken: &'a str,
         index: i32,
+        failed: Option<&'a ResolvedPage>,
     ) -> Pending<'a, ResolvedPage>;
 
     /// Download the image bytes for a resolved page.
@@ -112,36 +103,11 @@ impl PageSource for EhPageSource {
         gid: u64,
         gtoken: &'a str,
         index: i32,
+        failed: Option<&'a ResolvedPage>,
     ) -> Pending<'a, ResolvedPage> {
-        Box::pin(crate::core::as_background(async move {
-            // The page endpoint needs the page token (ptoken). The original
-            // resolved it through the gtoken API, which now answers "Invalid
-            // page." to everything, so ptokens are harvested from the gallery
-            // preview pages instead (API kept as fallback inside
-            // resolve_ptoken).
-            let site = self.client.site();
-            let ptoken = self.client.resolve_ptoken(gid, gtoken, index).await?;
-            let mut data = self.client.get_page_data(gid, &ptoken, index).await?;
-
-            // H@H redirect pages carry no <img>; follow the JS redirect once
-            // and re-parse (the original does this through nl(skipHathKey)).
-            if data.image_url.is_none() {
-                if let Some(redirect) = data.redirect_url.clone() {
-                    let referer = eh_url::gallery_detail_url(site, gid, gtoken, 0, false);
-                    let body = self.client.get_string(&redirect, Some(&referer)).await?;
-                    data = parser::parse_gallery_page(&body, &ptoken)?;
-                }
-            }
-
-            let image_url = data
-                .image_url
-                .ok_or_else(|| EhError::Parse("gallery page has no image URL".into()))?;
-            Ok(ResolvedPage {
-                image_url,
-                referer: eh_url::page_url(site, gid, index, &ptoken),
-                ptoken: Some(ptoken),
-            })
-        }))
+        Box::pin(crate::core::as_background(
+            self.client.resolve_page(gid, gtoken, index, failed),
+        ))
     }
 
     fn fetch_image<'a>(
@@ -206,6 +172,47 @@ pub fn extension_from_content_type(content_type: &str) -> String {
 /// Most images one gallery downloads at once.
 pub const MAX_CONCURRENCY: usize = 8;
 
+/// Tries a page gets before it fails the gallery.
+const MAX_ATTEMPTS: u32 = 3;
+const RETRY_DELAY: Duration = Duration::from_millis(if cfg!(test) { 1 } else { 1000 });
+
+/// Download page `index`, resolved ahead of time. Images come from volunteers'
+/// servers, which may be slow or gone, so each new try asks for another one.
+async fn fetch_page(
+    source: Arc<dyn PageSource>,
+    gid: u64,
+    gtoken: String,
+    index: i32,
+    mut resolved: Result<ResolvedPage, EhError>,
+    cancel: Arc<AtomicBool>,
+) -> Result<(i32, String, FetchedImage), EhError> {
+    let mut failed = None;
+    let mut attempt = 1;
+    loop {
+        let error = match resolved {
+            Ok(page) => match source.fetch_image(&page.image_url, &page.referer).await {
+                Ok(image) => return Ok((index, page.ptoken, image)),
+                Err(error) => {
+                    failed = Some(page);
+                    error
+                }
+            },
+            Err(error) => error,
+        };
+        if attempt == MAX_ATTEMPTS || !error.is_transient() {
+            return Err(error);
+        }
+        tokio::time::sleep(RETRY_DELAY * attempt).await;
+        if cancel.load(Ordering::Relaxed) {
+            return Err(EhError::Cancelled);
+        }
+        attempt += 1;
+        resolved = source
+            .resolve_page(gid, &gtoken, index, failed.as_ref())
+            .await;
+    }
+}
+
 /// Download the missing pages of gallery `gid` from `start` on into `den`.
 ///
 /// * Images start in page order, up to `concurrency` at once, with one more
@@ -213,7 +220,9 @@ pub const MAX_CONCURRENCY: usize = 8;
 /// * Progress (`on_progress`) fires with the number of finished pages after
 ///   each saved page; the `.ehviewer` file is rewritten each time so an
 ///   interrupted gallery resumes from durable state.
-/// * Once `cancel` is set or a page fails, no further image download starts.
+/// * A page that fails for a passing reason is tried again, see
+///   [`fetch_page`].
+/// * Once `cancel` is set or a page fails for good, no further image download starts.
 ///   The ones under way are still saved, and the run ends with
 ///   [`EhError::Cancelled`] (the manager maps this to `Paused`) or the first
 ///   error.
@@ -237,14 +246,7 @@ pub async fn run_gallery(
     let resolve = |index: i32| {
         let source = source.clone();
         let gtoken = gtoken.to_string();
-        tokio::spawn(async move { source.resolve_page(gid, &gtoken, index).await })
-    };
-    let fetch = |index: i32, page: ResolvedPage| {
-        let source = source.clone();
-        async move {
-            let image = source.fetch_image(&page.image_url, &page.referer).await?;
-            Ok::<_, EhError>((index, page.ptoken, image))
-        }
+        tokio::spawn(async move { source.resolve_page(gid, &gtoken, index, None).await })
     };
 
     let saved = den.available_pages(pages);
@@ -266,7 +268,14 @@ pub async fn run_gallery(
         if failure.is_none() {
             if fetching.len() < concurrency {
                 if let Some((index, page)) = resolved.take() {
-                    fetching.spawn(fetch(index, page));
+                    fetching.spawn(fetch_page(
+                        source.clone(),
+                        gid,
+                        gtoken.to_string(),
+                        index,
+                        page,
+                        cancel.clone(),
+                    ));
                 }
             }
             if resolved.is_none() && resolving.is_none() {
@@ -292,9 +301,7 @@ pub async fn run_gallery(
                         continue;
                     }
                 };
-                if let Some(ptoken) = ptoken {
-                    spider_info.ptoken_map.insert(index, ptoken);
-                }
+                spider_info.ptoken_map.insert(index, ptoken);
                 written.insert(index);
                 while missing.get(resume_at).is_some_and(|i| written.contains(i)) {
                     resume_at += 1;
@@ -316,8 +323,8 @@ pub async fn run_gallery(
                     .map_err(|e| EhError::Db(format!("page resolution task failed: {e}")))
                     .and_then(|page| page)
                 {
-                    Ok(page) => resolved = Some((index, page)),
-                    Err(error) => failure = Some(error),
+                    Err(error) if !error.is_transient() => failure = Some(error),
+                    page => resolved = Some((index, page)),
                 }
             }
             else => break,

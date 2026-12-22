@@ -7,6 +7,9 @@ use std::sync::Mutex;
 struct MockSource {
     calls: Mutex<Vec<i32>>,
     fail_at: Option<i32>,
+    /// Pages whose first image server is down, and pages with none that works.
+    flaky: Vec<i32>,
+    dead: Vec<i32>,
     block: Arc<AtomicBool>,
     /// Image downloads under way, and the most seen at once.
     active: AtomicUsize,
@@ -18,6 +21,8 @@ impl MockSource {
         Self {
             calls: Mutex::new(Vec::new()),
             fail_at: None,
+            flaky: Vec::new(),
+            dead: Vec::new(),
             block: Arc::new(AtomicBool::new(false)),
             active: AtomicUsize::new(0),
             peak: AtomicUsize::new(0),
@@ -31,12 +36,15 @@ impl PageSource for MockSource {
         _gid: u64,
         _gtoken: &'a str,
         index: i32,
+        failed: Option<&'a ResolvedPage>,
     ) -> Pin<Box<dyn Future<Output = Result<ResolvedPage, EhError>> + Send + 'a>> {
         Box::pin(async move {
+            let skipped = failed.and_then(|page| page.skip_key.as_deref());
             Ok(ResolvedPage {
                 image_url: format!("mock://{index}"),
-                referer: format!("mock-ref-{index}"),
-                ptoken: Some(format!("ptoken-{index}")),
+                referer: skipped.unwrap_or("first").to_string(),
+                ptoken: format!("ptoken-{index}"),
+                skip_key: Some("second".into()),
             })
         })
     }
@@ -44,7 +52,7 @@ impl PageSource for MockSource {
     fn fetch_image<'a>(
         &'a self,
         image_url: &'a str,
-        _referer: &'a str,
+        referer: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<FetchedImage, EhError>> + Send + 'a>> {
         Box::pin(async move {
             let active = self.active.fetch_add(1, Ordering::Relaxed) + 1;
@@ -59,6 +67,9 @@ impl PageSource for MockSource {
             self.calls.lock().unwrap().push(index);
             if self.fail_at == Some(index) {
                 return Err(EhError::Eh("mock failure".into()));
+            }
+            if self.dead.contains(&index) || self.flaky.contains(&index) && referer == "first" {
+                return Err(EhError::HttpStatus(503, "mock server down".into()));
             }
             Ok(FetchedImage {
                 bytes: format!("page {index}").into_bytes(),
@@ -237,6 +248,65 @@ async fn failure_propagates_and_stops_the_run() {
     // later pages are not.
     assert_eq!(den.count_pages(), 2);
     assert_eq!(info.start_page, 2);
+    std::fs::remove_dir_all(&root).ok();
+}
+
+#[tokio::test]
+async fn a_page_recovers_on_another_image_server() {
+    let root = temp_dir("flaky");
+    let mut source = MockSource::new();
+    source.flaky = vec![1, 3];
+    let source = Arc::new(source);
+    let den = GalleryDen::open(&root, "gid-title").unwrap();
+    let mut info = SpiderInfo::new(7, "tok", 5, 1, 40);
+
+    run_gallery(
+        source.clone(),
+        &den,
+        7,
+        "tok",
+        5,
+        0,
+        1,
+        &mut info,
+        Arc::new(AtomicBool::new(false)),
+        &|_| {},
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(den.count_pages(), 5);
+    let calls = source.calls.lock().unwrap().clone();
+    assert_eq!(calls, vec![0, 1, 1, 2, 3, 3, 4]);
+    std::fs::remove_dir_all(&root).ok();
+}
+
+#[tokio::test]
+async fn a_page_no_server_can_send_fails_after_its_last_try() {
+    let root = temp_dir("dead");
+    let mut source = MockSource::new();
+    source.dead = vec![1];
+    let source = Arc::new(source);
+    let den = GalleryDen::open(&root, "gid-title").unwrap();
+    let mut info = SpiderInfo::new(7, "tok", 5, 1, 40);
+
+    let result = run_gallery(
+        source.clone(),
+        &den,
+        7,
+        "tok",
+        5,
+        0,
+        1,
+        &mut info,
+        Arc::new(AtomicBool::new(false)),
+        &|_| {},
+    )
+    .await;
+
+    assert!(matches!(result, Err(EhError::HttpStatus(503, _))));
+    assert_eq!(*source.calls.lock().unwrap(), vec![0, 1, 1, 1]);
+    assert_eq!(den.count_pages(), 1);
     std::fs::remove_dir_all(&root).ok();
 }
 
