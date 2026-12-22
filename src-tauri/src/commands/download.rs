@@ -2,6 +2,8 @@
 //! downloads engine. Every mutation triggers a `download://changed` event
 //! (emitted by the manager) so the frontend refetches `list_downloads`.
 
+use std::collections::HashMap;
+
 use tauri::State;
 
 use crate::app_state::AppState;
@@ -79,6 +81,16 @@ pub async fn list_downloads(state: State<'_, AppState>) -> Result<Vec<DownloadIt
     })
     .await
     .map_err(EhError::from)
+}
+
+/// Where each listed gallery's download stands. Unlike [`list_downloads`] this
+/// reads nothing from disk, so lists can ask for it on every change.
+#[tauri::command]
+pub async fn download_states(
+    state: State<'_, AppState>,
+) -> Result<HashMap<u64, DownloadState>, EhError> {
+    let items = state.downloads.list();
+    Ok(items.iter().map(|item| (item.gid, item.state)).collect())
 }
 
 /// Fetch the gallery detail (title/thumb/pages/previews) and enqueue the

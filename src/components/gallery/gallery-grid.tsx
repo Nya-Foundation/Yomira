@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { useDownloadStates } from "../../lib/use-download-states";
 import { useElementWidth } from "../../lib/use-element-width";
 import { Inbox } from "lucide-react";
 import type { GalleryInfo } from "../../lib/types";
 import { GalleryCard, GalleryCardSkeleton } from "./gallery-card";
 import { EmptyState } from "../ui/empty-state";
 import { errorCopy, siteMessage } from "../../lib/api/errors";
-import { ErrorState } from "../ui/error-state";
+import { QueryError } from "../ui/query-error";
 import { Spinner } from "../ui/spinner";
 import { useT } from "../../lib/i18n";
 import { useSettings } from "../../lib/settings";
-import { Button, GhostLink } from "../ui/button";
+import { Button } from "../ui/button";
 import { cn } from "../../lib/utils";
 
 const PAD_X = 16;
@@ -53,6 +54,7 @@ export function GalleryGrid({
   const view = useSettings((s) => s.settings.galleryView);
   const scale = useSettings((s) => s.settings.displayScale);
   const density = useSettings((s) => s.settings.density);
+  const downloads = useDownloadStates();
   const gap = density === "compact" ? 12 : 20;
   const baseCol = density === "compact" ? 150 : 180;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -190,17 +192,7 @@ export function GalleryGrid({
   if (error && !loading && galleries.length === 0) {
     return (
       <div className={cn("flex overflow-y-auto p-4", className)}>
-        <ErrorState
-          description={siteMessage(error) ?? t(errorCopy(error).desc)}
-          onRetry={onRetry}
-          action={
-            errorCopy(error).action === "offline" ? (
-              <GhostLink to="/downloads">{t("nav.downloads")}</GhostLink>
-            ) : errorCopy(error).action === "signin" ? (
-              <GhostLink to="/signin">{t("common.signIn")}</GhostLink>
-            ) : undefined
-          }
-        />
+        <QueryError error={error} onRetry={onRetry} />
       </div>
     );
   }
@@ -248,7 +240,7 @@ export function GalleryGrid({
               >
                 {slice.map((g) => (
                   <div key={g.gid} className="min-w-0">
-                    <GalleryCard gallery={g} detail={view === "detail"} />
+                    <GalleryCard gallery={g} download={downloads?.[g.gid]} detail={view === "detail"} />
                   </div>
                 ))}
               </div>

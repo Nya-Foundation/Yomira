@@ -67,7 +67,7 @@ const UPLOADERS = [
   "paper_crane", "mono_loader", "pixeldance", "kansai_kat", "archive_fan",
   "dailydoujin", "wanderer_x", "cosmo_db", "lilith_works", "greyfield",
 ];
-const LANGUAGES = ["English", "Japanese", "Chinese", "Korean", "Spanish", "-"];
+const LANGUAGES = ["English", "Japanese", "Chinese", "Korean", "Spanish", "French"];
 const NAMESPACES = ["artist", "group", "female", "male", "language", "parody", "character", "misc"];
 const TAGS: Record<string, string[]> = {
   artist: ["aoki rin", "benimura", "chitose yuu", "dokuro-san", "emi tanaka", "fujii kaze"],
@@ -194,6 +194,7 @@ function makeGallery(gid: number): GalleryInfo {
     size: pages * Math.floor(rnd() * 900000 + 300000),
     torrentCount: rnd() > 0.55 ? Math.floor(rnd() * 3) : 0,
     fileCount: pages,
+    favoriteSlot: -1,
   };
 }
 
@@ -269,7 +270,7 @@ function applyParams(list: GalleryInfo[], p: ListParams): GalleryInfo[] {
 function pageOf(list: GalleryInfo[], page: number): GalleryListResponse {
   const start = page * PAGE_SIZE;
   return {
-    galleries: list.slice(start, start + PAGE_SIZE),
+    galleries: list.slice(start, start + PAGE_SIZE).map(withFavorite),
     nextPage: start + PAGE_SIZE < list.length ? page + 1 : null,
     total: list.length,
     pages: list.length === 0 ? 0 : Math.ceil(list.length / PAGE_SIZE),
@@ -318,9 +319,9 @@ function getDetail(gid: number): GalleryDetail {
     commentCount: commentPoolSize(gid),
     hasMoreComments: commentPoolSize(gid) > COMMENT_PAGE_SIZE,
     previewSet: { gid, previews, pages: Math.ceil(base.pages / PREVIEWS_PER_PAGE) },
-    isFavorited: false,
-    favoriteSlot: -1,
     myRating: 0,
+    parent: null,
+    newer: null,
   };
   detailCache.set(gid, d);
   return d;
@@ -362,6 +363,11 @@ function favoriteEntries(): FavEntry[] {
 
 function saveFavorites(entries: FavEntry[]) {
   localStorage.setItem(FAV_KEY, JSON.stringify(entries));
+}
+
+function withFavorite<T extends GalleryInfo>(gallery: T): T {
+  const favorite = favoriteEntries().find((entry) => entry.gid === gallery.gid);
+  return { ...gallery, favoriteSlot: favorite?.slot ?? -1 };
 }
 
 export function getHistoryEntries(): HistoryEntry[] {
@@ -585,8 +591,7 @@ export const mock = {
 
   async getGalleryDetail(gid: number): Promise<GalleryDetail> {
     await delay();
-    const favorite = favoriteEntries().find((f) => f.gid === gid);
-    return { ...structuredClone(getDetail(gid)), isFavorited: !!favorite, favoriteSlot: favorite?.slot ?? -1 };
+    return withFavorite(structuredClone(getDetail(gid)));
   },
 
   async getPreviewSet(gid: number, index: number): Promise<PreviewPage[]> {
@@ -609,6 +614,7 @@ export const mock = {
     page: number,
     slot: number | null,
     sort: "f" | "p" | null = null,
+    search = "",
   ): Promise<{ items: FavoriteItem[]; nextPage: number | null; collections: FavoriteCollection[] }> {
     await delay();
     let entries = favoriteEntries();
@@ -617,6 +623,7 @@ export const mock = {
       count: entries.filter((e) => e.slot === i).length,
     }));
     if (slot !== null) entries = entries.filter((e) => e.slot === slot);
+    if (search) entries = entries.filter((e) => matchesSearch(getGallery(e.gid), search, true));
     const items = entries.map((e) => ({
       ...getGallery(e.gid),
       favoriteSlot: e.slot,
@@ -642,18 +649,14 @@ export const mock = {
     }
   },
 
-  async toggleFavorite(gid: number, slot: number): Promise<{ isFavorited: boolean; slot: number }> {
+  async setFavorite(gid: number, slot: number): Promise<void> {
     await delay(120, 250);
     const entries = favoriteEntries();
-    const existing = entries.findIndex((e) => e.gid === gid);
-    if (existing >= 0) {
-      entries.splice(existing, 1);
-      saveFavorites(entries);
-      return { isFavorited: false, slot: -1 };
-    }
-    entries.push({ gid, slot, note: "", time: Date.now() });
+    const existing = entries.find((e) => e.gid === gid);
+    if (slot < 0) return saveFavorites(entries.filter((e) => e !== existing));
+    if (existing) existing.slot = slot;
+    else entries.push({ gid, slot, note: "", time: Date.now() });
     saveFavorites(entries);
-    return { isFavorited: true, slot };
   },
 
   async rateGallery(_gid: number, rating: number): Promise<{ rating: number }> {
@@ -810,6 +813,12 @@ export const mock = {
         archive: s.archive ?? null,
       };
     });
+  },
+
+  async getDownloadStates(): Promise<Record<number, DownloadState>> {
+    await delay(60, 120);
+    seedDownloadsIfNeeded();
+    return Object.fromEntries(loadDownloads().map((d) => [d.gid, d.state]));
   },
 
   async getDownloadRoot(): Promise<string> {

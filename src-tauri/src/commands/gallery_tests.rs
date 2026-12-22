@@ -407,3 +407,28 @@ fn gallery_detail_dto_carries_the_average_rating_and_preview_cells() {
     let cell = &dto.preview_set.previews[0];
     assert_eq!((cell.width, cell.height, cell.offset_x), (200, 267, 200));
 }
+
+#[test]
+fn compact_list_rows_can_be_blocked_by_tag_and_name_their_language() {
+    let mut galleries = parser::parse_gallery_list(&crate::core::parser::testutil::fixture(
+        "gallery_list_compact.html",
+    ))
+    .unwrap()
+    .galleries;
+
+    let listed = gallery_info_dto(&galleries[0]);
+    assert_eq!(listed.language, "English");
+    assert_eq!(listed.favorite_slot, 4);
+    let other = gallery_info_dto(&galleries[1]);
+    assert_eq!((other.language.as_str(), other.favorite_slot), ("", -1));
+
+    apply_filters(
+        &mut galleries,
+        &[FilterEntry {
+            mode: "tag".into(),
+            text: "other:full color".into(),
+        }],
+    );
+    assert_eq!(galleries.len(), 1);
+    assert_eq!(galleries[0].gid, 700002);
+}

@@ -12,6 +12,12 @@ export async function recordHistory(gallery: GalleryInfo): Promise<void> {
   return (await loadPreferences()).recordHistory(gallery);
 }
 
+/** Counts reading a downloaded gallery offline as a visit to it. */
+export async function recordDownloadHistory(gid: number): Promise<void> {
+  if (isTauri()) return invokeOrThrow("record_download_history", { gid });
+  return (await loadPreferences()).recordDownloadHistory(gid);
+}
+
 export async function removeHistory(gid: number): Promise<void> {
   if (isTauri()) return invokeOrThrow("delete_history", { gid });
   return (await loadPreferences()).removeHistory(gid);

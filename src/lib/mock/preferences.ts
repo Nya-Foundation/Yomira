@@ -13,6 +13,11 @@ export async function recordHistory(gallery: GalleryInfo): Promise<void> {
   (await loadMock()).pushHistory(gallery);
 }
 
+export async function recordDownloadHistory(gid: number): Promise<void> {
+  const { mock, pushHistory } = await loadMock();
+  pushHistory(await mock.getGalleryDetail(gid));
+}
+
 export async function removeHistory(gid: number): Promise<void> {
   (await loadMock()).removeHistory(gid);
 }

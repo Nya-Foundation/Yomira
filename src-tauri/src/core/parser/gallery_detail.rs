@@ -16,7 +16,8 @@ use scraper::{ElementRef, Html};
 
 use crate::core::error::EhError;
 use crate::core::models::{
-    category, Comment, GalleryDetail, GalleryInfo, PreviewItem, PreviewSet, TagGroup,
+    category, Comment, GalleryDetail, GalleryDetailUrl, GalleryInfo, PreviewItem, PreviewSet,
+    TagGroup,
 };
 
 use super::gallery_list::parse_posted;
@@ -100,14 +101,6 @@ pub fn parse_api_credentials(body: &str) -> Option<(i64, String)> {
     Some((caps[3].parse().ok()?, caps[4].to_string()))
 }
 
-/// gid/token pair parsed out of a gallery URL, port of
-/// `GalleryDetailUrlParser.Result`.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GalleryDetailUrl {
-    pub gid: u64,
-    pub token: String,
-}
-
 /// Parse a gallery detail URL (`https://host/g|mpv/{gid}/{token}`), port of
 /// `GalleryDetailUrlParser.parse(url, strict=false)`.
 pub fn parse_gallery_detail_url(url: &str) -> Option<GalleryDetailUrl> {
@@ -168,6 +161,7 @@ pub fn parse_gallery_detail(body: &str) -> Result<GalleryDetail, EhError> {
     }
 
     parse_detail_block(&mut detail, &document, body);
+    detail.newer = parse_newest_version(&document);
     detail.info.tags = parse_tag_groups(&document);
     let (comments, has_more) = parse_comments(&document);
     detail.comments = comments;
@@ -175,6 +169,14 @@ pub fn parse_gallery_detail(body: &str) -> Result<GalleryDetail, EhError> {
     detail.preview_pages = parse_preview_pages(&document, body);
     detail.preview_sets = vec![parse_preview_set(body, 0)];
     Ok(detail)
+}
+
+/// The latest of the replacements listed in `#gnd`. Gallery ids only grow.
+fn parse_newest_version(document: &Html) -> Option<GalleryDetailUrl> {
+    document
+        .select(&selector("#gnd a"))
+        .filter_map(|link| parse_gallery_detail_url(link.attr("href")?))
+        .max_by_key(|version| version.gid)
 }
 
 /// The `gm` block: cover, titles, category, uploader, gdd rows, rating.
@@ -294,10 +296,7 @@ fn parse_detail_info(detail: &mut GalleryDetail, row: ElementRef) {
     } else if key.starts_with("Parent") {
         if let Some(a) = first_by_tag(cells[1], "a") {
             if let Some(href) = a.attr("href") {
-                if let Some(url) = parse_gallery_detail_url(href) {
-                    detail.parent_gid = Some(url.gid);
-                    detail.parent_token = Some(url.token);
-                }
+                detail.parent = parse_gallery_detail_url(href);
             }
         }
     } else if key.starts_with("Visible") {
@@ -345,14 +344,7 @@ pub(crate) fn parse_size_bytes(size: &str) -> u64 {
 // Tag groups (port of parseTagGroup / parseTagGroups)
 // ---------------------------------------------------------------------
 
-/// Parse tag group rows (`<tr>` with namespace in the first cell and tag divs
-/// in the second) — used by both the detail page and the extended list.
-pub(crate) fn parse_tag_group_rows<'a>(
-    rows: impl Iterator<Item = ElementRef<'a>>,
-) -> Vec<TagGroup> {
-    rows.filter_map(parse_tag_group).collect()
-}
-
+/// One row: the namespace in the first cell and tag divs in the second.
 fn parse_tag_group(row: ElementRef) -> Option<TagGroup> {
     let ns_cell = child_element(row, 0)?;
     let tags_cell = child_element(row, 1)?;
@@ -385,7 +377,7 @@ pub(crate) fn parse_tag_groups(document: &Html) -> Vec<TagGroup> {
         .select(&selector("#taglist"))
         .next()
         .and_then(|taglist| taglist.select(&selector("tbody")).next())
-        .map(|tbody| parse_tag_group_rows(tbody.child_elements()))
+        .map(|tbody| tbody.child_elements().filter_map(parse_tag_group).collect())
         .unwrap_or_default()
 }
 

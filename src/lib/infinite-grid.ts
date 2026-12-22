@@ -1,4 +1,5 @@
-import type { QueryClient } from "@tanstack/react-query";
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
+import type { GalleryInfo, GalleryListResponse } from "./types";
 
 /**
  * Lists stay as the reader left them: a refetch on return would repeat every
@@ -10,8 +11,16 @@ export const LIST_CACHE = { staleTime: Infinity, gcTime: 12 * 60 * 60 * 1000 };
 
 /** For changes to what lists contain, since they do not refetch on their own. */
 export function dropLists(client: QueryClient) {
-  client.removeQueries({ queryKey: ["gallery-list"] });
-  client.removeQueries({ queryKey: ["favorites"] });
+  void client.resetQueries({ queryKey: ["gallery-list"] });
+  void client.resetQueries({ queryKey: ["favorites"] });
+}
+
+/** Changes loaded lists where they stand, dropping the galleries `edit` turns to null. */
+export function editLists(client: QueryClient, edit: (gallery: GalleryInfo) => GalleryInfo | null) {
+  client.setQueriesData<InfiniteData<GalleryListResponse>>({ queryKey: ["gallery-list"] }, (list) => list && {
+    ...list,
+    pages: list.pages.map((page) => ({ ...page, galleries: page.galleries.flatMap((gallery) => edit(gallery) ?? []) })),
+  });
 }
 
 /** The parts of an infinite query the grid needs, named structurally so this

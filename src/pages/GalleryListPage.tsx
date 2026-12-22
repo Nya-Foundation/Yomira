@@ -36,6 +36,7 @@ import {
   type ToplistTimespan,
 } from "../lib/types";
 import { MODE_CAPS } from "../lib/list-modes";
+import { loadListState, saveListState, TOPLIST_TIMESPANS } from "../lib/list-state";
 import { infiniteGridProps, LIST_CACHE } from "../lib/infinite-grid";
 import { useDebounced } from "../lib/use-debounced";
 import { filterSummary, filtersToSave, hasFilters, isAlreadySaved, isSavedActive, savedFilters } from "../lib/saved-search";
@@ -43,67 +44,7 @@ import { useMediaQuery } from "../lib/use-media-query";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { cn } from "../lib/utils";
 
-const TOPLIST_TIMESPANS: ToplistTimespan[] = ["yesterday", "month", "year", "all"];
-
-interface SavedListState {
-  params: ListParams;
-  searchInput: string;
-  startPage: number;
-  timespan: ToplistTimespan;
-}
-
-const LIST_STATE = "exviewer.liststate";
 const ACTIVE_FILTER = ACTIVE_TINT;
-
-/** History entries per destination whose exact state is retained. Older ones
- * fall back to the destination's last state rather than growing without end. */
-const LIST_STATE_LIMIT = 12;
-
-/** Per-mode list state (search text, filters, jump target, toplist timespan)
- * so navigating into a gallery/reader and back restores the exact previous
- * state. */
-function loadListState(mode: string, entry: string): SavedListState | null {
-  try {
-    const raw = sessionStorage.getItem(`${LIST_STATE}.${mode}.${entry}`) ?? sessionStorage.getItem(`${LIST_STATE}.${mode}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SavedListState>;
-    if (typeof parsed.searchInput !== "string" || typeof parsed.params !== "object" || parsed.params === null) {
-      return null;
-    }
-    return {
-      params: { ...DEFAULT_LIST_PARAMS, ...parsed.params },
-      searchInput: parsed.searchInput,
-      startPage: Number(parsed.startPage) || 0,
-      timespan: parsed.timespan && TOPLIST_TIMESPANS.includes(parsed.timespan) ? parsed.timespan : "month",
-    };
-  } catch {
-    return null;
-  }
-}
-
-function saveListState(mode: string, entry: string, state: SavedListState) {
-  try {
-    const blob = JSON.stringify(state);
-    sessionStorage.setItem(`${LIST_STATE}.${mode}`, blob);
-    sessionStorage.setItem(`${LIST_STATE}.${mode}.${entry}`, blob);
-
-    const indexKey = `${LIST_STATE}.${mode}:index`;
-    let prior: string[] = [];
-    try {
-      const raw: unknown = JSON.parse(sessionStorage.getItem(indexKey) ?? "[]");
-      if (Array.isArray(raw)) prior = raw.filter((id): id is string => typeof id === "string");
-    } catch {
-      /* unreadable index — rebuild it from this entry */
-    }
-    const kept = [entry, ...prior.filter((id) => id !== entry)];
-    for (const stale of kept.splice(LIST_STATE_LIMIT)) {
-      sessionStorage.removeItem(`${LIST_STATE}.${mode}.${stale}`);
-    }
-    sessionStorage.setItem(indexKey, JSON.stringify(kept));
-  } catch {
-    /* storage full or unavailable — state restore is best-effort */
-  }
-}
 
 export function GalleryListPage({ mode }: { mode: ListMode }) {
   const t = useT();

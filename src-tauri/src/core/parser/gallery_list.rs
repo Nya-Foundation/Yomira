@@ -3,7 +3,7 @@
 //! Handles the extended (`gltc` table rows), thumbnail (`gl1t` divs) and
 //! compact layouts, last-page detection via `ptt`, result counts via
 //! `searchnav`, rating from the `ir` star sprite offsets, favorite slots from
-//! the `posted_` span background color and tags from `gl3t`/`gt`/`gtl` links.
+//! the `posted_` span background color and tags from `gt`/`gtl` titles.
 
 use std::sync::LazyLock;
 
@@ -14,7 +14,6 @@ use scraper::{ElementRef, Html};
 use crate::core::error::EhError;
 use crate::core::models::{category, GalleryInfo, TagGroup};
 
-use super::gallery_detail::parse_tag_group_rows;
 use super::{
     child_element, first_by_class, first_by_tag, parse_error, parse_f32, parse_int, selector,
 };
@@ -70,17 +69,17 @@ impl GalleryListResult {
 /// Parse a gallery list document (port of `GalleryListParser.parse`).
 pub fn parse_gallery_list(body: &str) -> Result<GalleryListResult, EhError> {
     let doc = Html::parse_document(body);
-    let mut result = GalleryListResult::default();
-
+    let mut result = GalleryListResult {
+        no_watched_tags: body.contains("<p>You do not have any watched tags"),
+        ..Default::default()
+    };
+    if body.contains("No hits found</p>") {
+        return Ok(result);
+    }
     // Port of the original's first try/catch: pager errors (missing ptt,
     // malformed pager, missing searchnav) enter the fallback handling instead
     // of failing the parse.
     if parse_pager(&doc, &mut result).is_err() {
-        result.no_watched_tags = body.contains("<p>You do not have any watched tags");
-        if body.contains("No hits found</p>") {
-            result.pages = 0;
-            return Ok(result);
-        }
         result.pages = if doc.select(&selector(".ptt")).next().is_none() {
             1
         } else {
@@ -252,6 +251,18 @@ fn parse_favorite_slot(style: &str) -> i32 {
     -2
 }
 
+/// The tags a row shows. Their text may be shortened ("f:tag"); the title
+/// spells out `namespace:tag` in every layout.
+fn parse_row_tags(row: ElementRef) -> Vec<TagGroup> {
+    row.select(&selector(".gt, .gtl"))
+        .filter_map(|tag| tag.attr("title")?.split_once(':'))
+        .map(|(namespace, tag)| TagGroup {
+            namespace: namespace.to_string(),
+            tags: vec![tag.to_string()],
+        })
+        .collect()
+}
+
 /// Parse one gallery row (port of `parseGalleryInfo`).
 fn parse_gallery_info(e: ElementRef) -> Option<GalleryInfo> {
     let mut gi = GalleryInfo {
@@ -285,21 +296,8 @@ fn parse_gallery_info(e: ElementRef) -> Option<GalleryInfo> {
             child = first;
         }
         gi.title = child.text().collect::<String>().trim().to_string();
-
-        if let Some(tbody) = first_by_tag(glname, "tbody") {
-            let groups: Vec<TagGroup> = parse_tag_group_rows(tbody.child_elements());
-            gi.tags = groups
-                .into_iter()
-                .flat_map(|g| {
-                    let ns = g.namespace.clone();
-                    g.tags.into_iter().map(move |t| TagGroup {
-                        namespace: ns.clone(),
-                        tags: vec![t],
-                    })
-                })
-                .collect();
-        }
     }
+    gi.tags = parse_row_tags(e);
     if gi.title.is_empty() {
         return None;
     }

@@ -183,7 +183,7 @@ pub async fn get_favorite_note(
 /// Update the favorite note of an already-favorited gallery: read the
 /// current category from the addfav popup, then POST it back with the new
 /// `favnote` (port of `EhEngine.addFavorites` with `submit=Apply Changes`,
-/// `update=1` — the same popup-GET-then-POST flow as `toggle_favorite`).
+/// `update=1` — the same popup-GET-then-POST flow as `set_favorite`).
 #[tauri::command]
 pub async fn modify_favorite_note(
     state: State<'_, AppState>,

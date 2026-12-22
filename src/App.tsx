@@ -4,6 +4,7 @@ import { Sidebar } from "./components/layout/sidebar";
 import { Header } from "./components/layout/header";
 import { CommandPalette } from "./components/layout/command-palette";
 import { ShortcutsDialog } from "./components/layout/shortcuts-dialog";
+import { ContextMenu } from "./components/layout/context-menu";
 import { LockScreen } from "./components/layout/lock-screen";
 import { ToastViewport } from "./components/ui/toast";
 import { Spinner } from "./components/ui/spinner";
@@ -169,6 +170,7 @@ export default function App() {
       </div>
         <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
         <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+        <ContextMenu />
         <ToastViewport />
         <LockScreen />
       </div>

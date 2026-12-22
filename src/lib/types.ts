@@ -30,6 +30,13 @@ export interface GalleryInfo {
   size: number; // bytes
   torrentCount: number;
   fileCount: number;
+  /** The collection the gallery is in, -1 when it is in none. */
+  favoriteSlot: number;
+}
+
+export interface GalleryRef {
+  gid: number;
+  token: string;
 }
 
 export type ListPage = number | string;
@@ -83,9 +90,10 @@ export interface GalleryDetail extends GalleryInfo {
   /** True when the comment section has more pages than the ones in `comments`. */
   hasMoreComments: boolean;
   previewSet: PreviewSet;
-  isFavorited: boolean;
-  favoriteSlot: number; // -1 = not favorited
   myRating: number;
+  /** The version this one replaced, and the latest one that replaces it. */
+  parent: GalleryRef | null;
+  newer: GalleryRef | null;
 }
 
 export interface PageData {
@@ -137,7 +145,6 @@ export const DEFAULT_LIST_PARAMS: ListParams = {
 export type ToplistTimespan = "yesterday" | "month" | "year" | "all";
 
 export interface FavoriteItem extends GalleryInfo {
-  favoriteSlot: number;
   favoritedTime: number;
 }
 

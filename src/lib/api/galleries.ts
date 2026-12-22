@@ -62,10 +62,12 @@ export async function getFavorites(
   page: ListPage,
   slot: number | null,
   sort?: FavoriteSort | null,
+  search = "",
 ): Promise<{ items: FavoriteItem[]; nextPage: ListPage | null; collections: FavoriteCollection[] }> {
-  if (!isTauri()) return (await loadMock()).mock.getFavorites(typeof page === "number" ? page : 0, slot, sort ?? null);
+  if (!isTauri()) return (await loadMock()).mock.getFavorites(typeof page === "number" ? page : 0, slot, sort ?? null, search);
   const args: Record<string, unknown> = { page: typeof page === "number" ? page : 0, cursor: typeof page === "string" ? page : undefined, slot };
   if (sort) args.sort = sort;
+  if (search) args.search = search;
   return invokeOrThrow("get_favorites", args);
 }
 
@@ -85,13 +87,10 @@ export async function getComments(gid: number, token: string, page: number): Pro
   return invokeOrThrow("get_comments", { gid, token, page });
 }
 
-export async function toggleFavorite(
-  gid: number,
-  token: string,
-  slot: number,
-): Promise<{ isFavorited: boolean; slot: number }> {
-  if (!isTauri()) return (await loadMock()).mock.toggleFavorite(gid, slot);
-  return invokeOrThrow("toggle_favorite", { gid, token, slot });
+/** Puts the gallery in one of the ten collections, or in none with slot -1. */
+export async function setFavorite(gid: number, token: string, slot: number): Promise<void> {
+  if (!isTauri()) return (await loadMock()).mock.setFavorite(gid, slot);
+  return invokeOrThrow("set_favorite", { gid, token, slot });
 }
 
 export async function rateGallery(

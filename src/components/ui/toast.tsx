@@ -1,7 +1,7 @@
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { useToasts, type ToastKind } from "../../stores/toast";
+import { toastLifetime, useToasts, type ToastKind } from "../../stores/toast";
 import { useT } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
 
@@ -43,7 +43,8 @@ export function ToastViewport() {
         return (
           <div
             key={t.id}
-            className="pointer-events-auto flex items-start gap-2.5 rounded-lg border border-border bg-elevated p-3 shadow-lg shadow-black/40 animate-[toast-in_180ms_cubic-bezier(0.16,1,0.3,1),toast-out_200ms_ease-in_4000ms_forwards]"
+            className="pointer-events-auto flex items-start gap-2.5 rounded-lg border border-border bg-elevated p-3 shadow-lg shadow-black/40 animate-[toast-in_180ms_cubic-bezier(0.16,1,0.3,1),toast-out_200ms_ease-in_var(--toast-fade)_forwards]"
+            style={{ "--toast-fade": `${toastLifetime(t) - 200}ms` } as CSSProperties}
           >
             <Icon size={16} className={cn("mt-0.5 shrink-0", colors[t.kind])} />
             <div className="min-w-0 flex-1">
@@ -52,6 +53,17 @@ export function ToastViewport() {
                 <p className="mt-0.5 text-caption leading-4 text-muted-foreground">{t.description}</p>
               )}
             </div>
+            {t.action && (
+              <button
+                onClick={() => {
+                  dismiss(t.id);
+                  t.action?.onSelect();
+                }}
+                className="tap-44 shrink-0 rounded px-1 text-small font-medium leading-5 text-accent hover:underline"
+              >
+                {t.action.label}
+              </button>
+            )}
             <button
               onClick={() => dismiss(t.id)}
               aria-label={tr("common.dismiss")}

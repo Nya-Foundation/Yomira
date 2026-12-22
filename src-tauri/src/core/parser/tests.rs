@@ -47,7 +47,9 @@ fn gallery_list_extended_layout() {
     );
     assert_eq!(g1.thumb_width, 250);
     assert_eq!(g1.thumb_height, 354);
-    assert!(g1.tags.is_empty());
+    assert_eq!(g1.tags.len(), 2);
+    assert_eq!(g1.tags[1].namespace, "female");
+    assert_eq!(g1.tags[1].tags, ["big breasts"]);
 
     let g2 = &result.galleries[1];
     assert_eq!(g2.gid, 618400);
@@ -67,6 +69,32 @@ fn gallery_list_extended_layout() {
     );
     assert_eq!(g2.thumb_width, 250);
     assert_eq!(g2.thumb_height, 300);
+}
+
+/// The compact layout, which guests get, shortens a tag's text and keeps the
+/// whole of it in the title.
+#[test]
+fn gallery_list_compact_layout_keeps_its_tags() {
+    let result = parse_gallery_list(&fixture("gallery_list_compact.html")).unwrap();
+    assert_eq!(result.galleries.len(), 2);
+    let g1 = &result.galleries[0];
+    assert_eq!(g1.title, "[Circle] Compact Title [English]");
+    assert_eq!(g1.favorite_slot, 4);
+    assert_eq!(g1.pages, 24);
+    let tags: Vec<_> = g1
+        .tags
+        .iter()
+        .map(|g| format!("{}:{}", g.namespace, g.tags[0]))
+        .collect();
+    assert_eq!(
+        tags,
+        [
+            "language:translated",
+            "language:english",
+            "other:full color"
+        ]
+    );
+    assert_eq!(result.galleries[1].tags[0].tags, ["some name"]);
 }
 
 #[test]
@@ -170,8 +198,9 @@ fn gallery_detail_full() {
     assert_eq!(detail.info.category, category::DOUJINSHI);
     assert_eq!(detail.info.uploader.as_deref(), Some("SomeOne"));
     assert_eq!(detail.info.posted, ts("2021-01-01 12:34"));
-    assert_eq!(detail.parent_gid, Some(618390));
-    assert_eq!(detail.parent_token.as_deref(), Some("deadbeef12"));
+    let parent = detail.parent.unwrap();
+    assert_eq!((parent.gid, parent.token.as_str()), (618390, "deadbeef12"));
+    assert_eq!(detail.newer, None);
     assert!(detail.visible);
     assert_eq!(detail.language.as_deref(), Some("English"));
     assert_eq!(detail.size, "12.34 MiB");
@@ -509,6 +538,18 @@ fn quota_absent_markup_yields_default() {
     assert!(quota.searches_used.is_none());
     assert!(quota.searches_total.is_none());
     assert!(quota.search_reset_seconds.is_none());
+}
+
+#[test]
+fn gallery_detail_names_the_latest_replacement() {
+    let body = fixture("gallery_detail.html").replace(
+        r#"<div id="gnd"></div>"#,
+        r#"<div id="gnd"><p>There are newer versions of this gallery available:</p>
+        <a href="https://e-hentai.org/g/700300/cccccccccc/">Latest</a>, added 2024-03-01 00:00<br/>
+        <a href="https://e-hentai.org/g/700100/aaaaaaaaaa/">Between</a>, added 2024-02-01 00:00</div>"#,
+    );
+    let newer = parse_gallery_detail(&body).unwrap().newer.unwrap();
+    assert_eq!((newer.gid, newer.token.as_str()), (700300, "cccccccccc"));
 }
 
 #[test]
