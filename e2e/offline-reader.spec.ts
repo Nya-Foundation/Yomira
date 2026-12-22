@@ -80,6 +80,7 @@ test("an unreadable saved image exposes recovery instead of a broken image", asy
 test("reading a download offline counts as a visit in the history", async ({ page }) => {
   await page.goto("/read/1/saved?source=download");
   await expect(page.getByRole("img", { name: "Page 2", exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("exviewer.history"))).toContain('"gid":1');
   await page.goto("/history");
   await expect(page.locator("main a[href^='/gallery/1/']")).toBeVisible();
 });
