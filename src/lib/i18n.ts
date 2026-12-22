@@ -243,6 +243,7 @@ const en = {
   "link.copied": "Link copied",
   "link.share": "Share",
   "link.browser": "Open in browser",
+  "link.none": "There is no gallery link in what you shared",
   "menu.actions": "More actions",
   "menu.favorite": "Add to favorites",
   "menu.moveFavorite": "Move or remove favorite",
@@ -290,6 +291,7 @@ const en = {
   "reader.endDesc": "That was the last of {n} pages.",
   "reader.endBackToGallery": "Back to gallery",
   "reader.endReadAgain": "Read again",
+  "reader.endMoreBy": "More by {name}",
   "reader.showControls": "Show reader controls",
   "reader.hideControls": "Hide reader controls",
   "detail.continue": "Continue at page {n}",
@@ -599,9 +601,10 @@ const en = {
   "shortcuts.enter": "Open selected gallery",
 
   // command palette
-  "palette.placeholder": "Search routes and recent galleries...",
+  "palette.placeholder": "Pages, recent galleries or a gallery link...",
   "palette.noResults": "No results",
   "palette.recent": "Recent gallery",
+  "palette.openGallery": "Open this gallery",
 
   // theme toggle / account button
   "theme.toLight": "Switch to light theme",
@@ -644,6 +647,7 @@ const en = {
 
   // rating hearts
   "rating.title": "Rate this gallery",
+  "rating.rate": "Rate",
   "rating.submit": "Submit rating",
   "rating.outOf": "Rated {n} out of 5",
   "rating.yourRating": "Your rating: {n} / 5",
@@ -875,6 +879,7 @@ const zh: Record<TKey, string> = {
   "link.copied": "链接已复制",
   "link.share": "分享",
   "link.browser": "在浏览器中打开",
+  "link.none": "分享的内容中没有画廊链接",
   "menu.actions": "更多操作",
   "menu.favorite": "添加到收藏",
   "menu.moveFavorite": "移动或取消收藏",
@@ -919,6 +924,7 @@ const zh: Record<TKey, string> = {
   "reader.endDesc": "共 {n} 页，已经读完。",
   "reader.endBackToGallery": "返回画廊",
   "reader.endReadAgain": "重新阅读",
+  "reader.endMoreBy": "{name} 的更多作品",
   "reader.showControls": "显示阅读控制栏",
   "reader.hideControls": "隐藏阅读控制栏",
   "detail.continue": "从第 {n} 页继续阅读",
@@ -1204,9 +1210,10 @@ const zh: Record<TKey, string> = {
   "shortcuts.esc": "关闭对话框、退出阅读器",
   "shortcuts.enter": "打开选中的画廊",
 
-  "palette.placeholder": "搜索页面和最近的画廊…",
+  "palette.placeholder": "页面、最近的画廊或画廊链接…",
   "palette.noResults": "没有结果",
   "palette.recent": "最近的画廊",
+  "palette.openGallery": "打开此画廊",
 
   "theme.toLight": "切换到浅色主题",
   "theme.toDark": "切换到深色主题",
@@ -1246,6 +1253,7 @@ const zh: Record<TKey, string> = {
   "lock.dialog.remove": "关闭应用锁",
 
   "rating.title": "为画廊评分",
+  "rating.rate": "评分",
   "rating.submit": "提交评分",
   "rating.outOf": "5 分中 {n} 分",
   "rating.yourRating": "你的评分：{n} / 5",

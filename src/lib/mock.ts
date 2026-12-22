@@ -93,7 +93,7 @@ const RICH_COMMENTS: { text: string; lastEdited?: number }[] = [
   {
     text:
       'Check the artist\'s other works here: [url=https://example.org/shimura0404]shimura0404\'s page[/url]<br>' +
-      "Their older stuff is rougher but worth a look.",
+      "Their older stuff is rougher but worth a look, [url=https://e-hentai.org/g/1000014/0a1b2c3d4e/]this one[/url] first.",
   },
   {
     text:
@@ -658,8 +658,9 @@ export const mock = {
     saveFavorites(entries);
   },
 
-  async rateGallery(_gid: number, rating: number): Promise<{ rating: number }> {
+  async rateGallery(gid: number, rating: number): Promise<{ rating: number }> {
     await delay(100, 200);
+    getDetail(gid).myRating = rating;
     return { rating };
   },
 

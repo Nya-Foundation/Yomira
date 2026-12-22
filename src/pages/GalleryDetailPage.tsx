@@ -7,7 +7,6 @@ import {
   getFavoriteNote,
   getGalleryDetail,
   modifyFavoriteNote,
-  rateGallery,
   recordHistory,
   tagDbStatus,
   translateTags,
@@ -73,16 +72,6 @@ export function GalleryDetailPage() {
   const saveScroll = (top: number) => {
     try { sessionStorage.setItem(scrollKey, String(top)); } catch { /* Best effort. */ }
   };
-
-  const rateMutation = useToastedMutation({
-    mutationFn: (rating: number) => rateGallery(gidNum, token, rating),
-    successMessage: t("detail.ratingSubmitted"),
-    successDescription: (_result, rating) =>
-      t("rating.yourRating", { n: rating }),
-    errorMessage: t("detail.ratingFailed"),
-    invalidateKeys: [["gallery-detail", gidNum, token]],
-    onSuccess: () => setRatingOpen(false),
-  });
 
   const isFavorited = (query.data?.favoriteSlot ?? -1) >= 0;
   const signInQuery = useQuery({ queryKey: ["signin"], queryFn: checkSignIn });
@@ -173,13 +162,7 @@ export function GalleryDetailPage() {
             </div>
           </div>
 
-          <RatingDialog
-            open={ratingOpen}
-            onOpenChange={setRatingOpen}
-            initial={d.myRating}
-            pending={rateMutation.isPending}
-            onSubmit={rateMutation.mutate}
-          />
+          <RatingDialog open={ratingOpen} onOpenChange={setRatingOpen} gallery={d} />
 
           {d.newer && (
             <Link

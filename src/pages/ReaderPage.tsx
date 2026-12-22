@@ -198,9 +198,7 @@ function ReaderSession() {
       )}
       {atEnd && pageCount > 0 && (
         <EndOfGalleryCard
-          gid={gidNum}
-          token={token}
-          pageCount={pageCount}
+          gallery={detailQuery.data!}
           onRestart={() => setIndex(0)}
           onDismiss={() => setAtEnd(false)}
         />

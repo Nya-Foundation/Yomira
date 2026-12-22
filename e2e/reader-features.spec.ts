@@ -32,7 +32,7 @@ test("continuous mode scrolls with the keyboard instead of paging", async ({ pag
 });
 
 test("reaching the last page offers somewhere to go", async ({ page }) => {
-  await page.goto("/read/1/abc");
+  await page.goto("/read/1000001/486ef");
   const slider = page.getByRole("slider", { name: "Page", exact: true });
   await expect(slider).toHaveValue("0");
   const end = page.getByRole("group", { name: "End of gallery" });
@@ -47,6 +47,19 @@ test("reaching the last page offers somewhere to go", async ({ page }) => {
   await page.keyboard.press("j");
   await expect(end).toBeVisible();
   await expect(slider).toHaveValue(last);
+
+  await end.getByRole("button", { name: "Rate this gallery" }).click();
+  const rating = page.getByRole("dialog", { name: "Rate this gallery" });
+  await rating.getByRole("slider").press("End");
+  await rating.getByRole("button", { name: "Submit rating" }).click();
+  await expect(end.getByRole("button", { name: "Your rating: 5 / 5" })).toBeVisible();
+
+  await end.getByRole("button", { name: "Favorite" }).click();
+  await page.getByRole("menuitemradio").nth(2).click();
+  await expect(end.getByRole("button", { name: /^Favorited - / })).toBeVisible();
+
+  const more = end.getByRole("link", { name: /^More by / });
+  await expect(more).toHaveAttribute("href", /^\/\?search=(artist|group)%3A/);
 
   await end.getByRole("button", { name: "Read again" }).click();
   await expect(slider).toHaveValue("0");
