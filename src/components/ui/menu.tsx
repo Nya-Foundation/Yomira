@@ -52,12 +52,14 @@ export function MenuTitle({ children }: { children: ReactNode }) {
   return <p className="truncate px-3 pb-1.5 pt-1 text-caption text-faint-foreground">{children}</p>;
 }
 
-export function MenuItem({ icon, checked, danger, keepOpen, onSelect, children }: {
+export function MenuItem({ icon, checked, danger, keepOpen, autoFocus, onSelect, children }: {
   icon?: ReactNode;
   /** Set on every item of a one-of-many choice. */
   checked?: boolean;
   danger?: boolean;
   keepOpen?: boolean;
+  /** For the first item of a menu that replaces another, which took the focus with it. */
+  autoFocus?: boolean;
   onSelect: () => void;
   children: ReactNode;
 }) {
@@ -65,6 +67,7 @@ export function MenuItem({ icon, checked, danger, keepOpen, onSelect, children }
   return (
     <button
       type="button"
+      autoFocus={autoFocus}
       role={checked === undefined ? "menuitem" : "menuitemradio"}
       aria-checked={checked}
       onClick={() => {

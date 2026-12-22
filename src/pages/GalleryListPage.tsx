@@ -470,7 +470,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
             showsContinue ? <ContinueReading />
               : isSearch && total > 0 && (
                 <p className="px-4 pt-3 text-caption text-faint-foreground tabular-nums">
-                  {t("list.resultCount", { n: total.toLocaleString(currentLocale()) })}
+                  {total === 1 ? t("list.oneResult") : t("list.resultCount", { n: total.toLocaleString(currentLocale()) })}
                 </p>
               )
           }

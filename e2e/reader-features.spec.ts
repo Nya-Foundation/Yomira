@@ -93,14 +93,14 @@ test("fit-width fills the width in both modes", async ({ page }) => {
   expect(widths.img).toBe(widths.box);
 });
 
-/** Every third demo page becomes a tall strip and every third a landscape spread. */
-async function mixedPageShapes(page: Page) {
+/** Every third demo page becomes a tall strip and every third a landscape spread, from `first` on. */
+async function mixedPageShapes(page: Page, first = 0) {
   await page.route("**/src/lib/mock/artwork.ts*", async (route) => {
     const response = await route.fetch();
     const body = (await response.text()).replace(
       /export function demoPage\([^)]*\)\s*\{/,
       `$&
-        const [w, h] = [[800, 1130], [800, 6000], [1600, 900]][index % 3];
+        const [w, h] = [[800, 1130], [800, 6000], [1600, 900]][(index + ${first}) % 3];
         return "data:image/svg+xml," + encodeURIComponent(\`<svg xmlns="http://www.w3.org/2000/svg" width="\${w}" height="\${h}"/>\`);`,
     );
     await route.fulfill({ response, body });
@@ -191,6 +191,42 @@ test("a zoomed page stops at its edges, and a double tap zooms in and out", asyn
 
   await page.mouse.dblclick(...middle);
   await expect.poll(zoom).toBe(1);
+});
+
+test("a double tap in fit-width zooms around the point tapped", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem("exviewer.settings", JSON.stringify({ readerFit: "width" })));
+  await page.goto("/read/1/abc");
+  const image = page.getByRole("img", { name: "Page 1", exact: true });
+  await expect(image).toBeVisible();
+  const before = (await image.boundingBox())!;
+  // Shorter than the screen, where the scroller is taller than the page in it.
+  expect(before.height).toBeLessThan(700);
+  const at = { x: before.x + before.width / 2, y: before.y + before.height / 2 };
+  await page.mouse.dblclick(at.x, at.y);
+  await expect.poll(async () => (await image.boundingBox())!.width).toBeCloseTo(before.width * 2.5, 0);
+  const after = (await image.boundingBox())!;
+  expect(Math.abs(after.y + after.height / 2 - at.y)).toBeLessThan(3);
+  expect(Math.abs(after.x + after.width / 2 - at.x)).toBeLessThan(3);
+});
+
+test("the end of a tall last page is not announced before it has loaded", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() =>
+    localStorage.setItem("exviewer.settings", JSON.stringify({ readerMode: "continuous", readerFit: "width", readerPreloadCount: 0 })));
+  await mixedPageShapes(page, 2);
+  await page.goto("/read/1/abc");
+  const slider = page.getByRole("slider", { name: "Page", exact: true });
+  await expect(slider).toHaveValue("0");
+  const count = Number(await slider.getAttribute("max")) + 1;
+
+  await page.locator("[data-reader-zoom]").evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  const last = page.getByRole("img", { name: `Page ${count}`, exact: true });
+  await expect.poll(() => last.evaluate((el) => el.clientHeight)).toBe(2925);
+  const end = page.getByRole("group", { name: "End of gallery" });
+  await expect(end).toBeHidden();
+  await page.locator("[data-reader-zoom]").evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await expect(end).toBeVisible();
 });
 
 test("continuous mode hides the controls on a tap and scrolls sideways when zoomed", async ({ page }) => {

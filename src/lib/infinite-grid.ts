@@ -16,7 +16,9 @@ export function dropLists(client: QueryClient) {
 }
 
 /** Changes loaded lists where they stand, dropping the galleries `edit` turns to null. */
-export function editLists(client: QueryClient, edit: (gallery: GalleryInfo) => GalleryInfo | null) {
+export async function editLists(client: QueryClient, edit: (gallery: GalleryInfo) => GalleryInfo | null) {
+  // A next page on its way would bring the unedited rows back. The grid asks for it again.
+  await client.cancelQueries({ queryKey: ["gallery-list"], predicate: ({ state }) => state.data !== undefined });
   client.setQueriesData<InfiniteData<GalleryListResponse>>({ queryKey: ["gallery-list"] }, (list) => list && {
     ...list,
     pages: list.pages.map((page) => ({ ...page, galleries: page.galleries.flatMap((gallery) => edit(gallery) ?? []) })),

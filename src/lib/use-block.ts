@@ -22,7 +22,7 @@ export function useBlock() {
     onSuccess: ({ id }, { type, content }) => {
       // A list row does not say which tags it has, so only a fresh list can leave them out.
       if (type === "tag") dropLists(queryClient);
-      else editLists(queryClient, (gallery) => (gallery.uploader === content ? null : gallery));
+      else void editLists(queryClient, (gallery) => (gallery.uploader === content ? null : gallery));
       toast.success(t("block.done", { name: content }), t("block.doneDesc"), {
         label: t("common.undo"),
         onSelect: () => undo.mutate(id),

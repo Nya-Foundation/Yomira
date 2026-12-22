@@ -147,7 +147,7 @@ function ReaderSession() {
       </div>
     );
   }
-  if (detailQuery.isError || pageCount === 0) {
+  if (pageCount === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 bg-background px-6 text-center">
         <p role="alert" className="max-w-sm text-small text-muted-foreground">

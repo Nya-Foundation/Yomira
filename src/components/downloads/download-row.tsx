@@ -145,7 +145,7 @@ function RowActions({ entry, labels, onRemove, onAssignLabel }: DownloadRowProps
 
   if (labelling) {
     return [null, ...labels].map((label) => (
-      <MenuItem key={label ?? ""} checked={entry.label === label} onSelect={() => onAssignLabel(label)}>
+      <MenuItem key={label ?? ""} checked={entry.label === label} autoFocus={entry.label === label} onSelect={() => onAssignLabel(label)}>
         {label ?? t("downloads.noLabel")}
       </MenuItem>
     ));

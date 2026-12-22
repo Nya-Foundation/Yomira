@@ -57,4 +57,8 @@ test("favorites can be searched, and going back keeps the search and the collect
   await expect(page.getByRole("searchbox", { name: "Search favorites" })).toHaveValue("orchard");
   await expect(page.getByRole("button", { name: /^To read/ })).toHaveAttribute("aria-pressed", "true");
   await expect(cards).toHaveCount(1);
+
+  await page.getByRole("link", { name: "Favorites", exact: true }).click();
+  await expect(page.getByRole("searchbox", { name: "Search favorites" })).toHaveValue("");
+  await expect(cards).toHaveCount(3);
 });

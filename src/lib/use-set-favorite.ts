@@ -21,7 +21,7 @@ export function useSetFavorite() {
     onSuccess: (_data, { gallery: { gid, token }, slot }) => {
       queryClient.setQueryData<GalleryDetail>(["gallery-detail", gid, token], (old) => old && { ...old, favoriteSlot: slot });
       if (slot < 0) queryClient.removeQueries({ queryKey: ["favorite-note", gid] });
-      editLists(queryClient, (item) => (item.gid === gid ? { ...item, favoriteSlot: slot } : item));
+      void editLists(queryClient, (item) => (item.gid === gid ? { ...item, favoriteSlot: slot } : item));
     },
   });
 }

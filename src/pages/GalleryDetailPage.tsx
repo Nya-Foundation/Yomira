@@ -86,7 +86,9 @@ export function GalleryDetailPage() {
     retry: 0,
   });
   const [favNoteOpen, setFavNoteOpen] = useState(false);
-  const [favNoteDraft, setFavNoteDraft] = useState("");
+  /** Null until edited, so a note that arrives after the dialog opens is what gets shown and saved. */
+  const [favNoteDraft, setFavNoteDraft] = useState<string | null>(null);
+  const favNote = favNoteDraft ?? favNoteQuery.data ?? "";
   const favNoteMutation = useToastedMutation({
     mutationFn: (note: string) => modifyFavoriteNote(gidNum, token, note),
     successMessage: t("detail.favNoteSaved"),
@@ -120,7 +122,7 @@ export function GalleryDetailPage() {
     translationByTag.get(`${namespace}:${name}`) ?? null;
 
   if (query.isLoading && !preview) return <DetailSkeleton />;
-  if (query.isError || (!query.data && !preview)) {
+  if (!query.data && (query.isError || !preview)) {
     return (
       <div className="p-6">
         <QueryError error={query.error} onRetry={() => void query.refetch()} />
@@ -189,7 +191,7 @@ export function GalleryDetailPage() {
               gallery={d}
               slot={d.favoriteSlot}
               onEditNote={() => {
-                setFavNoteDraft(favNoteQuery.data ?? "");
+                setFavNoteDraft(null);
                 setFavNoteOpen(true);
               }}
             />
@@ -204,12 +206,12 @@ export function GalleryDetailPage() {
         <FavoriteNoteDialog
           open={favNoteOpen}
           onOpenChange={setFavNoteOpen}
-          draft={favNoteDraft}
+          draft={favNote}
           status={favNoteQuery.isPending ? "loading" : favNoteQuery.isError ? "error" : "ready"}
           onRetry={() => void favNoteQuery.refetch()}
           onDraftChange={setFavNoteDraft}
           saving={favNoteMutation.isPending}
-          onSave={() => favNoteMutation.mutate(favNoteDraft.trim())}
+          onSave={() => favNoteMutation.mutate(favNote.trim())}
         />
 
         <DownloadOptionsSection

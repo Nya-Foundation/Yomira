@@ -58,6 +58,11 @@ export function FavoritesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 
+  // The navigation leads back to this page without its search.
+  useEffect(() => {
+    setSearchInput((typed) => (typed.trim() === view.search ? typed : view.search));
+  }, [view.search]);
+
   return (
     <div className="flex h-full flex-col">
       <PageToolbar>

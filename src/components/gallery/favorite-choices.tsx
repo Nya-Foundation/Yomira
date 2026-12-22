@@ -18,6 +18,7 @@ export function FavoriteChoices({ slot, onPick, onEditNote }: {
         <MenuItem
           key={i}
           checked={i === slot}
+          autoFocus={i === Math.max(slot, 0)}
           onSelect={() => i !== slot && onPick(i)}
           icon={<span className="size-2.5 rounded-full" style={{ backgroundColor: favoriteSlotColor(i) }} />}
         >

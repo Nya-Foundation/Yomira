@@ -199,8 +199,9 @@ export function ContinuousReader({
         onIndexChange(current);
       }
     }
-    if (atEnd) onReachedEnd();
-  }, [offsets, pageCount, onIndexChange, onReachedEnd, controlsVisible, toolbarH]);
+    // Until the last page loads, its end is only a guess.
+    if (atEnd && ratios[pageCount - 1]) onReachedEnd();
+  }, [offsets, ratios, pageCount, onIndexChange, onReachedEnd, controlsVisible, toolbarH]);
 
   // Toggling the chrome changes the top padding, which would otherwise slide
   // the page the reader is looking at by the height of the bar.

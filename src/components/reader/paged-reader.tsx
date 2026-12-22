@@ -103,9 +103,10 @@ export function PagedReader({
     const anchor = scrollAnchor.current;
     const scroller = pageScrollRef.current;
     scrollAnchor.current = null;
-    if (!anchor || !scroller) return;
+    const page = imageRef.current;
+    if (!anchor || !scroller || !page) return;
     scroller.scrollLeft = anchor.left * scroller.scrollWidth - anchor.x;
-    scroller.scrollTop = anchor.top * scroller.scrollHeight - anchor.y;
+    scroller.scrollTop = anchor.top * page.offsetHeight - anchor.y;
   }, [zoom]);
 
   /** Zoom around a point on the screen, or around the middle. */
@@ -114,14 +115,16 @@ export function PagedReader({
       const scroller = pageScrollRef.current;
       const box = (scroller ?? surfaceRef.current)?.getBoundingClientRect();
       if (!box) return;
-      if (scroller) {
+      const page = imageRef.current;
+      if (scroller && page) {
         const x = at ? at.x - box.left : box.width / 2;
         const y = at ? at.y - box.top : box.height / 2;
         scrollAnchor.current = {
           x,
           y,
           left: (scroller.scrollLeft + x) / scroller.scrollWidth,
-          top: (scroller.scrollTop + y) / scroller.scrollHeight,
+          // Not the scroll height, which is the screen's when the page is shorter.
+          top: (scroller.scrollTop + y) / page.offsetHeight,
         };
       }
       const x = at ? at.x - (box.left + box.width / 2) : 0;
