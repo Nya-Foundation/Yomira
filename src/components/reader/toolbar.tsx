@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { NavigationControls } from "../layout/navigation-controls";
 import { useT } from "../../lib/i18n";
+import { useSettings } from "../../lib/settings";
 import { Button } from "../ui/button";
 import { Slider } from "../ui/slider";
 import { Tooltip } from "../ui/tooltip";
@@ -49,6 +50,7 @@ export function ReaderToolbar({
   onHeight?: (height: number) => void;
 }) {
   const t = useT();
+  const direction = useSettings((s) => s.settings.readerDirection);
   // Every intermediate value of a drag would reserve its own throttled page
   // request, leaving the page actually released on at the back of the queue.
   // The scrubbed value is shown live and committed once, on release.
@@ -69,9 +71,10 @@ export function ReaderToolbar({
     if (scrub !== null && scrub !== index) onIndexChange(scrub);
     setScrub(null);
   };
+  // A tap on the page brings the controls back; this is the way in for the keyboard and screen readers.
   if (hidden) return (
     <button onClick={() => setHidden(false)} aria-label={t("reader.showControls")}
-      className="absolute right-3 top-3 z-30 flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-foreground">
+      className="pointer-events-none absolute right-3 top-3 z-30 flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-foreground opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100">
       <ChevronDown size={20} />
     </button>
   );
@@ -109,13 +112,13 @@ export function ReaderToolbar({
         )}
         <Button variant="ghost" size="icon" className="min-h-[44px] min-w-[44px]" onClick={() => setHidden(true)} aria-label={t("reader.hideControls")}><ChevronUp size={20} /></Button>
       </div>
-      <div className="flex min-h-10 items-center gap-3 px-4 pb-2">
-        <Button variant="ghost" size="icon" disabled={index === 0} onClick={() => onIndexChange(index - 1)} aria-label={t("reader.prevPage")}><ChevronLeft size={16} /></Button>
+      <div dir={direction} className="flex min-h-10 items-center gap-3 px-4 pb-2">
+        <Button variant="ghost" size="icon" disabled={index === 0} onClick={() => onIndexChange(index - 1)} aria-label={t("reader.prevPage")}><ChevronLeft size={16} className="rtl:-scale-x-100" /></Button>
         <Slider className="min-w-0 flex-1" min={0} max={Math.max(pageCount - 1, 1)} value={shown}
           onChange={(e) => setScrub(Number(e.target.value))}
           onPointerUp={commit} onKeyUp={commit} onBlur={commit}
           aria-label={t("reader.page")} />
-        <Button variant="ghost" size="icon" disabled={index === pageCount - 1} onClick={() => onIndexChange(index + 1)} aria-label={t("reader.nextPage")}><ChevronRight size={16} /></Button>
+        <Button variant="ghost" size="icon" disabled={index === pageCount - 1} onClick={() => onIndexChange(index + 1)} aria-label={t("reader.nextPage")}><ChevronRight size={16} className="rtl:-scale-x-100" /></Button>
       </div>
     </div>
   );

@@ -23,6 +23,7 @@ export function ContinuousReader({
   pageCount,
   onIndexChange,
   onReachedEnd,
+  onToggleControls,
   fit,
 }: {
   controlsVisible: boolean;
@@ -33,6 +34,7 @@ export function ContinuousReader({
   pageCount: number;
   onIndexChange: (i: number) => void;
   onReachedEnd: () => void;
+  onToggleControls: () => void;
   fit: "page" | "width";
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -137,6 +139,7 @@ export function ContinuousReader({
   const lastIndexRef = useRef(index);
   /** The last known offset. The browser clamps the live one when the strip shrinks. */
   const topRef = useRef(0);
+  const leftRef = useRef(0);
   const placeAt = useCallback((top: number) => {
     const el = scrollRef.current;
     if (!el) return;
@@ -152,6 +155,15 @@ export function ContinuousReader({
     if (pageW <= 0) return;
     const placed = placedRef.current;
     placedRef.current = { offsets, pageW };
+    const el = scrollRef.current;
+    if (el && placed && placed.pageW !== pageW) {
+      // Zoom grows from the middle of the screen, not from the left edge.
+      const middle = el.clientWidth / 2;
+      const margin = (page: number) => Math.max(0, middle - page / 2);
+      el.scrollLeft =
+        (leftRef.current + middle - margin(placed.pageW)) * (pageW / placed.pageW) + margin(pageW) - middle;
+      leftRef.current = el.scrollLeft;
+    }
     if (!placed || index !== lastIndexRef.current) {
       lastIndexRef.current = index;
       goingUpRef.current = false;
@@ -169,6 +181,7 @@ export function ContinuousReader({
   const onScroll = useCallback(() => {
     const el = scrollRef.current;
     if (!el || !placedRef.current) return;
+    leftRef.current = el.scrollLeft;
     const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
     // Placing a short page can leave the next one mid-screen, so only the
     // reader's own scrolling changes the page.
@@ -208,7 +221,10 @@ export function ContinuousReader({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      style={{ paddingTop: controlsVisible ? toolbarH : 0, touchAction: "pan-y" }}
+      onClick={(e) => {
+        if (!(e.target as Element).closest("button, a")) onToggleControls();
+      }}
+      style={{ paddingTop: controlsVisible ? toolbarH : 0, touchAction: pageW > width ? "pan-x pan-y" : "pan-y" }}
       className="min-h-0 flex-1 overflow-auto [overflow-anchor:none]"
     >
       <div

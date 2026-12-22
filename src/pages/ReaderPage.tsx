@@ -153,6 +153,8 @@ function ReaderSession() {
     );
   }
 
+  const toggleControls = () => setControlsVisible((visible) => !visible);
+
   return (
     <div className="relative flex h-full flex-col">
       <ReaderToolbar
@@ -171,7 +173,7 @@ function ReaderSession() {
         offlineStatus={offline && detailQuery.data && "availablePages" in detailQuery.data ? t("reader.offlineStatus", { a: detailQuery.data.availablePages.length, b: pageCount }) : undefined}
       />
       {readerMode === "paged" ? (
-        <PagedReader controlsVisible={controlsVisible} toolbarH={toolbarH} gid={gidNum} token={token} index={index} pageCount={pageCount} go={go} fit={readerFit} onToggleControls={() => setControlsVisible((v) => !v)} />
+        <PagedReader controlsVisible={controlsVisible} toolbarH={toolbarH} gid={gidNum} token={token} index={index} pageCount={pageCount} go={go} fit={readerFit} onToggleControls={toggleControls} />
       ) : (
         <ContinuousReader
           controlsVisible={controlsVisible}
@@ -183,6 +185,7 @@ function ReaderSession() {
           onIndexChange={setIndex}
           fit={readerFit}
           onReachedEnd={() => setAtEnd(true)}
+          onToggleControls={toggleControls}
         />
       )}
       {atEnd && pageCount > 0 && (

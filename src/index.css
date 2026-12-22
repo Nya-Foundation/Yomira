@@ -313,11 +313,12 @@ button:focus-visible { opacity: 1; }
   background: transparent;
   cursor: pointer;
 }
+[dir="rtl"] .app-slider { --slider-side: left; }
 .app-slider::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 9999px;
   background: linear-gradient(
-    to right,
+    to var(--slider-side, right),
     var(--color-accent) var(--slider-pct),
     var(--color-surface-2) var(--slider-pct)
   );
@@ -326,7 +327,7 @@ button:focus-visible { opacity: 1; }
   height: 4px;
   border-radius: 9999px;
   background: linear-gradient(
-    to right,
+    to var(--slider-side, right),
     var(--color-accent) var(--slider-pct),
     var(--color-surface-2) var(--slider-pct)
   );

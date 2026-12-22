@@ -148,3 +148,74 @@ test("fit-width scrolls a tall page before the wheel turns it", async ({ page })
   await expect.poll(top).toBeLessThan(500);
   await expect(slider).toHaveValue("3");
 });
+
+test("a zoomed page stops at its edges, and a double tap zooms in and out", async ({ page }) => {
+  await page.goto("/read/1/abc");
+  const image = page.getByRole("img", { name: "Page 1", exact: true });
+  const slider = page.getByRole("slider", { name: "Page", exact: true });
+  await expect(image).toBeVisible();
+  const surface = (await page.locator("[data-reader-surface]").boundingBox())!;
+  const middle = [surface.x + surface.width / 2, surface.y + surface.height / 2] as const;
+  const zoom = () => image.evaluate((el) => Number(el.style.transform.match(/scale\((.+)\)/)![1]));
+
+  await page.mouse.dblclick(...middle);
+  await expect.poll(zoom).toBe(2.5);
+  // The first of the two taps must not also toggle the controls.
+  await page.waitForTimeout(400);
+  await expect(slider).toBeVisible();
+
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.move(middle[0], surface.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(middle[0] + 300, surface.y + 800, { steps: 4 });
+    await page.mouse.up();
+  }
+  await page.waitForTimeout(200);
+  const box = (await image.boundingBox())!;
+  const bar = (await slider.locator("..").boundingBox())!;
+  expect(box.y).toBeLessThanOrEqual(bar.y + bar.height + 2);
+  expect(box.y + box.height).toBeGreaterThanOrEqual(surface.y + surface.height);
+
+  await page.mouse.dblclick(...middle);
+  await expect.poll(zoom).toBe(1);
+});
+
+test("continuous mode hides the controls on a tap and scrolls sideways when zoomed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(continuous);
+  await page.goto("/read/1/abc?p=2");
+  const slider = page.getByRole("slider", { name: "Page", exact: true });
+  const strip = page.locator("[data-reader-zoom]");
+  await expect(slider).toHaveValue("2");
+  await strip.click({ position: { x: 195, y: 500 } });
+  await expect(slider).toBeHidden();
+  await strip.click({ position: { x: 195, y: 500 } });
+  await expect(slider).toBeVisible();
+  await expect(slider).toHaveValue("2");
+
+  await expect(strip).toHaveCSS("touch-action", "pan-y");
+  for (let i = 0; i < 10; i++) await page.keyboard.press("Control+=");
+  await expect(strip).toHaveAttribute("data-reader-zoom", "2");
+  await expect(strip).toHaveCSS("touch-action", "pan-x pan-y");
+  // Zooming keeps the middle of the page in the middle of the screen.
+  const { left, room } = await strip.evaluate((el) => ({ left: el.scrollLeft, room: el.scrollWidth - el.clientWidth }));
+  expect(room).toBeGreaterThan(200);
+  expect(Math.abs(left - room / 2)).toBeLessThanOrEqual(2);
+});
+
+test("right-to-left reading flips the toolbar with the page edges", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("exviewer.settings", JSON.stringify({ readerDirection: "rtl" })));
+  await page.goto("/read/1/abc?p=4");
+  const slider = page.getByRole("slider", { name: "Page", exact: true });
+  await expect(slider).toHaveValue("4");
+  const bar = slider.locator("..");
+  const next = bar.getByRole("button", { name: "Next page" });
+  expect((await next.boundingBox())!.x).toBeLessThan((await slider.boundingBox())!.x);
+  await next.click();
+  await expect(slider).toHaveValue("5");
+  // The start of the gallery is on the right.
+  const track = (await slider.boundingBox())!;
+  await page.mouse.click(track.x + track.width - 4, track.y + track.height / 2);
+  await expect(slider).toHaveValue("0");
+});
