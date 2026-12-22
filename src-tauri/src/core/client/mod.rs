@@ -338,7 +338,7 @@ impl EhClient {
         }
         if status >= StatusCode::BAD_REQUEST {
             let body = response.text().await.unwrap_or_default();
-            return Err(EhError::HttpStatus(status.as_u16(), snippet(&body)));
+            return Err(status_error(status, &body));
         }
         Ok(response)
     }
@@ -433,10 +433,14 @@ impl EhClient {
             }
         }
 
+        let image_url = data
+            .image_url
+            .ok_or_else(|| EhError::Parse("gallery page has no image URL".into()))?;
+        if parser::is_509_url(&image_url) {
+            return Err(EhError::Image509);
+        }
         Ok(ResolvedPage {
-            image_url: data
-                .image_url
-                .ok_or_else(|| EhError::Parse("gallery page has no image URL".into()))?,
+            image_url,
             referer: url,
             ptoken,
             skip_key: data.skip_hath_key,
@@ -858,11 +862,19 @@ fn snippet(body: &str) -> String {
     }
 }
 
+/// The site explains a removed gallery on a 404 page, which is not worth retrying.
+fn status_error(status: StatusCode, body: &str) -> EhError {
+    match parser::parse_site_notice(body) {
+        Some(notice) => EhError::Eh(notice),
+        None => EhError::HttpStatus(status.as_u16(), snippet(body)),
+    }
+}
+
 async fn check_status(response: Response) -> Result<Response, EhError> {
     let status = response.status();
     if status >= StatusCode::BAD_REQUEST {
         let body = response.text().await.unwrap_or_default();
-        return Err(EhError::HttpStatus(status.as_u16(), snippet(&body)));
+        return Err(status_error(status, &body));
     }
     Ok(response)
 }

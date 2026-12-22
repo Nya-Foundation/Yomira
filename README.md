@@ -30,7 +30,9 @@ legal age in their jurisdiction.
   with notes, newer and previous versions, torrents and archive downloads. Tags
   can be shown in Chinese. Right-click or hold a card or a tag for its actions.
 - **Links.** A gallery link opens in Yomira from the search box, the command
-  palette, a comment and, on Android, from other applications.
+  palette, a comment and, on Android, when shared from another application.
+  To have Android 12 or later open tapped links in Yomira, allow them under
+  *Open by default* in the app's system settings.
 - **Read.** Paged and continuous modes, right-to-left reading, fit to page or
   width, fullscreen, zoom and pan, configurable preloading and a saved reading
   position.

@@ -359,6 +359,8 @@ fn image_509_heuristic() {
     assert!(is_509_image("image/gif", &[0u8; 512]));
     assert!(!is_509_image("image/gif", &[0u8; 2048]));
     assert!(!is_509_image("image/jpeg", &[0u8; 512]));
+    assert!(is_509_url("https://e-hentai.org/img/509.gif"));
+    assert!(!is_509_url("https://example.org/h/page-509.gif"));
 }
 
 // ---------------------------------------------------------------------

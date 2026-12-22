@@ -9,6 +9,20 @@ fn body_errors_detect_ip_ban() {
 }
 
 #[test]
+fn a_removed_gallery_reports_the_sites_reason_and_is_not_retried() {
+    let page = r#"<div class="d">
+<p>This gallery is unavailable due to a claim by A &amp; B.<br />Sorry about that.</p>
+</div>"#;
+    let gone = status_error(StatusCode::NOT_FOUND, page);
+    assert!(!gone.is_transient());
+    assert_eq!(
+        gone.to_string(),
+        "eh error: This gallery is unavailable due to a claim by A & B."
+    );
+    assert!(status_error(StatusCode::BAD_GATEWAY, "<h1>Bad gateway</h1>").is_transient());
+}
+
+#[test]
 fn image_lookup_form_fields_match_the_original() {
     // All toggles on: file part aside, the original EhEngine.imageSearch
     // adds fs_similar/fs_covers/fs_exp ("on") then f_sfile=File Search.

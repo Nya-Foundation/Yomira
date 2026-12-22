@@ -38,8 +38,14 @@ export function useAndroid() {
       const text = android()?.takeLink();
       if (!text) return;
       const gallery = parseGalleryLink(text);
-      if (gallery) navigate(galleryPath(gallery));
-      else toast.error(t("link.none"));
+      if (!gallery) {
+        toast.error(t("link.none"));
+        return;
+      }
+      for (const dialog of document.querySelectorAll("dialog[open]")) {
+        dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+      }
+      navigate(galleryPath(gallery));
     };
     open();
     window.addEventListener("yomira:open", open);

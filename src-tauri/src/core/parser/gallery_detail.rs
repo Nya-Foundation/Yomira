@@ -27,7 +27,7 @@ use super::{
 };
 
 static PATTERN_ERROR: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"<div class="d">\s*<p>([^<]+)</p>"#).unwrap());
+    LazyLock::new(|| Regex::new(r#"<div class="d">\s*<p>([^<]+)"#).unwrap());
 static PATTERN_DETAIL: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
         r#"(?s)var gid = (\d+);.+?var token = "([a-f0-9]+)";.+?var apiuid = ([-\d]+);.+?var apikey = "([a-f0-9]+)""#,
@@ -115,6 +115,12 @@ pub fn parse_gallery_detail_url(url: &str) -> Option<GalleryDetailUrl> {
     })
 }
 
+/// The reason the site gives in place of a page, such as a removed gallery's.
+pub fn parse_site_notice(body: &str) -> Option<String> {
+    let notice = PATTERN_ERROR.captures(body)?;
+    Some(unescape_xml(notice[1].trim()))
+}
+
 /// Parse a full gallery detail page (port of `GalleryDetailParser.parse`).
 pub fn parse_gallery_detail(body: &str) -> Result<GalleryDetail, EhError> {
     if body.contains(OFFENSIVE_STRING) {
@@ -128,8 +134,8 @@ pub fn parse_gallery_detail(body: &str) -> Result<GalleryDetail, EhError> {
     if body.contains(UNAVAILABLE_STRING) {
         return Err(EhError::Eh("this gallery is unavailable".to_string()));
     }
-    if let Some(m) = PATTERN_ERROR.captures(body) {
-        return Err(EhError::Eh(m[1].trim().to_string()));
+    if let Some(notice) = parse_site_notice(body) {
+        return Err(EhError::Eh(notice));
     }
 
     let document = Html::parse_document(body);

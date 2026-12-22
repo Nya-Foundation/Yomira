@@ -46,8 +46,11 @@ test("Android opens links the app is started with or sent", async ({ page }) => 
   await page.goto("/");
   await expect(page).toHaveURL(PATH);
 
+  await page.keyboard.press("Control+k");
+  await expect(page.locator("dialog[open]")).toHaveCount(1);
   await openLink(page, "A shared title\nhttps://e-hentai.org/g/1000014/0a1b2c3d4e/");
   await expect(page).toHaveURL("/gallery/1000014/0a1b2c3d4e");
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
   await openLink(page, "https://example.org/");
   await expect(page.getByText("There is no gallery link in what you shared")).toBeVisible();
   await expect(page).toHaveURL("/gallery/1000014/0a1b2c3d4e");

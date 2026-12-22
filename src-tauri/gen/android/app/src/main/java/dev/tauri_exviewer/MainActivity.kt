@@ -17,8 +17,11 @@ class MainActivity : TauriActivity() {
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
-    this.webView = webView
-    webView.addJavascriptInterface(Bridge(), "YomiraAndroid")
+    // The sign-in window is a web view of this activity too, and shows a remote page.
+    if ((webView as RustWebView).id == "main") {
+      this.webView = webView
+      webView.addJavascriptInterface(Bridge(), "YomiraAndroid")
+    }
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
       override fun handleOnBackPressed() {
         webView.evaluateJavascript(
@@ -51,7 +54,7 @@ class MainActivity : TauriActivity() {
 
   private fun linkIn(intent: Intent): String? = when (intent.action) {
     Intent.ACTION_VIEW -> intent.dataString
-    Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
+    Intent.ACTION_SEND -> intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
     else -> null
   }
 

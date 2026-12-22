@@ -86,6 +86,12 @@ pub fn parse_gallery_page(body: &str, ptoken: &str) -> Result<GalleryPageData, E
     Ok(result)
 }
 
+/// Whether an image address is the picture served in place of a page once the
+/// image limit is reached.
+pub fn is_509_url(url: &str) -> bool {
+    url.ends_with("/509.gif") || url.ends_with("/509s.gif")
+}
+
 /// Heuristic 509-image detection for image byte responses: the EH limit
 /// placeholder is a tiny GIF (a few hundred bytes). Kept as a separate,
 /// testable function shared with image fetching.

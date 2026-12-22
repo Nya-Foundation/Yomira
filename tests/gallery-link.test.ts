@@ -8,6 +8,8 @@ test("a gallery link is found in whatever text carries it", () => {
     "http://exhentai.org/g/123456/0a1b2c3d4e?p=2",
     "e-hentai.org/mpv/123456/0a1b2c3d4e/#page5",
     "  A title someone shared\nhttps://exhentai.org/g/123456/0a1b2c3d4e/ ",
+    "标题：https://e-hentai.org/g/123456/0a1b2c3d4e/",
+    "A title (https://e-hentai.org/g/123456/0a1b2c3d4e/)",
   ]) expect(parseGalleryLink(text)).toEqual(gallery);
   expect(parseGalleryLink(galleryUrl(gallery, "ex"))).toEqual(gallery);
 });
