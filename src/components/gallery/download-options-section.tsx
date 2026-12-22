@@ -2,12 +2,12 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Archive, Download } from "lucide-react";
 import {
-  downloadArchive,
+  addDownload,
   downloadTorrent,
   getArchiverInfo,
   getTorrentList,
 } from "../../lib/api";
-import type { ArchiveResolution } from "../../lib/types";
+import type { ArchiveOption, ArchiveResolution, ArchiverInfo } from "../../lib/types";
 import { useT } from "../../lib/i18n";
 import { formatBytes } from "../../lib/utils";
 import { useToastedMutation } from "../../lib/use-toasted-mutation";
@@ -53,10 +53,11 @@ export function DownloadOptionsSection({
     errorMessage: t("detail.torrentFailed"),
   });
   const archiveMutation = useToastedMutation({
-    mutationFn: (resolution: ArchiveResolution) => downloadArchive(gid, token, resolution),
-    successMessage: t("detail.archiveSaved"),
-    successDescription: (path) => path,
+    mutationFn: (resolution: ArchiveResolution) => addDownload(gid, token, null, resolution),
+    successMessage: t("detail.addedToDownloads"),
     errorMessage: t("detail.archiveFailed"),
+    invalidateKeys: [["downloads"]],
+    onSuccess: () => setArchiverOpen(false),
   });
 
   return (
@@ -120,41 +121,92 @@ export function DownloadOptionsSection({
           <div className="flex justify-center py-6">
             <Spinner />
           </div>
-        ) : archiverQuery.isError ? (
-          <p className="py-2 text-small text-danger">{t("detail.archiveFailed")}</p>
+        ) : archiverQuery.isError || !archiverQuery.data ? (
+          <p className="py-2 text-small text-danger">{t("detail.archiveLoadFailed")}</p>
         ) : (
-          <>
-            {archiverQuery.data && (
-              <p className="mb-4 text-base leading-6 text-muted-foreground">
-                {archiverQuery.data.costText}
-              </p>
-            )}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={archiveMutation.isPending}
-                onClick={() => archiveMutation.mutate("res")}
-              >
-                {archiveMutation.isPending && archiveMutation.variables === "res" && (
-                  <Spinner size={16} />
-                )}
-                {t("detail.downloadRes")}
-              </Button>
-              <Button
-                size="sm"
-                disabled={archiveMutation.isPending}
-                onClick={() => archiveMutation.mutate("org")}
-              >
-                {archiveMutation.isPending && archiveMutation.variables === "org" && (
-                  <Spinner size={16} />
-                )}
-                {t("detail.downloadOrg")}
-              </Button>
-            </div>
-          </>
+          <ArchiveChoice
+            info={archiverQuery.data}
+            pending={archiveMutation.isPending}
+            onDownload={(resolution) => archiveMutation.mutate(resolution)}
+          />
         )}
       </Dialog>
     </section>
+  );
+}
+
+const FREE = /^free!?$/i;
+
+/** The archives on offer; one that costs anything asks before it is bought. */
+function ArchiveChoice({
+  info,
+  pending,
+  onDownload,
+}: {
+  info: ArchiverInfo;
+  pending: boolean;
+  onDownload: (resolution: ArchiveResolution) => void;
+}) {
+  const t = useT();
+  const [confirming, setConfirming] = useState<ArchiveOption | null>(null);
+  const name = (resolution: ArchiveResolution) =>
+    t(resolution === "org" ? "detail.archiveOriginal" : "detail.archiveResample");
+
+  if (confirming) {
+    return (
+      <>
+        <p className="text-base leading-6">
+          {t(confirming.resolution === "org" ? "detail.archiveConfirmOrg" : "detail.archiveConfirmRes", {
+            cost: confirming.cost,
+          })}
+        </p>
+        <p className="mt-2 text-small leading-5 text-muted-foreground">{t("detail.archiveConfirmNote")}</p>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <Button variant="outline" size="sm" onClick={() => setConfirming(null)} disabled={pending}>
+            {t("common.cancel")}
+          </Button>
+          <Button size="sm" onClick={() => onDownload(confirming.resolution)} disabled={pending}>
+            {pending && <Spinner size={16} />}
+            {t("detail.archiveBuy", { cost: confirming.cost })}
+          </Button>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <p className="text-small leading-5 text-muted-foreground">{t("detail.archiveIntro")}</p>
+      <ul className="mt-3 divide-y divide-border">
+        {info.options.map((option) => (
+          <li key={option.resolution} className="flex items-center gap-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-medium">{name(option.resolution)}</p>
+              <p className="text-caption text-faint-foreground">
+                {[option.size, option.cost].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              onClick={() => (FREE.test(option.cost) ? onDownload(option.resolution) : setConfirming(option))}
+              aria-label={`${t("detail.archiveDownload")} ${name(option.resolution)}`}
+            >
+              <Download size={16} />
+              {t("detail.archiveDownload")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {info.funds && (
+        <p className="mt-2 text-caption text-faint-foreground tabular-nums">
+          {t("detail.archiveFunds", {
+            gp: info.funds.gp.toLocaleString(),
+            credits: info.funds.credits.toLocaleString(),
+          })}
+        </p>
+      )}
+    </>
   );
 }

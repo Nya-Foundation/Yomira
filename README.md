@@ -32,8 +32,9 @@ legal age in their jurisdiction.
   width, fullscreen, zoom and pan, configurable preloading and a saved reading
   position.
 - **Download.** A persistent queue with pause, resume, retry, labels, search
-  and sorting. Saved pages open without the network, including galleries that
-  are only partly downloaded.
+  and sorting, page by page or as the site's archive for GP or credits. Saved
+  pages open without the network, including galleries that are only partly
+  downloaded. Your GP and credits show on the account page.
 - **Personalize.** Light and dark themes, English and Chinese, display scale
   and density, history, and blocking by title, uploader or tag.
 - **Lock.** An optional PIN on opening the app and on returning to it, with

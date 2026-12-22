@@ -15,6 +15,7 @@
 
 use std::collections::HashSet;
 use std::future::Future;
+use std::path::Path;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -47,6 +48,8 @@ pub struct FetchedImage {
     pub extension: String,
 }
 
+pub type Pending<'a, T> = Pin<Box<dyn Future<Output = Result<T, EhError>> + Send + 'a>>;
+
 /// The network seam of the download pipeline. Implemented by
 /// [`EhPageSource`] in production and by a mock in tests.
 pub trait PageSource: Send + Sync {
@@ -58,14 +61,33 @@ pub trait PageSource: Send + Sync {
         gid: u64,
         gtoken: &'a str,
         index: i32,
-    ) -> Pin<Box<dyn Future<Output = Result<ResolvedPage, EhError>> + Send + 'a>>;
+    ) -> Pending<'a, ResolvedPage>;
 
     /// Download the image bytes for a resolved page.
-    fn fetch_image<'a>(
+    fn fetch_image<'a>(&'a self, image_url: &'a str, referer: &'a str)
+        -> Pending<'a, FetchedImage>;
+
+    /// Unlock the gallery's archive at `resolution` ("org" or "res") and
+    /// return its download link. The first unlock spends GP or credits.
+    fn resolve_archive<'a>(
         &'a self,
-        image_url: &'a str,
-        referer: &'a str,
-    ) -> Pin<Box<dyn Future<Output = Result<FetchedImage, EhError>> + Send + 'a>>;
+        _gid: u64,
+        _gtoken: &'a str,
+        _resolution: &'a str,
+    ) -> Pending<'a, String> {
+        Box::pin(async { Err(EhError::Eh("archives are not available".into())) })
+    }
+
+    /// Download an archive into `part`, continuing after the bytes it holds.
+    fn fetch_archive<'a>(
+        &'a self,
+        _url: &'a str,
+        _part: &'a Path,
+        _cancel: &'a AtomicBool,
+        _on_progress: &'a (dyn Fn(u64, u64) + Send + Sync),
+    ) -> Pending<'a, ()> {
+        Box::pin(async { Err(EhError::Eh("archives are not available".into())) })
+    }
 }
 
 /// Production [`PageSource`] driving the shared [`EhClient`] (port of the
@@ -90,7 +112,7 @@ impl PageSource for EhPageSource {
         gid: u64,
         gtoken: &'a str,
         index: i32,
-    ) -> Pin<Box<dyn Future<Output = Result<ResolvedPage, EhError>> + Send + 'a>> {
+    ) -> Pending<'a, ResolvedPage> {
         Box::pin(crate::core::as_background(async move {
             // The page endpoint needs the page token (ptoken). The original
             // resolved it through the gtoken API, which now answers "Invalid
@@ -126,7 +148,7 @@ impl PageSource for EhPageSource {
         &'a self,
         image_url: &'a str,
         referer: &'a str,
-    ) -> Pin<Box<dyn Future<Output = Result<FetchedImage, EhError>> + Send + 'a>> {
+    ) -> Pending<'a, FetchedImage> {
         Box::pin(crate::core::as_background(async move {
             let (bytes, content_type) = self
                 .client
@@ -137,6 +159,33 @@ impl PageSource for EhPageSource {
                 extension: extension_from_content_type(&content_type),
             })
         }))
+    }
+
+    fn resolve_archive<'a>(
+        &'a self,
+        gid: u64,
+        gtoken: &'a str,
+        resolution: &'a str,
+    ) -> Pending<'a, String> {
+        Box::pin(crate::core::as_background(
+            self.client
+                .resolve_archive_download_url(gid, gtoken, resolution),
+        ))
+    }
+
+    fn fetch_archive<'a>(
+        &'a self,
+        url: &'a str,
+        part: &'a Path,
+        cancel: &'a AtomicBool,
+        on_progress: &'a (dyn Fn(u64, u64) + Send + Sync),
+    ) -> Pending<'a, ()> {
+        Box::pin(crate::core::as_background(self.client.download_resumable(
+            url,
+            part,
+            cancel,
+            on_progress,
+        )))
     }
 }
 

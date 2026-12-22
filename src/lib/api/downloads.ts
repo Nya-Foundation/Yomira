@@ -1,4 +1,4 @@
-import type { DownloadEntry } from "../types";
+import type { ArchiveResolution, DownloadEntry } from "../types";
 
 import { invokeOrThrow, isTauri, loadMock } from "./transport";
 
@@ -18,10 +18,17 @@ export async function listDownloads(): Promise<DownloadEntry[]> {
   return invokeOrThrow("list_downloads");
 }
 
-export async function addDownload(gid: number, token: string, label?: string | null): Promise<void> {
-  if (!isTauri()) return (await loadMock()).mock.addDownload(gid, token, label ?? null);
+/** With `archive`, the gallery comes down as the site's zip for GP or credits. */
+export async function addDownload(
+  gid: number,
+  token: string,
+  label?: string | null,
+  archive?: ArchiveResolution,
+): Promise<void> {
+  if (!isTauri()) return (await loadMock()).mock.addDownload(gid, token, label ?? null, archive);
   const args: Record<string, unknown> = { gid, token };
   if (label) args.label = label;
+  if (archive) args.archive = archive;
   return invokeOrThrow("add_download", args);
 }
 
