@@ -76,6 +76,9 @@ Downloaded galleries are readable from Downloads without the site.
 - The Android manifest, `MainActivity.kt`, Gradle scripts, wrapper and
   resources are tracked. Tauri regenerates machine-specific Gradle bindings,
   JNI libraries and Kotlin files, which nested `.gitignore` files exclude.
+- `MainActivity.kt` gives the page a `YomiraAndroid` object for sharing, opening
+  a browser, hiding the recent-apps preview and reading the link the app was
+  opened with. `src/lib/android.ts` declares and uses the same functions.
 - The README screenshots come from the demo. With `bun run dev` running,
   `node scripts/screenshots.mjs` recaptures all of them.
 - Build output, environment files, signing keys and profiling traces are not

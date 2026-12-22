@@ -69,8 +69,11 @@ There are three selection styles.
 - **1280px and wider:** a labeled sidebar, with account and settings at the
   bottom.
 - **768–1279px:** an icon rail with accessible names and hover titles.
-- **Below 768px:** a bottom bar with Home, Favorites, Downloads and More. More
-  holds every other destination. The bar never scrolls horizontally.
+- **Below 768px:** a bottom bar with Home, Favorites, History, Downloads and
+  More. More holds every other destination. The bar never scrolls horizontally.
+  Home, Popular, Watched and Toplist are tabs in the header instead of a title.
+- On a phone a list starts with covers: filters open in one sheet, and what
+  stands above the grid scrolls away with it.
 - The shell reserves the bottom bar and safe-area space once. Pages do not add
   their own bottom padding.
 - Each page owns one bounded scroll area. List pages give the grid the
@@ -83,8 +86,12 @@ There are three selection styles.
 
 ## Interaction
 
-- Use the shared Button, Input, Select, Sheet and Dialog components. Dialogs
-  make the page behind them inert, keep focus inside and restore it on close.
+- Use the shared Button, Input, Select, Menu, Sheet and Dialog components.
+  Dialogs make the page behind them inert, keep focus inside and restore it on
+  close.
+- A menu opens beside its button and becomes a bottom sheet on a phone. What a
+  right-click or a long press offers must also be reachable from a visible
+  control: iOS sends no long press.
 - Escape closes the current dialog. Global shortcuts do not act on the page
   under a dialog.
 - Tabs support the arrow keys, Home and End.
@@ -92,7 +99,8 @@ There are three selection styles.
   back. Nothing depends on mouse movement.
 - The reader's back action returns to the gallery page for online reading and
   to Downloads for offline reading.
-- Destructive actions ask for confirmation. Filters and navigation do not.
+- Destructive actions ask for confirmation, unless the message that reports
+  them offers Undo. Filters and navigation do not.
 - Touch targets must be at least 44px. Compact controls (chips, small buttons,
   segments) draw 36px tall on a touch screen and take the `tap-44` class, which
   extends the target to 44px invisibly. Two controls inside one chip get
