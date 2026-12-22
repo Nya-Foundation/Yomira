@@ -4,7 +4,7 @@ import type { ListPage } from "../lib/types";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookmarkPlus, Ellipsis, Filter, Hash, Info, LayoutGrid, List, Plus, ScanSearch, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ContinueReading } from "../components/gallery/continue-reading";
 import { GalleryGrid } from "../components/gallery/gallery-grid";
 import { GalleryViewToggle } from "../components/gallery/view-toggle";
@@ -36,6 +36,7 @@ import {
   type QuickSearch,
   type ToplistTimespan,
 } from "../lib/types";
+import { galleryPath, parseGalleryLink } from "../lib/gallery-link";
 import { MODE_CAPS } from "../lib/list-modes";
 import { loadListState, saveListState, TOPLIST_TIMESPANS } from "../lib/list-state";
 import { infiniteGridProps, LIST_CACHE } from "../lib/infinite-grid";
@@ -51,6 +52,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
   const t = useT();
   const caps = MODE_CAPS[mode];
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const location = useLocation();
   const [saved] = useState(() => loadListState(mode, location.key));
   const [timespan, setTimespan] = useState<ToplistTimespan>(saved?.timespan ?? "month");
@@ -264,7 +266,12 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
               {...autocomplete.inputProps}
               ref={searchRef}
               value={searchInput}
-              onChange={(e) => { setSearchInput(e.target.value); autocomplete.onSelect(e); }}
+              onChange={(e) => {
+                const link = parseGalleryLink(e.target.value);
+                if (link) return navigate(galleryPath(link));
+                setSearchInput(e.target.value);
+                autocomplete.onSelect(e);
+              }}
               onSelect={autocomplete.onSelect}
               onKeyDown={(e) => {
                 autocomplete.onKeyDown(e);

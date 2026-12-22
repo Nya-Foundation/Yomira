@@ -1,5 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import DOMPurify from "dompurify";
+import { Link } from "react-router-dom";
+import { galleryPath, parseGalleryLink } from "../../lib/gallery-link";
 
 /**
  * Renders a raw e-hentai comment body. The backend passes the comment's
@@ -53,18 +55,18 @@ function renderNode(node: Node, key: string): ReactNode {
   switch (el.tagName.toLowerCase()) {
     case "br":
       return <br key={key} />;
-    case "a":
-      return (
-        <a
-          key={key}
-          href={el.getAttribute("href") ?? undefined}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="text-accent hover:underline"
-        >
-          {Array.from(el.childNodes).map((child, i) => renderNode(child, `${key}-${i}`))}
+    case "a": {
+      const href = el.getAttribute("href") ?? undefined;
+      const gallery = href && parseGalleryLink(href);
+      const children = Array.from(el.childNodes).map((child, i) => renderNode(child, `${key}-${i}`));
+      return gallery ? (
+        <Link key={key} to={galleryPath(gallery)} className="text-accent hover:underline">{children}</Link>
+      ) : (
+        <a key={key} href={href} target="_blank" rel="noreferrer noopener" className="text-accent hover:underline">
+          {children}
         </a>
       );
+    }
     case "img":
       return (
         <img

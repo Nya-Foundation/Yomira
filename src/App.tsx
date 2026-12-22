@@ -35,6 +35,7 @@ import { isEditableTarget } from "./lib/utils";
 import { useLightTheme } from "./lib/use-light-theme";
 import { useZoomShortcuts } from "./lib/use-zoom-shortcuts";
 import { hasWindowFullscreen, toggleFullscreen } from "./lib/use-fullscreen";
+import { useAndroid } from "./lib/android";
 import { syncAppLock, useLockOnLeave } from "./lib/app-lock";
 import { useQuery } from "@tanstack/react-query";
 import { isTauri } from "./lib/api";
@@ -69,6 +70,7 @@ export default function App() {
   const loaded = useSettings((s) => s.loaded);
   useZoomShortcuts(loaded);
   useLockOnLeave();
+  useAndroid();
   useEffect(syncAppLock, []);
   useUpdateNotice(loaded);
   const theme = useSettings((s) => s.settings.theme);

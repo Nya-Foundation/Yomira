@@ -1,6 +1,6 @@
 import type { GalleryRef } from "./types";
 
-const GALLERY_LINK = /(?:^|\s)(?:https?:\/\/)?(?:g\.)?(?:e-|ex)hentai\.org\/(?:g|mpv)\/(\d+)\/([0-9a-z]+)/i;
+const GALLERY_LINK = /(?:^|\s)(?:https?:\/\/)?(?:g\.)?(?:e-|ex)hentai\.org\/(?:g|mpv)\/(\d+)\/([0-9a-f]{10})(?![0-9a-z])/i;
 
 /** The gallery a pasted, shared or clicked link points at. */
 export function parseGalleryLink(text: string): GalleryRef | null {

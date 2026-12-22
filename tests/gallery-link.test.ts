@@ -18,6 +18,7 @@ test("other links and searches are left alone", () => {
     "artist:someone garden",
     "https://e-hentai.org/s/0a1b2c3d4e/123456-1",
     "https://e-hentai.org/tag/language:english",
+    "https://e-hentai.org/g/123456/0a1b2c3d4",
     "https://example.org/?to=https://e-hentai.org/g/123456/0a1b2c3d4e/",
     "https://not-e-hentai.org/g/123456/0a1b2c3d4e/",
   ]) expect(parseGalleryLink(text)).toBeNull();
