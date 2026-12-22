@@ -5,7 +5,7 @@ test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true
 test("the gallery page does not scroll sideways and its favorite menu stays on screen", async ({ page }) => {
   await page.goto("/gallery/1/abc");
   await page.getByRole("button", { name: "Favorite", exact: true }).click();
-  const options = page.getByRole("button", { name: /^Favorites \d$/ });
+  const options = page.getByRole("menuitemradio", { name: /^Favorites \d$/ });
   await expect(options).toHaveCount(10);
   for (const box of await options.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()))) {
     expect(box.left).toBeGreaterThanOrEqual(0);

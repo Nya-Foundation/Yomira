@@ -1,31 +1,29 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { BookOpen, Download, StickyNote } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { ArrowUpCircle, BookOpen } from "lucide-react";
 import {
-  addDownload,
   checkSignIn,
   getFavoriteNote,
   getGalleryDetail,
-  isNotSignedIn,
   modifyFavoriteNote,
-  rateGallery,
   recordHistory,
   tagDbStatus,
-  toggleFavorite,
   translateTags,
 } from "../lib/api";
 import { readProgress } from "../lib/reading-progress";
-import type { GalleryDetail, GalleryInfo } from "../lib/types";
-import { collectionName, useFavoriteCollections } from "../lib/favorite-collections";
+import { galleryPath } from "../lib/gallery-link";
+import type { GalleryInfo } from "../lib/types";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { currentLocale, useT } from "../lib/i18n";
-import { Button, GhostLink } from "../components/ui/button";
-import { ErrorState } from "../components/ui/error-state";
+import { Button } from "../components/ui/button";
+import { QueryError } from "../components/ui/query-error";
 import { RatingHearts } from "../components/gallery/rating-hearts";
 import { RatingDialog } from "../components/gallery/rating-dialog";
 import { GalleryHeader } from "../components/gallery/gallery-header";
-import { FavoriteSlotPicker } from "../components/gallery/favorite-slot-picker";
+import { DownloadButton } from "../components/gallery/download-button";
+import { FavoriteButton } from "../components/gallery/favorite-button";
+import { GalleryMoreMenu } from "../components/gallery/gallery-more-menu";
 import { FavoriteNoteDialog } from "../components/gallery/favorite-note-dialog";
 import { TagSection } from "../components/gallery/tag-section";
 import { DownloadOptionsSection } from "../components/gallery/download-options-section";
@@ -45,7 +43,6 @@ export function GalleryDetailPage() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const restoredScrollKey = useRef<string | null>(null);
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const t = useT();
 
   const query = useQuery({
@@ -76,42 +73,7 @@ export function GalleryDetailPage() {
     try { sessionStorage.setItem(scrollKey, String(top)); } catch { /* Best effort. */ }
   };
 
-  const collections = useFavoriteCollections((s) => s.collections);
-  const favMutation = useToastedMutation({
-    mutationFn: (slot: number) => toggleFavorite(gidNum, token, slot),
-    successMessage: (result) =>
-      result.isFavorited ? t("detail.addedFav") : t("detail.removedFav"),
-    successDescription: (result) =>
-      result.isFavorited
-        ? collectionName(collections, result.slot)
-        : undefined,
-    errorMessage: t("detail.favUpdateFailed"),
-    invalidateKeys: [["gallery-detail", gidNum, token], ["favorites"]],
-    // The answer already says where the gallery ended up; the refetch that
-    // follows only confirms it.
-    onSuccess: (result) =>
-      queryClient.setQueryData<GalleryDetail>(["gallery-detail", gidNum, token], (old) =>
-        old && { ...old, isFavorited: result.isFavorited, favoriteSlot: result.slot }),
-  });
-
-  const rateMutation = useToastedMutation({
-    mutationFn: (rating: number) => rateGallery(gidNum, token, rating),
-    successMessage: t("detail.ratingSubmitted"),
-    successDescription: (_result, rating) =>
-      t("rating.yourRating", { n: rating }),
-    errorMessage: t("detail.ratingFailed"),
-    invalidateKeys: [["gallery-detail", gidNum, token]],
-    onSuccess: () => setRatingOpen(false),
-  });
-
-  const downloadMutation = useToastedMutation({
-    mutationFn: () => addDownload(gidNum, token),
-    successMessage: t("detail.addedToDownloads"),
-    errorMessage: t("detail.addToDownloadsFailed"),
-    invalidateKeys: [["downloads"]],
-  });
-
-  const isFavorited = !!query.data?.isFavorited;
+  const isFavorited = (query.data?.favoriteSlot ?? -1) >= 0;
   const signInQuery = useQuery({ queryKey: ["signin"], queryFn: checkSignIn });
   const [ratingOpen, setRatingOpen] = useState(false);
   const favNoteQuery = useQuery({
@@ -124,7 +86,9 @@ export function GalleryDetailPage() {
     retry: 0,
   });
   const [favNoteOpen, setFavNoteOpen] = useState(false);
-  const [favNoteDraft, setFavNoteDraft] = useState("");
+  /** Null until edited, so a note that arrives after the dialog opens is what gets shown and saved. */
+  const [favNoteDraft, setFavNoteDraft] = useState<string | null>(null);
+  const favNote = favNoteDraft ?? favNoteQuery.data ?? "";
   const favNoteMutation = useToastedMutation({
     mutationFn: (note: string) => modifyFavoriteNote(gidNum, token, note),
     successMessage: t("detail.favNoteSaved"),
@@ -132,8 +96,6 @@ export function GalleryDetailPage() {
     invalidateKeys: [["favorite-note", gidNum]],
     onSuccess: () => setFavNoteOpen(false),
   });
-
-  const [favPickerOpen, setFavPickerOpen] = useState(false);
 
   // Tag translations: one batched request covering every tag group, gated on
   // the tag DB being available and the effective UI locale being zh-CN.
@@ -160,22 +122,10 @@ export function GalleryDetailPage() {
     translationByTag.get(`${namespace}:${name}`) ?? null;
 
   if (query.isLoading && !preview) return <DetailSkeleton />;
-  if (query.isError || (!query.data && !preview)) {
+  if (!query.data && (query.isError || !preview)) {
     return (
       <div className="p-6">
-        <ErrorState
-          description={
-            isNotSignedIn(query.error)
-              ? t("detail.signInRequired")
-              : t("detail.loadFailed")
-          }
-          onRetry={() => void query.refetch()}
-          action={
-            isNotSignedIn(query.error) ? (
-              <GhostLink to="/signin">{t("common.signIn")}</GhostLink>
-            ) : undefined
-          }
-        />
+        <QueryError error={query.error} onRetry={() => void query.refetch()} />
       </div>
     );
   }
@@ -214,55 +164,35 @@ export function GalleryDetailPage() {
             </div>
           </div>
 
-          <RatingDialog
-            open={ratingOpen}
-            onOpenChange={setRatingOpen}
-            initial={d.myRating}
-            pending={rateMutation.isPending}
-            onSubmit={rateMutation.mutate}
-          />
+          <RatingDialog open={ratingOpen} onOpenChange={setRatingOpen} gallery={d} />
+
+          {d.newer && (
+            <Link
+              to={galleryPath(d.newer)}
+              className="flex min-h-9 items-center gap-2 rounded-lg border border-accent/25 bg-accent/5 px-3 py-2 text-small font-medium text-accent hover:bg-accent/10 pointer-coarse:min-h-11"
+            >
+              <ArrowUpCircle size={16} className="shrink-0" />
+              {t("detail.newerVersion")}
+            </Link>
+          )}
 
           {/* Two columns on a phone, so no action is left alone on a ragged row. */}
-          <div className="relative grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-            <Button
-              onClick={() => navigate(`/read/${d.gid}/${d.token}`)}
-              className="col-span-2 gap-1.5"
-            >
-              <BookOpen size={16} />
-              {progress > 0 ? t("detail.continue", { n: progress + 1 }) : t("detail.readNow")}
-            </Button>
-            {progress > 0 && <Button variant="ghost" className="col-span-2" onClick={() => navigate(`/read/${d.gid}/${d.token}?p=0`)}>{t("detail.startOver")}</Button>}
-            <Button
-              variant="subtle"
-              onClick={() => downloadMutation.mutate()}
-              disabled={downloadMutation.isPending}
-              className="gap-1.5"
-            >
-              <Download size={16} />
-              {t("detail.addToDownloads")}
-            </Button>
-            {d.isFavorited && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setFavNoteDraft(favNoteQuery.data ?? "");
-                  setFavNoteOpen(true);
-                }}
-                className="gap-1.5"
-              >
-                <StickyNote size={16} />
-                {t("detail.favNote")}
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+            <div className="col-span-2 flex gap-2 sm:contents">
+              <Button onClick={() => navigate(`/read/${d.gid}/${d.token}`)} className="flex-1 sm:flex-none">
+                <BookOpen size={16} />
+                {progress > 0 ? t("detail.continue", { n: progress + 1 }) : t("detail.readNow")}
               </Button>
-            )}
-            <FavoriteSlotPicker
-              // Shown as done while the request is out; a failure flips it back.
-              isFavorited={favMutation.isPending ? !d.isFavorited : d.isFavorited}
-              favoriteSlot={favMutation.isPending && !d.isFavorited ? favMutation.variables : d.favoriteSlot}
-              open={favPickerOpen}
-              onOpenChange={setFavPickerOpen}
-              onPick={(slot) => {
-                setFavPickerOpen(false);
-                if (!favMutation.isPending) favMutation.mutate(slot);
+              <GalleryMoreMenu gallery={d} className="sm:order-last" />
+            </div>
+            {progress > 0 && <Button variant="ghost" className="col-span-2" onClick={() => navigate(`/read/${d.gid}/${d.token}?p=0`)}>{t("detail.startOver")}</Button>}
+            <DownloadButton gallery={d} />
+            <FavoriteButton
+              gallery={d}
+              slot={d.favoriteSlot}
+              onEditNote={() => {
+                setFavNoteDraft(null);
+                setFavNoteOpen(true);
               }}
             />
           </div>
@@ -276,12 +206,12 @@ export function GalleryDetailPage() {
         <FavoriteNoteDialog
           open={favNoteOpen}
           onOpenChange={setFavNoteOpen}
-          draft={favNoteDraft}
+          draft={favNote}
           status={favNoteQuery.isPending ? "loading" : favNoteQuery.isError ? "error" : "ready"}
           onRetry={() => void favNoteQuery.refetch()}
           onDraftChange={setFavNoteDraft}
           saving={favNoteMutation.isPending}
-          onSave={() => favNoteMutation.mutate(favNoteDraft.trim())}
+          onSave={() => favNoteMutation.mutate(favNote.trim())}
         />
 
         <DownloadOptionsSection

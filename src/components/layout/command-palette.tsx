@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CornerDownLeft, Search, Clock, Settings, User, type LucideIcon } from "lucide-react";
+import { CornerDownLeft, Images, Search, Clock, Settings, User, type LucideIcon } from "lucide-react";
 import { Dialog } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { getHistory } from "../../lib/api";
+import { galleryPath, parseGalleryLink } from "../../lib/gallery-link";
 import { ROUTE_META } from "./header";
 import { NAV } from "./sidebar";
 import { useT } from "../../lib/i18n";
@@ -42,12 +43,22 @@ export function CommandPalette({
   }, [open]);
 
   const historyQuery = useQuery({
-    queryKey: ["history-recent"],
+    queryKey: ["history", "recent"],
     queryFn: () => getHistory(0),
-    staleTime: 30_000,
+    enabled: open,
   });
 
   const items = useMemo<Item[]>(() => {
+    const link = parseGalleryLink(query);
+    if (link) {
+      return [{
+        key: "link",
+        label: t("palette.openGallery"),
+        hint: String(link.gid),
+        icon: Images,
+        run: () => navigate(galleryPath(link)),
+      }];
+    }
     const q = query.trim().toLowerCase();
     const routes = ROUTE_META.filter((r) => r.path.split("/").length <= 2).map((r) => ({
       key: `route:${r.path}`,
@@ -61,7 +72,7 @@ export function CommandPalette({
       label: h.title,
       hint: t("palette.recent"),
       icon: Clock,
-      run: () => navigate(`/gallery/${h.gid}/${h.token}`),
+      run: () => navigate(galleryPath(h)),
     }));
     const all = [...routes, ...recents];
     if (!q) return all;

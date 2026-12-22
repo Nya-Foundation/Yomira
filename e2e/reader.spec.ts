@@ -11,7 +11,7 @@ test("reader resumes, returns to its gallery, and honors an explicit first page"
   await expect(page.getByRole("slider", { name: "Page", exact: true })).toHaveValue("0");
   await page.getByRole("button", { name: "Hide reader controls" }).click();
   await expect(page.getByRole("slider", { name: "Page", exact: true })).not.toBeVisible();
-  await page.getByRole("button", { name: "Show reader controls" }).click();
+  await page.getByRole("button", { name: "Show reader controls" }).press("Enter");
   await expect(page.getByRole("slider", { name: "Page", exact: true })).toBeVisible();
 });
 

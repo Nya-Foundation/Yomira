@@ -43,3 +43,12 @@ export function uploaderSearch(uploader: string): string | null {
   if (!name || name === "(Disowned)") return null;
   return `uploader:${name.replace(/\s+/g, "_")}`;
 }
+
+/** The search term for a tag as the site spells it. */
+export function tagSearch(namespace: string, name: string): string {
+  return `${namespace}:${name.replace(/ /g, "_")}`;
+}
+
+export function searchPath(terms: string): string {
+  return `/?search=${encodeURIComponent(terms)}`;
+}

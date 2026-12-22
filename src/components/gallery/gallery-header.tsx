@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import type { GalleryInfo } from "../../lib/types";
 import { categoryLabel, useT } from "../../lib/i18n";
 import { useBadgeColors } from "../../lib/categories";
-import { uploaderSearch } from "../../lib/search-tokens";
+import { searchPath, uploaderSearch } from "../../lib/search-tokens";
 import { formatBytes, formatCount, formatRelativeTime } from "../../lib/utils";
 import { CachedImage } from "../ui/cached-image";
 import { CategoryBadge } from "../ui/badge";
@@ -60,7 +60,7 @@ export function GalleryHeader({ d, partial = false, children }: {
             <dd className="truncate font-medium">
               {uploaderQuery ? (
                 <Link
-                  to={`/?search=${encodeURIComponent(uploaderQuery)}`}
+                  to={searchPath(uploaderQuery)}
                   className="text-accent underline-offset-2 hover:underline focus-visible:underline"
                 >
                   {uploader}

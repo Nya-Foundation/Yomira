@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { getNetworkConfig, setNetworkConfig } from "../../lib/api";
 import { useT } from "../../lib/i18n";
+import { dropLists } from "../../lib/infinite-grid";
 import type { NetworkConfig } from "../../lib/types";
 import { toast } from "../../stores/toast";
 import { Button } from "../ui/button";
@@ -30,9 +31,10 @@ export function NetworkTab() {
     onSuccess: (applied, config) => {
       setDraft(config);
       queryClient.setQueryData(["network-config"], config);
-      for (const key of ["page", "gallery-list", "gallery-detail"]) {
+      for (const key of ["page", "gallery-detail"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
+      dropLists(queryClient);
       if (applied) {
         toast.success(t("settings.network.applied"), t("settings.network.appliedDesc"));
       } else {

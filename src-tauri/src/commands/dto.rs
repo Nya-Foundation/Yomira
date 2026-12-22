@@ -8,7 +8,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::core::models::{category, Comment, GalleryDetail, GalleryInfo, PreviewSet};
+use crate::core::models::{
+    category, Comment, GalleryDetail, GalleryDetailUrl, GalleryInfo, PreviewSet, TagGroup,
+};
 
 /// `types.ts` `GalleryInfo`.
 #[derive(Debug, Clone, Serialize)]
@@ -34,6 +36,22 @@ pub struct GalleryInfoDto {
     pub size: u64,
     pub torrent_count: i32,
     pub file_count: i32,
+    /// The collection the gallery is in, -1 when it is in none.
+    pub favorite_slot: i32,
+}
+
+/// The language named by a list row's tags. Galleries in Japanese carry no
+/// language tag, so none is not a claim about the language.
+fn tagged_language(tags: &[TagGroup]) -> String {
+    tags.iter()
+        .filter(|group| group.namespace == "language")
+        .flat_map(|group| &group.tags)
+        .find(|tag| !matches!(tag.as_str(), "translated" | "rewrite"))
+        .and_then(|tag| {
+            let mut rest = tag.chars();
+            Some(rest.next()?.to_uppercase().to_string() + rest.as_str())
+        })
+        .unwrap_or_default()
 }
 
 /// Map a core [`GalleryInfo`] with the list-page defaults for the
@@ -51,11 +69,12 @@ pub fn gallery_info_dto(info: &GalleryInfo) -> GalleryInfoDto {
         rating: info.rating.max(0.0),
         rated_count: 0,
         favorited: info.favorites,
-        language: String::new(),
+        language: tagged_language(&info.tags),
         thumb: info.thumb.clone(),
         size: 0,
         torrent_count: 0,
         file_count: 0,
+        favorite_slot: info.favorite_slot.max(-1),
     }
 }
 
@@ -128,10 +147,9 @@ pub struct GalleryDetailDto {
     pub tags: Vec<TagGroupDto>,
     pub comments: Vec<CommentDto>,
     pub preview_set: PreviewSetDto,
-    pub is_favorited: bool,
-    /// -1 = not favorited.
-    pub favorite_slot: i32,
     pub my_rating: f32,
+    pub parent: Option<GalleryDetailUrl>,
+    pub newer: Option<GalleryDetailUrl>,
     /// Total comment count from the detail header (may exceed the parsed
     /// comment list when there are more pages).
     pub comment_count: i32,
@@ -184,9 +202,9 @@ pub fn gallery_detail_dto(detail: &GalleryDetail) -> GalleryDetailDto {
             previews,
             pages: detail.preview_pages.max(1),
         },
-        is_favorited: (0..=9).contains(&detail.info.favorite_slot),
-        favorite_slot: detail.info.favorite_slot,
         my_rating: detail.user_rating.max(0.0),
+        parent: detail.parent.clone(),
+        newer: detail.newer.clone(),
         comment_count: detail.comment_count as i32,
         has_more_comments: detail.has_more_comments,
     }
@@ -198,7 +216,6 @@ pub fn gallery_detail_dto(detail: &GalleryDetail) -> GalleryDetailDto {
 pub struct FavoriteItemDto {
     #[serde(flatten)]
     pub info: GalleryInfoDto,
-    pub favorite_slot: i32,
     /// Epoch seconds; the favorites page does not expose a time, so 0.
     pub favorited_time: i64,
 }
@@ -209,11 +226,6 @@ pub fn favorite_item_dto(info: &GalleryInfo) -> FavoriteItemDto {
     // favorited marker semantics, which for list rows is just the count.
     dto.favorited = info.favorites;
     FavoriteItemDto {
-        favorite_slot: if (0..=9).contains(&info.favorite_slot) {
-            info.favorite_slot
-        } else {
-            -1
-        },
         favorited_time: 0,
         info: dto,
     }
@@ -260,7 +272,7 @@ pub struct ListParamsDto {
     #[serde(default)]
     pub search_torrent: bool,
     #[serde(default)]
-    pub search_lowpower_tags: bool,
+    pub search_low_power_tags: bool,
     #[serde(default)]
     pub search_downvoted_tags: bool,
     #[serde(default)]
@@ -285,7 +297,7 @@ impl Default for ListParamsDto {
             enable_tags: true,
             search_desc: false,
             search_torrent: false,
-            search_lowpower_tags: false,
+            search_low_power_tags: false,
             search_downvoted_tags: false,
             search_expunged: false,
         }

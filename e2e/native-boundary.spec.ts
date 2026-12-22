@@ -37,11 +37,10 @@ test("preview paging follows the site's page count and asks only for pages it la
           gid: 7, token: "fixture", title: "Preview paging", titleJpn: null, category: "Manga", uploader: "fixture",
           posted: 1700000000, pages: 100, rating: 4, ratedCount: 1, favorited: 0, language: "English", thumb: "",
           size: 0, torrentCount: 0, fileCount: 100, tags: [], comments: [], commentCount: 0, hasMoreComments: false,
-          previewSet: { gid: 7, previews: previews(0, 40), pages: 3 }, isFavorited: false, favoriteSlot: -1, myRating: 0,
+          previewSet: { gid: 7, previews: previews(0, 40), pages: 3 }, favoriteSlot: -1, myRating: 0, parent: null, newer: null,
         };
       }
       if (command === "get_preview_set") return previews(args.index * 40, args.index === 2 ? 20 : 40);
-      if (command === "record_history") return null;
       if (command === "tag_db_status") return { available: false, version: "", entryCount: 0 };
       w.__profileCalls[command]--;
       return original(command, args);
@@ -74,10 +73,9 @@ test("a preview is cut out of the sheet it shares with other pages", async ({ pa
             gid: 8, pages: 1,
             previews: [0, 1].map((index) => ({ index, thumb: sheet, width: 200, height: 280, offsetX: index * 200 })),
           },
-          isFavorited: false, favoriteSlot: -1, myRating: 0,
+          favoriteSlot: -1, myRating: 0, parent: null, newer: null,
         };
       }
-      if (command === "record_history") return null;
       if (command === "tag_db_status") return { available: false, version: "", entryCount: 0 };
       return original(command, args);
     };

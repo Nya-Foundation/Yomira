@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import type { TagGroup } from "../../lib/types";
 import { useBadgeColors } from "../../lib/categories";
 import { namespaceLabel, useT } from "../../lib/i18n";
+import { searchPath, tagSearch } from "../../lib/search-tokens";
+import { openContextMenu } from "../../stores/context-menu";
 
 /**
  * Tag list grouped by namespace, one pill per tag. Pills link back to the
@@ -41,7 +43,8 @@ export function TagSection({
                 return (
                   <Link
                     key={tag}
-                    to={`/?search=${encodeURIComponent(`${group.namespace}:${tag.replace(/ /g, "_")}`)}`}
+                    to={searchPath(tagSearch(group.namespace, tag))}
+                    onContextMenu={(event) => openContextMenu(event, { kind: "tag", namespace: group.namespace, name: tag })}
                     title={text ? tag : undefined}
                     className="tap-44 inline-flex items-center rounded-full border border-border bg-surface px-2.5 py-0.5 text-small text-muted-foreground transition-colors duration-150 hover:border-accent/40 hover:text-accent pointer-coarse:py-1.5"
                   >

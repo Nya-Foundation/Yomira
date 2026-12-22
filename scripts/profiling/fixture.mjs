@@ -6,7 +6,7 @@ export function installFixture(options) {
   const pages = options?.pages;
   const covers = options?.covers;
   const image = (index) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="900"><rect width="640" height="900" fill="#242424"/><text x="50" y="100" fill="white">Page ${index + 1}</text></svg>`)}`;
-  const gallery = (gid) => ({ gid, token: 'fixture', title: `Profile gallery ${gid}`, titleJpn: null, category: 'Manga', uploader: 'fixture', posted: 1700000000, pages: 240, rating: 4, ratedCount: 1, favorited: 0, language: 'English', thumb: covers ? `https://ehgt.org/w/00/${gid}.webp` : image(gid), size: 0, torrentCount: 0, fileCount: 240 });
+  const gallery = (gid) => ({ gid, token: 'fixture', title: `Profile gallery ${gid}`, titleJpn: null, category: 'Manga', uploader: 'fixture', posted: 1700000000, pages: 240, rating: 4, ratedCount: 1, favorited: 0, language: 'English', thumb: covers ? `https://ehgt.org/w/00/${gid}.webp` : image(gid), size: 0, torrentCount: 0, fileCount: 240, favoriteSlot: -1 });
   window.__profileCalls = {};
   let nextId = 1;
   const callbacks = new Map();
@@ -43,9 +43,12 @@ export function installFixture(options) {
         // the backend's image server.
         case 'image_base_url': return location.origin;
         case 'list_downloads': return [];
+        case 'download_states': return {};
         case 'download_labels': return [];
         case 'get_download_root': return '/profile-downloads';
         case 'check_sign_in': return false;
+        case 'get_network_config': return { site: 'e' };
+        case 'record_download_history': return;
         case 'update_status': return { current: '1.0.0', latest: null };
         case 'set_window_theme': return null;
         case 'app_lock_status': return { length: 0, retryAfterSecs: 0 };

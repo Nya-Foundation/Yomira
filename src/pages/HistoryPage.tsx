@@ -31,7 +31,7 @@ export function HistoryPage() {
   const [confirmClear, setConfirmClear] = useState(false);
 
   const query = useInfiniteQuery({
-    queryKey: ["history"],
+    queryKey: ["history", "all"],
     queryFn: ({ pageParam }) => getHistory(pageParam),
     initialPageParam: 0,
     getNextPageParam: (last, pages) =>
@@ -44,13 +44,13 @@ export function HistoryPage() {
     mutationFn: (gid: number) => removeHistory(gid),
     successMessage: t("history.removed"),
     errorMessage: t("history.removeFailed"),
-    onSuccess: () => void query.refetch(),
+    invalidateKeys: [["history"]],
   });
   const clearMutation = useToastedMutation({
     mutationFn: () => clearHistory(),
     successMessage: t("history.cleared"),
     errorMessage: t("history.clearFailed"),
-    onSuccess: () => void query.refetch(),
+    invalidateKeys: [["history"]],
   });
 
   if (query.isLoading) {

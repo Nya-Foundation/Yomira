@@ -9,8 +9,9 @@ pub use category::{
     DOUJINSHI, GAME_CG, IMAGE_SET, MANGA, MISC, NONE, NON_H, UNKNOWN, WESTERN,
 };
 pub use gallery::{
-    Comment, GalleryDetail, GalleryInfo, GalleryPageData, NewsItem, PreviewItem, PreviewSet, Quota,
-    TagGroup, TopListDetail, TopListInfo, TopListItem, TopListKind, TorrentEntry, TorrentInfo,
+    Comment, GalleryDetail, GalleryDetailUrl, GalleryInfo, GalleryPageData, NewsItem, PreviewItem,
+    PreviewSet, Quota, TagGroup, TopListDetail, TopListInfo, TopListItem, TopListKind,
+    TorrentEntry, TorrentInfo,
 };
 pub use list_url::{
     format_tag_set, java_url_encode, AdvancedSearch, ListMode, ListUrlBuilder, TagTerm, UrlBuilder,

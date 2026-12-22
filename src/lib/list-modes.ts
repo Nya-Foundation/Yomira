@@ -23,6 +23,14 @@ const MODE_BY_PATH: Record<string, ListMode> = {
   "/toplist": "toplist",
 };
 
+export const isFeed = (pathname: string) => pathname in MODE_BY_PATH;
+
+/** The query key of the list this route shows, if it shows one. */
+export function listKey(pathname: string): string | null {
+  if (pathname === "/favorites") return "favorites";
+  return isFeed(pathname) ? "gallery-list" : null;
+}
+
 /** Does this route render its own search field? */
 export function hasOwnSearch(pathname: string): boolean {
   const mode = MODE_BY_PATH[pathname];

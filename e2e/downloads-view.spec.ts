@@ -34,3 +34,39 @@ test("downloads can be searched, filtered by status and reordered", async ({ pag
   await page.getByRole("combobox", { name: "Status" }).selectOption("done");
   await expect(rows).toHaveText([titles[0]]);
 });
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("a long queue stays light, and each row leads to its gallery, label and removal", async ({ page }) => {
+    await page.addInitScript(() => {
+      if (localStorage.getItem("exviewer.downloads")) return;
+      localStorage.setItem("exviewer.downloads.seeded", "1");
+      localStorage.setItem("exviewer.download-labels", JSON.stringify(["Keep"]));
+      localStorage.setItem("exviewer.downloads", JSON.stringify(Array.from({ length: 300 }, (_, i) => ({
+        gid: 1000001 + i * 13, token: "abc", label: null, time: 1788739200000 - i * 1000,
+        ...(i === 0 ? { state: "paused", finishedPages: 5, error: "509" } : { state: "done", finishedPages: 400, error: null }),
+      }))));
+    });
+    await page.goto("/downloads");
+    const rows = page.locator("main [data-index]");
+    await expect(rows.first()).toContainText("Your image quota is used up");
+    expect(await rows.count()).toBeLessThan(40);
+    expect((await rows.nth(1).boundingBox())!.height).toBeLessThan(100);
+
+    const second = rows.nth(1);
+    await second.getByRole("button", { name: /^Actions for / }).click();
+    await page.getByRole("menuitem", { name: "Assign label" }).click();
+    await page.getByRole("menuitemradio", { name: "Keep" }).click();
+    await expect(second).toContainText("Keep");
+
+    await second.getByRole("button", { name: /^Actions for / }).click();
+    await page.getByRole("menuitem", { name: "Remove download" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByText("Download removed")).toBeVisible();
+
+    await rows.nth(2).getByRole("button", { name: /^Actions for / }).click();
+    await page.getByRole("menuitem", { name: "Open gallery page" }).click();
+    await expect(page).toHaveURL(/\/gallery\/\d+\/abc$/);
+  });
+});

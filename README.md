@@ -25,9 +25,14 @@ legal age in their jurisdiction.
 
 - **Browse.** Home, Popular, Watched and Toplist; grid and list layouts;
   category, rating and page-count filters; image search, tag autocomplete and
-  saved searches.
-- **Galleries.** Tags, previews, ratings, comments, online favorites with
-  notes, torrents and archive downloads. Tags can be shown in Chinese.
+  saved searches. The galleries you are partway through wait at the top.
+- **Galleries.** Tags, previews, ratings, comments, searchable online favorites
+  with notes, newer and previous versions, torrents and archive downloads. Tags
+  can be shown in Chinese. Right-click or hold a card or a tag for its actions.
+- **Links.** A gallery link opens in Yomira from the search box, the command
+  palette, a comment and, on Android, when shared from another application.
+  To have Android 12 or later open tapped links in Yomira, allow them under
+  *Open by default* in the app's system settings.
 - **Read.** Paged and continuous modes, right-to-left reading, fit to page or
   width, fullscreen, zoom and pan, configurable preloading and a saved reading
   position.
@@ -35,10 +40,11 @@ legal age in their jurisdiction.
   and sorting, page by page or as the site's archive for GP or credits. Saved
   pages open without the network, including galleries that are only partly
   downloaded. Your GP and credits show on the account page.
-- **Personalize.** Light and dark themes, English and Chinese, display scale
+- **Personalize.** Light, dark and system themes, English and Chinese, display scale
   and density, history, and blocking by title, uploader or tag.
 - **Lock.** An optional PIN on opening the app and on returning to it, with
-  fingerprint or face unlock on phones.
+  fingerprint or face unlock on phones. Android's recent-apps list shows no
+  preview while a PIN is set.
 - **Network.** Proxy, DNS over HTTPS, built-in and custom hosts, image
   resolution and a size-limited image cache.
 

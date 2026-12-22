@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { useDownloadStates } from "../../lib/use-download-states";
 import { useElementWidth } from "../../lib/use-element-width";
 import { Inbox } from "lucide-react";
 import type { GalleryInfo } from "../../lib/types";
 import { GalleryCard, GalleryCardSkeleton } from "./gallery-card";
 import { EmptyState } from "../ui/empty-state";
 import { errorCopy, siteMessage } from "../../lib/api/errors";
-import { ErrorState } from "../ui/error-state";
+import { QueryError } from "../ui/query-error";
 import { Spinner } from "../ui/spinner";
 import { useT } from "../../lib/i18n";
 import { useSettings } from "../../lib/settings";
-import { Button, GhostLink } from "../ui/button";
+import { Button } from "../ui/button";
 import { cn } from "../../lib/utils";
 
 const PAD_X = 16;
@@ -27,6 +28,8 @@ interface GalleryGridProps {
   emptyDescription?: string;
   emptyAction?: ReactNode;
   className?: string;
+  /** Scrolls away with the list. */
+  header?: ReactNode;
   /**
    * When set, the scroll offset is persisted to sessionStorage under this key
    * (throttled via rAF) and restored on remount once data is present, so
@@ -47,21 +50,25 @@ export function GalleryGrid({
   emptyDescription,
   emptyAction,
   className,
+  header,
   scrollKey,
 }: GalleryGridProps) {
   const t = useT();
   const view = useSettings((s) => s.settings.galleryView);
   const scale = useSettings((s) => s.settings.displayScale);
   const density = useSettings((s) => s.settings.density);
+  const downloads = useDownloadStates();
   const gap = density === "compact" ? 12 : 20;
   const baseCol = density === "compact" ? 150 : 180;
   const scrollRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const [headerH, setHeaderH] = useState(0);
   const width = useElementWidth(scrollRef, [loading, galleries.length === 0]);
   const restoredKeyRef = useRef<string | null>(null);
   const saveRafRef = useRef<number | null>(null);
   /** Item index at the top of the viewport, and the layout it was read under. */
   const anchorRef = useRef(0);
-  const layoutRef = useRef<{ cols: number; rowH: number } | null>(null);
+  const layoutRef = useRef<{ cols: number; rowH: number; top: number } | null>(null);
   const onLoadMoreRef = useRef(onLoadMore);
   onLoadMoreRef.current = onLoadMore;
 
@@ -88,13 +95,42 @@ export function GalleryGrid({
     }
   }, [scrollKey, storageKey, galleries.length, width]);
 
-  // flush any pending throttled save on unmount so the final offset survives
+  // The rows start below the header. One that changes size while the reader is
+  // further down moves the scroll with it, before the frame is painted.
+  const hasRows = !loading && galleries.length > 0;
+  useLayoutEffect(() => {
+    const node = headerRef.current;
+    const scroll = scrollRef.current;
+    if (!node || !scroll) return;
+    let height = node.offsetHeight;
+    setHeaderH(height);
+    const observer = new ResizeObserver(() => {
+      const next = node.offsetHeight;
+      if (next === height) return;
+      if (scroll.scrollTop > height) scroll.scrollTop += next - height;
+      height = next;
+      setHeaderH(next);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasRows]);
+
+  // Runs after the next list is in place, so saving here would file that
+  // list's offset under this one.
   useEffect(() => {
     return () => {
       if (saveRafRef.current != null) cancelAnimationFrame(saveRafRef.current);
-      saveScroll();
+      saveRafRef.current = null;
     };
   }, [saveScroll]);
+
+  // A list loaded afresh starts at the top: the saved offset belonged to pages
+  // that are gone.
+  useLayoutEffect(() => {
+    if (!loading || !scrollRef.current) return;
+    scrollRef.current.scrollTop = 0;
+    restoredKeyRef.current = scrollKey ?? null;
+  }, [loading, scrollKey]);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -110,7 +146,7 @@ export function GalleryGrid({
       if (el && layout) {
         // The first fully visible row, which is the one the reader perceives as
         // the top: the row above it is already cut off by the viewport edge.
-        anchorRef.current = Math.ceil(el.scrollTop / layout.rowH) * layout.cols;
+        anchorRef.current = Math.ceil(Math.max(0, el.scrollTop - layout.top) / layout.rowH) * layout.cols;
       }
     });
   }, [saveScroll]);
@@ -137,6 +173,7 @@ export function GalleryGrid({
     getScrollElement: () => scrollRef.current,
     estimateSize: () => rowH,
     overscan: 2,
+    scrollMargin: headerH,
   });
 
   useLayoutEffect(() => {
@@ -153,13 +190,13 @@ export function GalleryGrid({
   useLayoutEffect(() => {
     if (width === 0 || galleries.length === 0) return;
     const prev = layoutRef.current;
-    layoutRef.current = { cols, rowH };
+    layoutRef.current = { cols, rowH, top: headerH };
     if (!prev || (prev.cols === cols && prev.rowH === rowH)) return;
     // Rows carry measured heights, so the virtualizer's own offsets place the
     // row more accurately than multiplying by the estimate.
     const row = Math.min(rows - 1, Math.floor(anchorRef.current / cols));
     if (row >= 0) virtualizer.scrollToIndex(row, { align: "start" });
-  }, [cols, rowH, rows, width, galleries.length, virtualizer]);
+  }, [cols, rowH, rows, width, headerH, galleries.length, virtualizer]);
 
   // load-more sentinel: created once per open/fetching state; the callback is
   // read through a ref so loaded pages don't churn the observer
@@ -181,17 +218,7 @@ export function GalleryGrid({
   if (error && !loading && galleries.length === 0) {
     return (
       <div className={cn("flex overflow-y-auto p-4", className)}>
-        <ErrorState
-          description={siteMessage(error) ?? t(errorCopy(error).desc)}
-          onRetry={onRetry}
-          action={
-            errorCopy(error).action === "offline" ? (
-              <GhostLink to="/downloads">{t("nav.downloads")}</GhostLink>
-            ) : errorCopy(error).action === "signin" ? (
-              <GhostLink to="/signin">{t("common.signIn")}</GhostLink>
-            ) : undefined
-          }
-        />
+        <QueryError error={error} onRetry={onRetry} />
       </div>
     );
   }
@@ -211,7 +238,8 @@ export function GalleryGrid({
 
   return (
     <div className={cn("flex min-h-0 flex-col", className)}>
-    <div ref={scrollRef} onScroll={onScroll} data-grid-scroll className="min-h-0 flex-1 overflow-y-auto">
+    <div ref={scrollRef} onScroll={onScroll} data-grid-scroll className="min-h-0 flex-1 overflow-y-auto [overflow-anchor:none]">
+      <div ref={headerRef}>{header}</div>
       {width > 0 && (
         <div
           className="relative mt-4"
@@ -229,7 +257,7 @@ export function GalleryGrid({
                 style={{
                   // Whole pixels keep text and covers sharp. A transform, unlike
                   // `top`, keeps one row's paint apart from the others.
-                  transform: `translateY(${Math.round(row.start)}px)`,
+                  transform: `translateY(${Math.round(row.start - headerH)}px)`,
                   width,
                   padding: `0 ${PAD_X}px ${view === "detail" ? 0 : gap}px`,
                   gridTemplateColumns: `repeat(${cols}, ${colW}px)`,
@@ -239,7 +267,7 @@ export function GalleryGrid({
               >
                 {slice.map((g) => (
                   <div key={g.gid} className="min-w-0">
-                    <GalleryCard gallery={g} detail={view === "detail"} />
+                    <GalleryCard gallery={g} download={downloads?.[g.gid]} detail={view === "detail"} />
                   </div>
                 ))}
               </div>

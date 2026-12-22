@@ -11,7 +11,8 @@ import { useWakeLock } from "../lib/use-wake-lock";
 import { ReaderToolbar } from "../components/reader/toolbar";
 import { Button } from "../components/ui/button";
 import { Spinner } from "../components/ui/spinner";
-import { getDownloadedGallery, getGalleryDetail } from "../lib/api";
+import { getDownloadedGallery, getGalleryDetail, recordDownloadHistory } from "../lib/api";
+import { errorCopy, siteMessage } from "../lib/api/errors";
 import { useT } from "../lib/i18n";
 import { readProgress, saveProgress } from "../lib/reading-progress";
 import { useSettings } from "../lib/settings";
@@ -61,6 +62,11 @@ function ReaderSession() {
   }, offline);
   const pageCount = detailQuery.data?.pages ?? 0;
 
+  const openedOffline = offline && !!detailQuery.data;
+  useEffect(() => {
+    if (openedOffline) void recordDownloadHistory(gidNum).catch(() => {});
+  }, [openedOffline, gidNum]);
+
   const [index, setIndex] = useState(() => {
     const fromUrl = searchParams.get("p");
     const page = Number(fromUrl);
@@ -93,7 +99,9 @@ function ReaderSession() {
     [pageCount],
   );
 
-  useEffect(() => setAtEnd(false), [index, gidNum]);
+  useEffect(() => {
+    if (index < pageCount - 1) setAtEnd(false);
+  }, [index, pageCount]);
 
   // keyboard nav
   useEffect(() => {
@@ -139,10 +147,12 @@ function ReaderSession() {
       </div>
     );
   }
-  if (detailQuery.isError || pageCount === 0) {
+  if (pageCount === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 bg-background px-6 text-center">
-        <p className="text-small text-muted-foreground">{t(offline ? "reader.offlineUnavailable" : "reader.loadFailed")}</p>
+        <p role="alert" className="max-w-sm text-small text-muted-foreground">
+          {offline ? t("reader.offlineUnavailable") : siteMessage(detailQuery.error) ?? t(errorCopy(detailQuery.error).desc)}
+        </p>
         <Button variant="outline" onClick={() => void detailQuery.refetch()}>{t("common.retry")}</Button>
         <Link to={offline ? "/downloads" : "/"} className="text-small font-medium text-accent hover:underline">
           {t(offline ? "reader.backDownloads" : "reader.backHome")}
@@ -150,6 +160,8 @@ function ReaderSession() {
       </div>
     );
   }
+
+  const toggleControls = () => setControlsVisible((visible) => !visible);
 
   return (
     <div className="relative flex h-full flex-col">
@@ -169,7 +181,7 @@ function ReaderSession() {
         offlineStatus={offline && detailQuery.data && "availablePages" in detailQuery.data ? t("reader.offlineStatus", { a: detailQuery.data.availablePages.length, b: pageCount }) : undefined}
       />
       {readerMode === "paged" ? (
-        <PagedReader controlsVisible={controlsVisible} toolbarH={toolbarH} gid={gidNum} token={token} index={index} pageCount={pageCount} go={go} fit={readerFit} onToggleControls={() => setControlsVisible((v) => !v)} />
+        <PagedReader controlsVisible={controlsVisible} toolbarH={toolbarH} gid={gidNum} token={token} index={index} pageCount={pageCount} go={go} fit={readerFit} onToggleControls={toggleControls} />
       ) : (
         <ContinuousReader
           controlsVisible={controlsVisible}
@@ -181,13 +193,12 @@ function ReaderSession() {
           onIndexChange={setIndex}
           fit={readerFit}
           onReachedEnd={() => setAtEnd(true)}
+          onToggleControls={toggleControls}
         />
       )}
       {atEnd && pageCount > 0 && (
         <EndOfGalleryCard
-          gid={gidNum}
-          token={token}
-          pageCount={pageCount}
+          gallery={detailQuery.data!}
           onRestart={() => setIndex(0)}
           onDismiss={() => setAtEnd(false)}
         />

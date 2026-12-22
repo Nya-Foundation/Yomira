@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Heart } from "lucide-react";
+import { rateGallery } from "../../lib/api";
 import { useT } from "../../lib/i18n";
+import type { GalleryDetail } from "../../lib/types";
+import { useToastedMutation } from "../../lib/use-toasted-mutation";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { Spinner } from "../ui/spinner";
@@ -16,17 +19,22 @@ const HEART_SIZE = 28;
 export function RatingDialog({
   open,
   onOpenChange,
-  initial = 0,
-  pending = false,
-  onSubmit,
+  gallery,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  initial?: number;
-  pending?: boolean;
-  onSubmit: (rating: number) => void;
+  gallery: Pick<GalleryDetail, "gid" | "token" | "myRating">;
 }) {
   const t = useT();
+  const { gid, token, myRating: initial } = gallery;
+  const rate = useToastedMutation({
+    mutationFn: (rating: number) => rateGallery(gid, token, rating),
+    successMessage: t("detail.ratingSubmitted"),
+    successDescription: (_result, rating) => t("rating.yourRating", { n: rating }),
+    errorMessage: t("detail.ratingFailed"),
+    invalidateKeys: [["gallery-detail", gid, token]],
+    onSuccess: () => onOpenChange(false),
+  });
   const [selected, setSelected] = useState(initial);
   const [hover, setHover] = useState<number | null>(null);
   const wasOpen = useRef(false);
@@ -91,8 +99,8 @@ export function RatingDialog({
         <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
           {t("common.cancel")}
         </Button>
-        <Button size="sm" disabled={pending || selected === 0} onClick={() => onSubmit(selected)}>
-          {pending && <Spinner size={16} />}
+        <Button size="sm" disabled={rate.isPending || selected === 0} onClick={() => rate.mutate(selected)}>
+          {rate.isPending && <Spinner size={16} />}
           {t("rating.submit")}
         </Button>
       </div>

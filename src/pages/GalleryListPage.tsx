@@ -2,22 +2,23 @@ import { nextListPage } from "../lib/pagination";
 import { PageToolbar, ScrollRow } from "../components/layout/page-chrome";
 import type { ListPage } from "../lib/types";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookmarkPlus, Filter, Hash, Info, Plus, ScanSearch, Search, SlidersHorizontal, X } from "lucide-react";
+import { BookmarkPlus, Ellipsis, Filter, Hash, Info, LayoutGrid, List, Plus, ScanSearch, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ContinueReading } from "../components/gallery/continue-reading";
 import { GalleryGrid } from "../components/gallery/gallery-grid";
 import { GalleryViewToggle } from "../components/gallery/view-toggle";
 import { QuotaBar } from "../components/gallery/quota-bar";
-import { AdvancedSearchSheet, CategorySheet } from "../components/search/filter-sheets";
+import { countFilters, FilterSheet } from "../components/search/filter-sheet";
 import { ImageSearchDialog, type ImageSearchResult } from "../components/search/image-search-dialog";
 import { SearchHistoryDropdown } from "../components/search/search-history";
 import { useTagAutocomplete } from "../components/search/tag-autocomplete";
 import { Button, GhostLink } from "../components/ui/button";
 import { Dialog } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
+import { MenuButton, MenuItem } from "../components/ui/menu";
 import { Spinner } from "../components/ui/spinner";
 import { ACTIVE_TINT, Tabs, tabButtonId, tabPanelId } from "../components/ui/tabs";
-import { Tooltip } from "../components/ui/tooltip";
 import {
   checkSignIn,
   createQuickSearch,
@@ -27,7 +28,7 @@ import {
   recordSearch,
   type ListMode,
 } from "../lib/api";
-import { useT } from "../lib/i18n";
+import { currentLocale, useT } from "../lib/i18n";
 import {
   DEFAULT_LIST_PARAMS,
   type GalleryInfo,
@@ -35,80 +36,23 @@ import {
   type QuickSearch,
   type ToplistTimespan,
 } from "../lib/types";
+import { galleryPath, parseGalleryLink } from "../lib/gallery-link";
 import { MODE_CAPS } from "../lib/list-modes";
-import { infiniteGridProps } from "../lib/infinite-grid";
+import { loadListState, saveListState, TOPLIST_TIMESPANS } from "../lib/list-state";
+import { infiniteGridProps, LIST_CACHE } from "../lib/infinite-grid";
+import { useSettings } from "../lib/settings";
 import { useDebounced } from "../lib/use-debounced";
 import { filterSummary, filtersToSave, hasFilters, isAlreadySaved, isSavedActive, savedFilters } from "../lib/saved-search";
 import { useMediaQuery } from "../lib/use-media-query";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { cn } from "../lib/utils";
-
-const TOPLIST_TIMESPANS: ToplistTimespan[] = ["yesterday", "month", "year", "all"];
-
-interface SavedListState {
-  params: ListParams;
-  searchInput: string;
-  startPage: number;
-  timespan: ToplistTimespan;
-}
-
-const LIST_STATE = "exviewer.liststate";
-const ACTIVE_FILTER = ACTIVE_TINT;
-
-/** History entries per destination whose exact state is retained. Older ones
- * fall back to the destination's last state rather than growing without end. */
-const LIST_STATE_LIMIT = 12;
-
-/** Per-mode list state (search text, filters, jump target, toplist timespan)
- * so navigating into a gallery/reader and back restores the exact previous
- * state. */
-function loadListState(mode: string, entry: string): SavedListState | null {
-  try {
-    const raw = sessionStorage.getItem(`${LIST_STATE}.${mode}.${entry}`) ?? sessionStorage.getItem(`${LIST_STATE}.${mode}`);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SavedListState>;
-    if (typeof parsed.searchInput !== "string" || typeof parsed.params !== "object" || parsed.params === null) {
-      return null;
-    }
-    return {
-      params: { ...DEFAULT_LIST_PARAMS, ...parsed.params },
-      searchInput: parsed.searchInput,
-      startPage: Number(parsed.startPage) || 0,
-      timespan: parsed.timespan && TOPLIST_TIMESPANS.includes(parsed.timespan) ? parsed.timespan : "month",
-    };
-  } catch {
-    return null;
-  }
-}
-
-function saveListState(mode: string, entry: string, state: SavedListState) {
-  try {
-    const blob = JSON.stringify(state);
-    sessionStorage.setItem(`${LIST_STATE}.${mode}`, blob);
-    sessionStorage.setItem(`${LIST_STATE}.${mode}.${entry}`, blob);
-
-    const indexKey = `${LIST_STATE}.${mode}:index`;
-    let prior: string[] = [];
-    try {
-      const raw: unknown = JSON.parse(sessionStorage.getItem(indexKey) ?? "[]");
-      if (Array.isArray(raw)) prior = raw.filter((id): id is string => typeof id === "string");
-    } catch {
-      /* unreadable index — rebuild it from this entry */
-    }
-    const kept = [entry, ...prior.filter((id) => id !== entry)];
-    for (const stale of kept.splice(LIST_STATE_LIMIT)) {
-      sessionStorage.removeItem(`${LIST_STATE}.${mode}.${stale}`);
-    }
-    sessionStorage.setItem(indexKey, JSON.stringify(kept));
-  } catch {
-    /* storage full or unavailable — state restore is best-effort */
-  }
-}
+import { toast } from "../stores/toast";
 
 export function GalleryListPage({ mode }: { mode: ListMode }) {
   const t = useT();
   const caps = MODE_CAPS[mode];
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const location = useLocation();
   const [saved] = useState(() => loadListState(mode, location.key));
   const [timespan, setTimespan] = useState<ToplistTimespan>(saved?.timespan ?? "month");
@@ -121,8 +65,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
   // queue ahead of the search actually meant. Trimming before the debounce
   // also stops a trailing space counting as a different query.
   const search = useDebounced(searchInput.trim(), 700);
-  const [catSheetOpen, setCatSheetOpen] = useState(false);
-  const [advSheetOpen, setAdvSheetOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [newQuick, setNewQuick] = useState("");
   const [imgSearchOpen, setImgSearchOpen] = useState(false);
   const [imageResults, setImageResults] = useState<ImageSearchResult | null>(null);
@@ -157,10 +100,14 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
     invalidateKeys: [["quick-searches"]],
   });
   const removeQuick = useToastedMutation({
-    mutationFn: ({ id }: { id: number; name: string }) => deleteQuickSearch(id),
-    successMessage: (_data, vars) => t("list.quickDeleted", { name: vars.name }),
+    mutationFn: ({ id }: QuickSearch) => deleteQuickSearch(id),
     errorMessage: t("list.quickDeleteFailed"),
     invalidateKeys: [["quick-searches"]],
+    onSuccess: (_data, deleted) =>
+      toast.success(t("list.quickDeleted", { name: deleted.name }), undefined, {
+        label: t("common.undo"),
+        onSelect: () => addQuick.mutate(deleted),
+      }),
   });
 
   useEffect(() => {
@@ -233,6 +180,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
     initialPageParam: startPage as ListPage,
     getNextPageParam: (last, _pages, _param, params) => nextListPage(last.nextPage, params),
     retry: 1,
+    ...LIST_CACHE,
   });
 
   const searchPending = searchInput.trim() !== params.search || (query.isFetching && !query.isFetchingNextPage);
@@ -266,18 +214,19 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
   }, [query.data]);
   // Distinct searches and toplist timespans restore their own scroll offset.
   const scrollKey = `${mode}|${location.pathname}${location.search}|${JSON.stringify(params)}|${startPage}${mode === "toplist" ? `|${timespan}` : ""}`;
-  const activeCatCount = params.categories?.length ?? 0;
-  const advActive =
-    params.minRating != null ||
-    params.minPages != null ||
-    params.maxPages != null ||
-    !params.enableUploader ||
-    !params.enableTags ||
-    params.searchDesc ||
-    params.searchTorrent ||
-    params.searchLowPowerTags ||
-    params.searchDownvotedTags ||
-    params.searchExpunged;
+  const activeFilters = countFilters(params);
+  const canJump = caps.jump && !(firstPage?.pages === 0 && typeof firstPage.nextPage === "string");
+  const view = useSettings((s) => s.settings.galleryView);
+  const updateSettings = useSettings((s) => s.update);
+  const actions = [
+    caps.query && { icon: ScanSearch, label: t("imagesearch.aria"), run: () => setImgSearchOpen(true) },
+    canJump && { icon: Hash, label: t("jump.title"), run: () => setJumpOpen(true) },
+    caps.query && quickEntries.length === 0 && !quickAdding &&
+      { icon: BookmarkPlus, label: t("list.addQuickAria"), run: () => setQuickAdding(true) },
+  ].filter((action) => action !== false);
+  const isSearch = params.search !== "" || activeFilters > 0;
+  const showsContinue = mode === "home" && location.pathname === "/" && !isSearch && startPage === 0;
+  const total = firstPage?.total ?? 0;
 
   return (
     <div className="flex h-full flex-col">
@@ -286,25 +235,25 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
       {/* toolbar */}
       {(caps.query || caps.jump) && (
       <PageToolbar>
-        {mode === "toplist" && (
-          <Tabs
-            idBase="toplist-timespan"
-            className="self-start"
-            tabs={TOPLIST_TIMESPANS.map((value) => ({ value, label: t(`toplist.${value}`) }))}
-            value={timespan}
-            onValueChange={(value) => {
-              const next = TOPLIST_TIMESPANS.find((span) => span === value);
-              if (!next || next === timespan) return;
-              setTimespan(next);
-              setStartPage(0);
-              setJumpValue("1");
-              setImageResults(null);
-            }}
-          />
-        )}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
+          {mode === "toplist" && (
+            <Tabs
+              idBase="toplist-timespan"
+              className="min-w-0"
+              tabs={TOPLIST_TIMESPANS.map((value) => ({ value, label: t(`toplist.${value}`) }))}
+              value={timespan}
+              onValueChange={(value) => {
+                const next = TOPLIST_TIMESPANS.find((span) => span === value);
+                if (!next || next === timespan) return;
+                setTimespan(next);
+                setStartPage(0);
+                setJumpValue("1");
+                setImageResults(null);
+              }}
+            />
+          )}
           {caps.query && (<>
-          <div className="app-search relative w-full min-w-0 sm:w-auto sm:min-w-72 sm:flex-1">
+          <div className="app-search relative min-w-0 flex-1">
             {searchPending ? (
               <Spinner size={16} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" />
             ) : (
@@ -317,7 +266,12 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
               {...autocomplete.inputProps}
               ref={searchRef}
               value={searchInput}
-              onChange={(e) => { setSearchInput(e.target.value); autocomplete.onSelect(e); }}
+              onChange={(e) => {
+                const link = parseGalleryLink(e.target.value);
+                if (link) return navigate(galleryPath(link));
+                setSearchInput(e.target.value);
+                autocomplete.onSelect(e);
+              }}
               onSelect={autocomplete.onSelect}
               onKeyDown={(e) => {
                 autocomplete.onKeyDown(e);
@@ -333,7 +287,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
                 commitSearch();
               }}
               placeholder={t(wide ? "list.searchPlaceholder" : "list.searchPlaceholderShort")}
-              className="pl-8 pr-9 pointer-coarse:pr-15"
+              className={cn("pl-8", searchInput && "pr-9 pointer-coarse:pr-12")}
               aria-label={t("list.searchAria")}
             />
             {autocomplete.dropdown}
@@ -350,60 +304,46 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
           </div>
           <Button
             variant="outline"
-            size="md"
-            className={cn(activeCatCount > 0 && ACTIVE_FILTER)}
-            onClick={() => setCatSheetOpen(true)}
-            aria-label={t("list.categoryFilters")}
-          >
-            <Filter size={16} />
-            <span className="hidden lg:inline">{t("list.categories")}</span>
-            {activeCatCount > 0 && (
-              <span className="rounded bg-accent/25 px-1 text-caption">{activeCatCount}</span>
-            )}
-          </Button>
-          <Button
-            variant="outline"
-            size="md"
-            onClick={() => setImgSearchOpen(true)}
-            aria-label={t("imagesearch.aria")}
-          >
-            <ScanSearch size={16} />
-          </Button>
-          </>)}
-          {caps.jump && !(firstPage?.pages === 0 && typeof firstPage.nextPage === "string") && <Tooltip content={t("jump.title")} side="bottom">
-            <span tabIndex={0} className="inline-flex">
-              <Button
-                variant="outline"
-                size="md"
-                onClick={() => setJumpOpen(true)}
-                aria-label={t("jump.title")}
-              >
-                <Hash size={16} />
-              </Button>
-            </span>
-          </Tooltip>}
-          {caps.query && quickEntries.length === 0 && !quickAdding && (
-            <Button
-              variant="outline"
-              size="md"
-              onClick={() => setQuickAdding(true)}
-              aria-label={t("list.addQuickAria")}
-            >
-              <BookmarkPlus size={16} />
-            </Button>
-          )}
-          <GalleryViewToggle />
-          {caps.query && (
-          <Button
-            variant="outline"
-            size="md"
-            className={cn(advActive && ACTIVE_FILTER)}
-            onClick={() => setAdvSheetOpen(true)}
-            aria-label={t("list.advanced")}
+            className={cn("shrink-0", activeFilters > 0 && ACTIVE_TINT)}
+            onClick={() => setFiltersOpen(true)}
+            aria-label={activeFilters > 0 ? `${t("list.filters")} (${activeFilters})` : t("list.filters")}
           >
             <SlidersHorizontal size={16} />
-            <span className="hidden lg:inline">{t("list.advanced")}</span>
+            <span className="hidden lg:inline">{t("list.filters")}</span>
+            {activeFilters > 0 && <span className="rounded bg-accent/25 px-1 text-caption">{activeFilters}</span>}
           </Button>
+          </>)}
+          {wide ? (
+            <>
+              {actions.map(({ icon: Icon, label, run }) => (
+                <Button key={label} variant="outline" onClick={run} aria-label={label} title={label}>
+                  <Icon size={16} />
+                </Button>
+              ))}
+              <GalleryViewToggle />
+            </>
+          ) : (
+            <MenuButton
+              variant="outline"
+              label={t("list.options")}
+              aria-label={t("list.options")}
+              className="ml-auto shrink-0"
+              menu={
+                <>
+                  {actions.map(({ icon: Icon, label, run }) => (
+                    <MenuItem key={label} icon={<Icon size={16} />} onSelect={run}>{label}</MenuItem>
+                  ))}
+                  <MenuItem icon={<LayoutGrid size={16} />} checked={view === "thumbnail"} onSelect={() => updateSettings({ galleryView: "thumbnail" })}>
+                    {t("list.thumbnailView")}
+                  </MenuItem>
+                  <MenuItem icon={<List size={16} />} checked={view === "detail"} onSelect={() => updateSettings({ galleryView: "detail" })}>
+                    {t("list.detailView")}
+                  </MenuItem>
+                </>
+              }
+            >
+              <Ellipsis size={16} />
+            </MenuButton>
           )}
         </div>
 
@@ -432,7 +372,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
                 {q.name}
               </button>
               <button
-                onClick={() => removeQuick.mutate({ id: q.id, name: q.name })}
+                onClick={() => removeQuick.mutate(q)}
                 aria-label={t("list.deleteQuickSearch", { name: q.name })}
                 className="flex h-full items-center justify-center rounded-full p-0.5 pr-1.5 text-faint-foreground opacity-0 pointer-coarse:min-h-0 pointer-coarse:min-w-8 pointer-coarse:opacity-100 transition-opacity hover:text-danger focus:opacity-100 group-hover/chip:opacity-100"
               >
@@ -526,6 +466,14 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
           className="flex-1"
           scrollKey={scrollKey}
           galleries={galleries}
+          header={
+            showsContinue ? <ContinueReading />
+              : isSearch && total > 0 && (
+                <p className="px-4 pt-3 text-caption text-faint-foreground tabular-nums">
+                  {total === 1 ? t("list.oneResult") : t("list.resultCount", { n: total.toLocaleString(currentLocale()) })}
+                </p>
+              )
+          }
           {...infiniteGridProps(query)}
           emptyTitle={t("list.emptyTitle")}
           emptyDescription={t("list.emptyDesc")}
@@ -589,11 +537,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
         </form>
       </Dialog>
 
-      {/* category sheet */}
-      <CategorySheet open={catSheetOpen} onOpenChange={setCatSheetOpen} params={params} setParams={setParams} />
-
-      {/* advanced sheet */}
-      <AdvancedSearchSheet open={advSheetOpen} onOpenChange={setAdvSheetOpen} params={params} setParams={setParams} />
+      <FilterSheet open={filtersOpen} onOpenChange={setFiltersOpen} params={params} setParams={setParams} />
     </div>
   );
 }

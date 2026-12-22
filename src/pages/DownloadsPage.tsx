@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   Download,
   Filter,
-  Search,
   FolderDown,
   ListChecks,
   Pause,
@@ -48,8 +47,9 @@ import {
   type DownloadStatusFilter,
   type DownloadView,
 } from "../lib/download-view";
-import { Input } from "../components/ui/input";
+import { SearchInput } from "../components/ui/search-input";
 import { Select } from "../components/ui/select";
+import { VirtualList } from "../components/ui/virtual-list";
 import { useDownloadEvents } from "../lib/use-download-events";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { toast } from "../stores/toast";
@@ -96,7 +96,6 @@ export function DownloadsPage() {
   useDownloadEvents(() => {
     void queryClient.invalidateQueries({ queryKey: ["downloads"] });
   });
-
 
   const startMutation = useToastedMutation({
     mutationFn: startDownload,
@@ -210,26 +209,12 @@ export function DownloadsPage() {
       {/* toolbar */}
       <PageToolbar>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-full flex-1 sm:min-w-40">
-            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint-foreground" />
-            <Input
-              role="searchbox"
-              value={view.search}
-              onChange={(e) => setView((v) => ({ ...v, search: e.target.value }))}
-              placeholder={t("downloads.search")}
-              aria-label={t("downloads.search")}
-              className="px-9"
-            />
-            {view.search && (
-              <button
-                onClick={() => setView((v) => ({ ...v, search: "" }))}
-                aria-label={t("list.clearSearch")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-faint-foreground hover:text-foreground"
-              >
-                <X size={16} />
-              </button>
-            )}
-          </div>
+          <SearchInput
+            className="min-w-full flex-1 sm:min-w-40"
+            label={t("downloads.search")}
+            value={view.search}
+            onValueChange={(search) => setView((v) => ({ ...v, search }))}
+          />
           <Select
             aria-label={t("downloads.status")}
             value={view.status}
@@ -416,10 +401,9 @@ export function DownloadsPage() {
           />
         )
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {entries.map((d) => (
+        <VirtualList items={entries} estimate={89} keyOf={(d) => d.gid}>
+          {(d) => (
             <DownloadRow
-              key={d.gid}
               entry={d}
               labels={labels}
               busy={rowBusy(d.gid)}
@@ -431,8 +415,8 @@ export function DownloadsPage() {
               onRemove={() => setRemoveTarget({ entry: d, deleteFiles: false })}
               onAssignLabel={(label) => assignLabelMutation.mutate({ gid: d.gid, label })}
             />
-          ))}
-        </div>
+          )}
+        </VirtualList>
       )}
 
       {/* new label dialog */}

@@ -1,8 +1,8 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Skeleton } from "../components/ui/skeleton";
 import { ExternalLink, Newspaper } from "lucide-react";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { getNews } from "../lib/api";
+import { openExternal } from "../lib/open-external";
 import { formatRelativeTime } from "../lib/utils";
 import { useT } from "../lib/i18n";
 import { Button } from "../components/ui/button";
@@ -12,14 +12,6 @@ import { Spinner } from "../components/ui/spinner";
 
 /** Backend page size for get_news; a short page means no more items. */
 const NEWS_PAGE_SIZE = 20;
-
-async function openExternal(link: string) {
-  try {
-    await openUrl(link);
-  } catch {
-    window.open(link, "_blank", "noopener");
-  }
-}
 
 /** `date` arrives as an ISO-ish string; fall back to the raw value. */
 function formatNewsDate(date: string): string {

@@ -11,6 +11,7 @@ use crate::commands::dto::{
     CommentDto, FavoriteItemDto, GalleryDetailDto, GalleryListResponseDto, ListPage, ListParamsDto,
     PageDataDto, PreviewPageDto,
 };
+use crate::core::client::ResolvedPage;
 use crate::core::error::EhError;
 use crate::core::models::{category, AdvancedSearch, GalleryInfo, ListMode, ListUrlBuilder};
 use crate::core::parser;
@@ -84,7 +85,7 @@ pub fn list_params_to_builder(
         || !params.enable_tags
         || params.search_desc
         || params.search_torrent
-        || params.search_lowpower_tags
+        || params.search_low_power_tags
         || params.search_downvoted_tags
         || params.search_expunged;
     if advanced_enabled {
@@ -93,7 +94,7 @@ pub fn list_params_to_builder(
             search_tags: params.enable_tags,
             search_descr: params.search_desc,
             search_torrent: params.search_torrent,
-            search_lowpower_tags: params.search_lowpower_tags,
+            search_lowpower_tags: params.search_low_power_tags,
             search_downvoted_tags: params.search_downvoted_tags,
             search_expunged: params.search_expunged,
             // EH accepts whole-star thresholds only. Keep the requested
@@ -318,40 +319,25 @@ pub async fn get_page_data(
             height: 0,
         });
     }
-    // The frontend passes the GALLERY token; the page endpoint needs the
-    // page token (ptoken). The original resolved it through the gtoken API,
-    // which now answers "Invalid page." to everything, so ptokens are
-    // harvested from the gallery preview pages instead (API kept as
-    // fallback inside resolve_ptoken).
-    let ptoken = state.client.resolve_ptoken(gid, &token, index).await?;
-    let mut data = state.client.get_page_data(gid, &ptoken, index).await?;
-
-    // H@H redirect pages carry no <img>; follow the JS redirect once and
-    // re-parse (the original does this through nl(skipHathKey)).
-    if data.image_url.is_none() {
-        if let Some(redirect) = data.redirect_url.clone() {
-            let referer = crate::core::client::url::gallery_detail_url(
-                state.client.site(),
-                gid,
-                &token,
-                0,
-                false,
-            );
-            let body = state.client.get_string(&redirect, Some(&referer)).await?;
-            data = parser::parse_gallery_page(&body, &ptoken)?;
-        }
+    let load = async |failed: Option<&ResolvedPage>| {
+        let page = state
+            .client
+            .resolve_page(gid, &token, index, failed)
+            .await?;
+        let url = crate::image_cache::get_image(
+            &state.client,
+            &state.image_cache,
+            state.image_server_port,
+            &page.image_url,
+        )
+        .await;
+        Ok::<_, EhError>((page, url))
+    };
+    let (page, mut url) = load(None).await?;
+    if url.as_ref().is_err_and(EhError::is_transient) {
+        (_, url) = load(Some(&page)).await?;
     }
-
-    let image_url = data
-        .image_url
-        .ok_or_else(|| EhError::Parse("gallery page has no image URL".into()))?;
-    let url = crate::image_cache::get_image(
-        &state.client,
-        &state.image_cache,
-        state.image_server_port,
-        &image_url,
-    )
-    .await?;
+    let url = url?;
     Ok(PageDataDto {
         index,
         url,
@@ -387,6 +373,7 @@ pub async fn get_favorites(
     page: i32,
     slot: Option<i32>,
     sort: Option<String>,
+    search: Option<String>,
     cursor: Option<String>,
 ) -> Result<FavoritesResponseDto, EhError> {
     let mut builder = ListUrlBuilder::new();
@@ -394,6 +381,7 @@ pub async fn get_favorites(
     builder.page = page.max(0);
     builder.fav_cat = slot.unwrap_or(-1);
     builder.fav_sort = sort;
+    builder.keyword = search;
     let url = list_request_url(&builder.build(state.client.site()), cursor.as_deref())?;
     let result = state.client.get_favorites(&url).await?;
     let next_page = list_next_page(result.next_href.as_deref(), result.next_page, &url);
@@ -436,7 +424,7 @@ pub struct FavoriteCollectionDto {
 }
 
 /// GET the addfav popup and parse the gallery's current favorite state.
-/// Shared by `toggle_favorite`, `get_favorite_note` and
+/// Shared by `set_favorite`, `get_favorite_note` and
 /// `modify_favorite_note`: one request answers both the checked collection
 /// slot and the stored note.
 pub(crate) async fn favorite_popup(
@@ -449,63 +437,39 @@ pub(crate) async fn favorite_popup(
     Ok(parser::parse_favorite_popup(&body))
 }
 
-/// The checked collection slot alone, with the popup's errors flattened away
-/// (callers treat an unreachable popup as "not favorited", as before).
-async fn current_favorite_slot(
-    client: &crate::core::EhClient,
-    gid: u64,
-    token: &str,
-) -> Option<i32> {
-    favorite_popup(client, gid, token).await.ok()?.slot
-}
-
+/// Put a gallery in collection `slot`, or in none with a negative one.
+/// Moving it keeps its note, which the form would otherwise clear.
 #[tauri::command]
-pub async fn toggle_favorite(
+pub async fn set_favorite(
     state: State<'_, AppState>,
     gid: u64,
     token: String,
     slot: i32,
-) -> Result<ToggleFavoriteDto, EhError> {
+) -> Result<(), EhError> {
     if !state.cookie_store.has_signed_in() {
         return Err(EhError::NotSignedIn);
     }
+    let (category, note) = if slot < 0 {
+        ("favdel".to_string(), String::new())
+    } else {
+        let popup = favorite_popup(&state.client, gid, &token).await?;
+        (slot.to_string(), popup.note)
+    };
     let url = crate::core::client::url::add_favorites_url(state.client.site(), gid, &token);
-    // Asking for the collection a gallery is already in removes it, and so
-    // does asking for none: the page does not always say which one it is in.
-    let current = current_favorite_slot(&state.client, gid, &token).await;
-    let remove = current.is_some() && (slot < 0 || current == Some(slot));
-    if slot < 0 && !remove {
-        return Ok(ToggleFavoriteDto {
-            is_favorited: false,
-            slot: -1,
-        });
-    }
-    let slot_string = slot.to_string();
-    let cat: &str = if remove { "favdel" } else { &slot_string };
     state
         .client
         .post_form(
             &url,
             Some(&url),
             &[
-                ("favcat", cat),
-                ("favnote", ""),
+                ("favcat", category.as_str()),
+                ("favnote", note.as_str()),
                 ("submit", "Apply Changes"),
                 ("update", "1"),
             ],
         )
         .await?;
-    Ok(ToggleFavoriteDto {
-        is_favorited: !remove,
-        slot: if remove { -1 } else { slot },
-    })
-}
-
-#[derive(Debug, Clone, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ToggleFavoriteDto {
-    pub is_favorited: bool,
-    pub slot: i32,
+    Ok(())
 }
 
 /// Port of `EhEngine.rateGallery` — POSTs `method=rategallery` to `api.php`.

@@ -4,6 +4,7 @@ import { Sidebar } from "./components/layout/sidebar";
 import { Header } from "./components/layout/header";
 import { CommandPalette } from "./components/layout/command-palette";
 import { ShortcutsDialog } from "./components/layout/shortcuts-dialog";
+import { ContextMenu } from "./components/layout/context-menu";
 import { LockScreen } from "./components/layout/lock-screen";
 import { ToastViewport } from "./components/ui/toast";
 import { Spinner } from "./components/ui/spinner";
@@ -31,8 +32,10 @@ import { useSettings, applyTheme, applyDensity, applyDisplayScale } from "./lib/
 import { I18nProvider, useT } from "./lib/i18n";
 import { imageBaseReady, initImageSource } from "./lib/image-source";
 import { isEditableTarget } from "./lib/utils";
+import { useLightTheme } from "./lib/use-light-theme";
 import { useZoomShortcuts } from "./lib/use-zoom-shortcuts";
 import { hasWindowFullscreen, toggleFullscreen } from "./lib/use-fullscreen";
+import { useAndroid } from "./lib/android";
 import { syncAppLock, useLockOnLeave } from "./lib/app-lock";
 import { useQuery } from "@tanstack/react-query";
 import { isTauri } from "./lib/api";
@@ -67,9 +70,11 @@ export default function App() {
   const loaded = useSettings((s) => s.loaded);
   useZoomShortcuts(loaded);
   useLockOnLeave();
+  useAndroid();
   useEffect(syncAppLock, []);
   useUpdateNotice(loaded);
   const theme = useSettings((s) => s.settings.theme);
+  const lightTheme = useLightTheme();
   const density = useSettings((s) => s.settings.density);
   const displayScale = useSettings((s) => s.settings.displayScale);
 
@@ -104,7 +109,7 @@ export default function App() {
       applyDensity(density);
       applyDisplayScale(displayScale);
     }
-  }, [loaded, theme, density, displayScale]);
+  }, [loaded, theme, lightTheme, density, displayScale]);
 
   // global keyboard shortcuts
   useEffect(() => {
@@ -138,7 +143,7 @@ export default function App() {
     <I18nProvider>
       <a href="#main-content" className="skip-link">{t("nav.skip")}</a>
       <div className="app-shell flex h-dvh w-full overflow-hidden bg-background">
-        {!isReader && <Sidebar />}
+        {!isReader && <Sidebar onOpenPalette={() => setPaletteOpen(true)} />}
         <div className="flex min-w-0 flex-1 flex-col">
         {!isReader && <Header onOpenPalette={() => setPaletteOpen(true)} />}
         <main id="main-content" tabIndex={-1} className={`min-h-0 flex-1 overflow-hidden outline-none ${isReader ? "" : "app-main"}`}>
@@ -169,6 +174,7 @@ export default function App() {
       </div>
         <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
         <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+        <ContextMenu />
         <ToastViewport />
         <LockScreen />
       </div>

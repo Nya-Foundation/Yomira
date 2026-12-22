@@ -57,7 +57,7 @@ test("half-star filters reach native IPC and continue through an empty filtered 
   });
   await page.goto("/");
   for (const rating of ["3.5", "4.5", "5"]) {
-    await page.getByRole("button", { name: "Advanced search", exact: true }).click();
+    await page.getByRole("button", { name: /^Filters/ }).click();
     await page.getByLabel("Minimum rating", { exact: true }).selectOption(rating);
     await page.getByRole("dialog").getByRole("button", { name: "Apply", exact: true }).click();
     await expect.poll(() => page.evaluate(() => (window as any).__ratings)).toContain(Number(rating));
@@ -71,12 +71,12 @@ for (const width of [390, 1366]) {
     await page.goto("/");
     const back = page.getByRole("button", { name: "Go back", exact: true });
     const forward = page.getByRole("button", { name: "Go forward", exact: true });
-    await expect(back).toBeDisabled();
-    await expect(forward).toBeDisabled();
-    for (const control of [back, forward]) {
-      const bounds = await control.boundingBox();
-      expect(bounds!.width).toBeGreaterThanOrEqual(44);
-      expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    const phone = width < 768;
+    // A phone has no room for controls with nothing to do.
+    if (phone) await expect(back.or(forward)).toHaveCount(0);
+    else {
+      await expect(back).toBeDisabled();
+      await expect(forward).toBeDisabled();
     }
     const input = page.getByRole("combobox", { name: "Search galleries", exact: true });
     await input.fill("garden");
@@ -89,20 +89,27 @@ for (const width of [390, 1366]) {
     await expect(page.getByRole("slider", { name: "Page", exact: true })).toBeVisible();
     await back.click();
     await expect(page).toHaveURL(detailUrl);
-    await expect(forward).toBeEnabled();
+    for (const control of phone ? [back] : [back, forward]) {
+      await expect(control).toBeEnabled();
+      const bounds = await control.boundingBox();
+      expect(bounds!.width).toBeGreaterThanOrEqual(44);
+      expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    }
     await page.keyboard.press("Alt+ArrowLeft");
     await expect(input).toHaveValue("garden");
     await page.reload();
-    await expect(forward).toBeEnabled();
+    await expect(input).toHaveValue("garden");
+    if (!phone) await expect(forward).toBeEnabled();
     await page.keyboard.press("Alt+ArrowRight");
     await expect(page).toHaveURL(detailUrl);
     await back.click();
     await page.getByRole("link", { name: "Downloads", exact: true }).click();
-    await expect(forward).toBeDisabled();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Downloads");
+    if (!phone) await expect(forward).toBeDisabled();
     const handled = await page.evaluate(() => !window.dispatchEvent(new Event("yomira:back", { cancelable: true })));
     expect(handled).toBe(true);
     await expect(input).toHaveValue("garden");
-    await page.getByRole("button", { name: "Advanced search", exact: true }).click();
+    await page.getByRole("button", { name: /^Filters/ }).click();
     await page.evaluate(() => window.dispatchEvent(new Event("yomira:back", { cancelable: true })));
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await expect(input).toBeVisible();

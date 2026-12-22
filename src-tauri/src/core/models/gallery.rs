@@ -185,6 +185,14 @@ impl Default for GalleryInfo {
     }
 }
 
+/// gid/token pair parsed out of a gallery URL, port of
+/// `GalleryDetailUrlParser.Result`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GalleryDetailUrl {
+    pub gid: u64,
+    pub token: String,
+}
+
 /// Port of `GalleryDetail.java` (all fields from the original plus the ones
 /// the desktop UI needs).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -205,8 +213,10 @@ pub struct GalleryDetail {
     /// Display name of the favorite slot when favorited ("Add to Favorites"
     /// otherwise), port of `GalleryDetail.favoriteName`.
     pub favorite_name: Option<String>,
-    pub parent_gid: Option<u64>,
-    pub parent_token: Option<String>,
+    /// The version this gallery replaced.
+    pub parent: Option<GalleryDetailUrl>,
+    /// The latest version that replaced this one.
+    pub newer: Option<GalleryDetailUrl>,
     pub visible: bool,
     pub language: Option<String>,
     /// Human readable size, e.g. "12.34 MiB".
@@ -236,8 +246,8 @@ impl Default for GalleryDetail {
             archive_url: String::new(),
             archiver_key: None,
             favorite_name: None,
-            parent_gid: None,
-            parent_token: None,
+            parent: None,
+            newer: None,
             visible: true,
             language: None,
             size: String::new(),

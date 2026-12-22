@@ -14,11 +14,11 @@ use crate::download::spider::MAX_CONCURRENCY;
 
 /// Match the native window frame to the app's theme. Nothing to do on a phone.
 #[tauri::command]
-pub async fn set_window_theme(window: tauri::WebviewWindow, dark: bool) {
+pub async fn set_window_theme(window: tauri::WebviewWindow, dark: bool, follow_system: bool) {
     #[cfg(desktop)]
-    crate::window_theme::apply(&window, dark);
+    crate::window_theme::apply(&window, dark, follow_system);
     #[cfg(not(desktop))]
-    let _ = (window, dark);
+    let _ = (window, dark, follow_system);
 }
 
 /// Whether a PIN is set, and how long until another attempt is accepted.
@@ -95,25 +95,20 @@ pub async fn get_history(
     Ok(entries.iter().map(history_entry_dto).collect())
 }
 
-/// Explicit history insert (the gallery-detail command already records
-/// implicitly; this endpoint supports explicit history insertion).
+/// Count reading a saved gallery as a visit. Online, the gallery-detail
+/// command records its own.
 #[tauri::command]
-pub async fn record_history(
-    state: State<'_, AppState>,
-    gid: u64,
-    token: String,
-    title: String,
-    thumb: String,
-    category: i32,
-    pages: i32,
-) -> Result<(), EhError> {
+pub async fn record_download_history(state: State<'_, AppState>, gid: u64) -> Result<(), EhError> {
+    let Some(item) = state.downloads.get(gid) else {
+        return Ok(());
+    };
     let info = GalleryInfo {
         gid,
-        token,
-        title,
-        thumb,
-        category,
-        pages,
+        token: item.token,
+        title: item.title,
+        thumb: item.thumb,
+        category: item.category,
+        pages: item.pages,
         ..Default::default()
     };
     let db = Arc::clone(&state.db);

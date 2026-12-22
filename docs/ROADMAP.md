@@ -7,7 +7,7 @@ or command for it exists.
 
 ## Search and organization
 
-- Search within online favorites, and batch move and delete.
+- Batch move and delete in online favorites.
 - Local favorites.
 - MyTags and site settings using the existing session.
 

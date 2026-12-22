@@ -1,4 +1,4 @@
-import type { ArchiveResolution, DownloadEntry } from "../types";
+import type { ArchiveResolution, DownloadEntry, DownloadState } from "../types";
 
 import { invokeOrThrow, isTauri, loadMock } from "./transport";
 
@@ -16,6 +16,12 @@ export const DOWNLOAD_CHANGED_EVENT = "download://changed";
 export async function listDownloads(): Promise<DownloadEntry[]> {
   if (!isTauri()) return (await loadMock()).mock.listDownloads();
   return invokeOrThrow("list_downloads");
+}
+
+/** The state of every listed download by gallery id, without reading the disk. */
+export async function getDownloadStates(): Promise<Record<number, DownloadState>> {
+  if (!isTauri()) return (await loadMock()).mock.getDownloadStates();
+  return invokeOrThrow("download_states");
 }
 
 /** With `archive`, the gallery comes down as the site's zip for GP or credits. */

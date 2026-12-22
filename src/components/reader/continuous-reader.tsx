@@ -3,12 +3,16 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useT } from "../../lib/i18n";
 import { useSettings } from "../../lib/settings";
 import { useElementWidth } from "../../lib/use-element-width";
-import { cn, isEditableTarget } from "../../lib/utils";
+import { isEditableTarget } from "../../lib/utils";
 import { steppedZoom, useReaderZoom, type ZoomAction } from "../../lib/use-zoom-shortcuts";
 import { Spinner } from "../ui/spinner";
 
 import { PageErrorCard, ReaderImage } from "./page-image";
 import { usePageQuery } from "./page-query";
+
+/** Height over width of a page whose image has not loaded yet. */
+const DEFAULT_RATIO = 1.41;
+const PAGE_GAP = 24;
 
 export function ContinuousReader({
   controlsVisible,
@@ -19,6 +23,7 @@ export function ContinuousReader({
   pageCount,
   onIndexChange,
   onReachedEnd,
+  onToggleControls,
   fit,
 }: {
   controlsVisible: boolean;
@@ -29,6 +34,7 @@ export function ContinuousReader({
   pageCount: number;
   onIndexChange: (i: number) => void;
   onReachedEnd: () => void;
+  onToggleControls: () => void;
   fit: "page" | "width";
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -107,48 +113,95 @@ export function ContinuousReader({
   };
 
   const pageW = Math.max(0, fit === "width" ? width : Math.min(width - 24, 900)) * zoom;
-  const pageH = pageW * 1.41 + 24;
-  const estimate = useMemo(() => () => pageH, [pageH]);
+  const [ratios, setRatios] = useState<Record<number, number>>({});
+  const onRatio = useCallback((page: number, ratio: number) => {
+    setRatios((known) => (known[page] === ratio ? known : { ...known, [page]: ratio }));
+  }, []);
+  /** The top of every page, then the height of the whole strip. */
+  const offsets = useMemo(() => {
+    const tops = [0];
+    for (let page = 0; page < pageCount; page++) {
+      tops.push(tops[page] + pageW * (ratios[page] ?? DEFAULT_RATIO) + PAGE_GAP);
+    }
+    return tops;
+  }, [pageCount, pageW, ratios]);
 
   const virtualizer = useVirtualizer({
     count: pageCount,
     getScrollElement: () => scrollRef.current,
-    estimateSize: estimate,
+    estimateSize: (page) => offsets[page + 1] - offsets[page],
     overscan: 3,
     scrollMargin: 0,
   });
 
-  useLayoutEffect(() => { virtualizer.measure(); }, [pageH, virtualizer]);
+  useLayoutEffect(() => { virtualizer.measure(); }, [offsets, virtualizer]);
 
-  // The fixed-size canvas commits with pageH, so restoration never depends on
-  // when the virtualizer refreshes its cached estimates or the next frame runs.
   const lastIndexRef = useRef(index);
-  const restored = useRef(false);
-  const lastWidthRef = useRef(0);
-  const lastPageHRef = useRef(0);
-  useLayoutEffect(() => {
-    if (width <= 0) return;
-    if (restored.current && index === lastIndexRef.current && width === lastWidthRef.current && pageH === lastPageHRef.current) return;
-    lastPageHRef.current = pageH;
-    lastIndexRef.current = index;
-    lastWidthRef.current = width;
-    if (scrollRef.current) scrollRef.current.scrollTop = index * pageH;
-    restored.current = true;
-  }, [index, width, pageH]);
-
-  const currentFromScroll = useCallback(() => {
-    if (!restored.current || pageH <= 0) return;
+  /** The last known offset. The browser clamps the live one when the strip shrinks. */
+  const topRef = useRef(0);
+  const leftRef = useRef(0);
+  const placeAt = useCallback((top: number) => {
     const el = scrollRef.current;
     if (!el) return;
-    const inset = controlsVisible ? toolbarH : 0;
-    const position = Math.max(0, el.scrollTop + el.clientHeight / 2 - inset);
-    const current = Math.min(pageCount - 1, Math.floor(position / pageH));
-    if (current !== lastIndexRef.current) {
-      lastIndexRef.current = current;
-      onIndexChange(current);
+    el.scrollTop = top;
+    topRef.current = el.scrollTop;
+  }, []);
+
+  // The canvas commits with these offsets, so placement never depends on when
+  // the virtualizer refreshes its cached estimates or the next frame runs.
+  const placedRef = useRef<{ offsets: number[]; pageW: number } | null>(null);
+  const goingUpRef = useRef(false);
+  useLayoutEffect(() => {
+    if (pageW <= 0) return;
+    const placed = placedRef.current;
+    placedRef.current = { offsets, pageW };
+    const el = scrollRef.current;
+    if (el && placed && placed.pageW !== pageW) {
+      // Zoom grows from the middle of the screen, not from the left edge.
+      const middle = el.clientWidth / 2;
+      const margin = (page: number) => Math.max(0, middle - page / 2);
+      el.scrollLeft =
+        (leftRef.current + middle - margin(placed.pageW)) * (pageW / placed.pageW) + margin(pageW) - middle;
+      leftRef.current = el.scrollLeft;
     }
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 8) onReachedEnd();
-  }, [pageH, pageCount, onIndexChange, onReachedEnd, controlsVisible, toolbarH]);
+    if (!placed || index !== lastIndexRef.current) {
+      lastIndexRef.current = index;
+      goingUpRef.current = false;
+      placeAt(offsets[index]);
+      return;
+    }
+    // Pages take their real height as they load. Hold the edge of the current
+    // one that the reader came in by, so it unfolds in the reading direction.
+    const edge = goingUpRef.current ? index + 1 : index;
+    const top = offsets[edge] + (topRef.current - placed.offsets[edge]) * (pageW / placed.pageW);
+    // A needless write would stop a fling.
+    if (Math.abs(top - topRef.current) >= 1) placeAt(top);
+  }, [index, offsets, pageW, placeAt]);
+
+  const onScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || !placedRef.current) return;
+    leftRef.current = el.scrollLeft;
+    const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
+    // Placing a short page can leave the next one mid-screen, so only the
+    // reader's own scrolling changes the page.
+    if (el.scrollTop !== topRef.current) {
+      goingUpRef.current = el.scrollTop < topRef.current;
+      topRef.current = el.scrollTop;
+      const middle = el.scrollTop + el.clientHeight / 2 - (controlsVisible ? toolbarH : 0);
+      let current = atEnd ? pageCount - 1 : lastIndexRef.current;
+      if (!atEnd) {
+        while (current > 0 && offsets[current] > middle) current--;
+        while (current < pageCount - 1 && offsets[current + 1] <= middle) current++;
+      }
+      if (current !== lastIndexRef.current) {
+        lastIndexRef.current = current;
+        onIndexChange(current);
+      }
+    }
+    // Until the last page loads, its end is only a guess.
+    if (atEnd && ratios[pageCount - 1]) onReachedEnd();
+  }, [offsets, ratios, pageCount, onIndexChange, onReachedEnd, controlsVisible, toolbarH]);
 
   // Toggling the chrome changes the top padding, which would otherwise slide
   // the page the reader is looking at by the height of the bar.
@@ -157,36 +210,41 @@ export function ContinuousReader({
     const pad = controlsVisible ? toolbarH : 0;
     const delta = pad - padRef.current;
     padRef.current = pad;
-    if (delta !== 0 && scrollRef.current) scrollRef.current.scrollTop += delta;
-  }, [controlsVisible, toolbarH]);
+    if (delta !== 0) placeAt(topRef.current + delta);
+  }, [controlsVisible, toolbarH, placeAt]);
 
   return (
     <div
       ref={scrollRef}
       data-reader-zoom={zoom}
-      onScroll={currentFromScroll}
+      onScroll={onScroll}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      style={{ paddingTop: controlsVisible ? toolbarH : 0, touchAction: "pan-y" }}
-      className={cn("min-h-0 flex-1 overflow-auto")}
+      onClick={(e) => {
+        if (!(e.target as Element).closest("button, a")) onToggleControls();
+      }}
+      style={{ paddingTop: controlsVisible ? toolbarH : 0, touchAction: pageW > width ? "pan-x pan-y" : "pan-y" }}
+      className="min-h-0 flex-1 overflow-auto [overflow-anchor:none]"
     >
       <div
         className="relative mx-auto flex flex-col items-center"
-        style={{ height: pageCount * pageH, width: pageW }}
+        style={{ height: offsets[pageCount], width: pageW }}
       >
         {virtualizer.getVirtualItems().map((row) => (
           <div
             key={row.key}
             className="absolute left-0 top-0 w-full"
-            style={{ transform: `translateY(${row.start}px)` }}
+            style={{ transform: `translateY(${offsets[row.index]}px)` }}
           >
             <ContinuousPage
               gid={gid}
               token={token}
               index={row.index}
               width={pageW}
+              height={offsets[row.index + 1] - offsets[row.index] - PAGE_GAP}
+              onRatio={onRatio}
               enabled={Math.abs(row.index - settled) <= Math.max(1, preload)}
             />
           </div>
@@ -201,6 +259,8 @@ function ContinuousPage({
   token,
   index,
   width,
+  height,
+  onRatio,
   enabled,
 }: {
   gid: number;
@@ -208,13 +268,15 @@ function ContinuousPage({
   index: number;
   enabled: boolean;
   width: number;
+  height: number;
+  onRatio: (page: number, ratio: number) => void;
 }) {
   const t = useT();
   const { query: pageQuery, retry } = usePageQuery(gid, token, index, enabled);
   return (
     <div
-      className="mb-6 flex items-center justify-center bg-surface"
-      style={{ width, height: width * 1.41 }}
+      className="flex items-center justify-center bg-surface"
+      style={{ width, height }}
     >
       {pageQuery.isPending && <Spinner size={24} />}
       {pageQuery.isError && (
@@ -224,6 +286,9 @@ function ContinuousPage({
         <ReaderImage
           key={`${pageQuery.data.url}:${pageQuery.dataUpdatedAt}`}
           onRetry={() => void retry()}
+          onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+            if (naturalWidth > 0) onRatio(index, naturalHeight / naturalWidth);
+          }}
           src={pageQuery.data.url}
           alt={t("detail.pageAlt", { n: index + 1 })}
           loading="lazy"

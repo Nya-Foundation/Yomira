@@ -75,6 +75,12 @@ impl EhError {
         }
     }
 
+    /// Whether another try, or another image server, may succeed. Limits, bans
+    /// and local failures are not worth repeating.
+    pub fn is_transient(&self) -> bool {
+        matches!(self, EhError::Network(_) | EhError::HttpStatus(..))
+    }
+
     pub fn message(&self) -> String {
         self.to_string()
     }

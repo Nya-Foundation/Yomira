@@ -32,6 +32,7 @@ impl PageSource for MockSource {
         _gid: u64,
         _gtoken: &'a str,
         index: i32,
+        _failed: Option<&'a crate::download::spider::ResolvedPage>,
     ) -> Pin<
         Box<
             dyn Future<Output = Result<crate::download::spider::ResolvedPage, EhError>> + Send + 'a,
@@ -41,7 +42,8 @@ impl PageSource for MockSource {
             Ok(crate::download::spider::ResolvedPage {
                 image_url: format!("mock://{index}"),
                 referer: format!("mock-ref-{index}"),
-                ptoken: Some(format!("pt{index}")),
+                ptoken: format!("pt{index}"),
+                skip_key: None,
             })
         })
     }
@@ -609,6 +611,7 @@ impl PageSource for ArchiveSource {
         _: u64,
         _: &'a str,
         _: i32,
+        _: Option<&'a spider::ResolvedPage>,
     ) -> spider::Pending<'a, spider::ResolvedPage> {
         unreachable!("an archive download fetches no pages")
     }

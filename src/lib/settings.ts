@@ -3,7 +3,9 @@ import { Store } from "@tauri-apps/plugin-store";
 import { create } from "zustand";
 import { isTauri } from "./api/transport";
 
-export type Theme = "dark" | "light";
+export type Theme = "dark" | "light" | "system";
+
+export const SYSTEM_LIGHT = "(prefers-color-scheme: light)";
 export type Density = "comfortable" | "compact";
 export type ReaderMode = "paged" | "continuous";
 /** UI language preference. "system" follows the OS/webview locale. */
@@ -75,7 +77,7 @@ export function applyRememberedPaint() {
     const raw = localStorage.getItem(PAINT_KEY);
     const paint = raw ? (JSON.parse(raw) as Partial<PaintSettings>) : null;
     const theme = paint?.theme ?? localStorage.getItem(LEGACY_THEME_KEY);
-    if (theme === "light" || theme === "dark") applyTheme(theme);
+    if (theme === "light" || theme === "dark" || theme === "system") applyTheme(theme);
     if (paint?.density === "compact" || paint?.density === "comfortable") applyDensity(paint.density);
     if (typeof paint?.displayScale === "number" && paint.displayScale > 0) {
       applyDisplayScale(paint.displayScale);
@@ -148,9 +150,11 @@ export const useSettings = create<SettingsState>((set, get) => ({
 }));
 
 export function applyTheme(theme: Theme) {
-  document.documentElement.classList.toggle("light", theme === "light");
+  const followSystem = theme === "system";
+  const light = followSystem ? matchMedia(SYSTEM_LIGHT).matches : theme === "light";
+  document.documentElement.classList.toggle("light", light);
   // The title bar follows; a build without the command just keeps its frame.
-  if (isTauri()) void invoke("set_window_theme", { dark: theme !== "light" }).catch(() => {});
+  if (isTauri()) void invoke("set_window_theme", { dark: !light, followSystem }).catch(() => {});
 }
 
 export function applyDensity(density: Density) {

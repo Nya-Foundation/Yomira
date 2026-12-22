@@ -1,15 +1,16 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useT } from "../../lib/i18n";
 import { cn } from "../../lib/utils";
 
 /** Native modal supplies focus containment, background inertness and stacked Escape handling. */
-export function Modal({ open, onOpenChange, label, className, children }: {
+export function Modal({ open, onOpenChange, label, className, style, children }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   label?: string;
   className?: string;
+  style?: CSSProperties;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -32,6 +33,7 @@ export function Modal({ open, onOpenChange, label, className, children }: {
       ref={ref}
       aria-label={label}
       className={cn("app-modal text-foreground", className)}
+      style={style}
       onCancel={(event) => {
         event.preventDefault();
         event.stopPropagation();

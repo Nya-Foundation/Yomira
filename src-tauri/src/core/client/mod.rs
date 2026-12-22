@@ -29,9 +29,7 @@ use serde_json::{json, Value};
 use tokio::sync::Mutex;
 
 use crate::core::error::EhError;
-use crate::core::models::{
-    Comment, GalleryDetail, GalleryInfo, GalleryPageData, NewsItem, Quota, TopListDetail,
-};
+use crate::core::models::{Comment, GalleryDetail, GalleryInfo, NewsItem, Quota, TopListDetail};
 use crate::core::parser::{self, FavoritesResult, GalleryListResult};
 
 pub use cookie::{CookieStoreHandle, EhCookieStore, InMemoryCookieStore};
@@ -53,6 +51,17 @@ const SAD_PANDA_DISPOSITION: &str = "inline; filename=\"sadpanda.jpg\"";
 const SAD_PANDA_TYPE: &str = "image/gif";
 const SAD_PANDA_LENGTH: &str = "9615";
 const KOKOMADE_URL: &str = "https://exhentai.org/img/kokomade.jpg";
+
+/// A gallery page and the image server the site picked for it.
+#[derive(Debug, Clone)]
+pub struct ResolvedPage {
+    pub image_url: String,
+    /// Referer for the image request (the page URL itself).
+    pub referer: String,
+    pub ptoken: String,
+    /// Names the image server, to ask for another one if it fails.
+    pub skip_key: Option<String>,
+}
 
 /// Client configuration. `update_config` rebuilds the inner reqwest client
 /// when the network-relevant parts change.
@@ -329,7 +338,7 @@ impl EhClient {
         }
         if status >= StatusCode::BAD_REQUEST {
             let body = response.text().await.unwrap_or_default();
-            return Err(EhError::HttpStatus(status.as_u16(), snippet(&body)));
+            return Err(status_error(status, &body));
         }
         Ok(response)
     }
@@ -382,20 +391,60 @@ impl EhClient {
     // Gallery page (port of EhEngine.getGalleryPage)
     // ------------------------------------------------------------------
 
-    /// Fetch one gallery page (`s/{ptoken}/{gid}-{page}`) and parse the
-    /// image URL / showkey / skip key. The `ptoken` is the page token from a
-    /// preview set or from the previous page (see
-    /// [`EhClient::get_gallery_token`]).
-    pub async fn get_page_data(
+    /// Find the image of gallery page `index`. Passing the result that
+    /// `failed` earlier asks the site for another image server.
+    pub async fn resolve_page(
         &self,
         gid: u64,
-        ptoken: &str,
-        page: i32,
-    ) -> Result<GalleryPageData, EhError> {
-        let url = eh_url::page_url(self.site(), gid, page, ptoken);
-        let referer = eh_url::referer(self.site());
-        let body = self.get_string(&url, Some(referer)).await?;
-        parser::parse_gallery_page(&body, ptoken)
+        gtoken: &str,
+        index: i32,
+        failed: Option<&ResolvedPage>,
+    ) -> Result<ResolvedPage, EhError> {
+        let site = self.site();
+        let (ptoken, url) = match failed {
+            Some(page) => {
+                let url = match &page.skip_key {
+                    Some(key) => eh_url::skip_server_url(&page.referer, key),
+                    None => page.referer.clone(),
+                };
+                (page.ptoken.clone(), url)
+            }
+            None => {
+                // The page endpoint needs the page token (ptoken). The
+                // original resolved it through the gtoken API, which now
+                // answers "Invalid page." to everything, so ptokens are
+                // harvested from the gallery preview pages instead (API kept
+                // as fallback inside resolve_ptoken).
+                let ptoken = self.resolve_ptoken(gid, gtoken, index).await?;
+                let url = eh_url::page_url(site, gid, index, &ptoken);
+                (ptoken, url)
+            }
+        };
+        let body = self.get_string(&url, Some(eh_url::referer(site))).await?;
+        let mut data = parser::parse_gallery_page(&body, &ptoken)?;
+
+        // H@H redirect pages carry no <img>; follow the JS redirect once and
+        // re-parse (the original does this through nl(skipHathKey)).
+        if data.image_url.is_none() {
+            if let Some(redirect) = data.redirect_url.take() {
+                let referer = eh_url::gallery_detail_url(site, gid, gtoken, 0, false);
+                let body = self.get_string(&redirect, Some(&referer)).await?;
+                data = parser::parse_gallery_page(&body, &ptoken)?;
+            }
+        }
+
+        let image_url = data
+            .image_url
+            .ok_or_else(|| EhError::Parse("gallery page has no image URL".into()))?;
+        if parser::is_509_url(&image_url) {
+            return Err(EhError::Image509);
+        }
+        Ok(ResolvedPage {
+            image_url,
+            referer: url,
+            ptoken,
+            skip_key: data.skip_hath_key,
+        })
     }
 
     /// `api.php` `gdata` call used for detail/list enrichment
@@ -813,11 +862,19 @@ fn snippet(body: &str) -> String {
     }
 }
 
+/// The site explains a removed gallery on a 404 page, which is not worth retrying.
+fn status_error(status: StatusCode, body: &str) -> EhError {
+    match parser::parse_site_notice(body) {
+        Some(notice) => EhError::Eh(notice),
+        None => EhError::HttpStatus(status.as_u16(), snippet(body)),
+    }
+}
+
 async fn check_status(response: Response) -> Result<Response, EhError> {
     let status = response.status();
     if status >= StatusCode::BAD_REQUEST {
         let body = response.text().await.unwrap_or_default();
-        return Err(EhError::HttpStatus(status.as_u16(), snippet(&body)));
+        return Err(status_error(status, &body));
     }
     Ok(response)
 }
@@ -879,7 +936,7 @@ const _: fn() = || {
     fn assert_send_sync<T: Send + Sync>() {}
     assert_send_sync::<EhClient>();
     assert_send_sync::<GalleryInfo>();
-    assert_send_sync::<GalleryPageData>();
+    assert_send_sync::<ResolvedPage>();
 };
 
 #[cfg(test)]

@@ -29,7 +29,8 @@ const ADV_SEARCH_TOGGLES: Array<{
  * Reset means "back to the defaults", so it reads them from the one place that
  * defines them rather than restating the values and drifting from it.
  */
-const ADVANCED_FIELDS = [
+const FILTER_FIELDS = [
+  "categories",
   "minRating",
   "minPages",
   "maxPages",
@@ -42,9 +43,15 @@ const ADVANCED_FIELDS = [
   "searchExpunged",
 ] as const satisfies readonly (keyof ListParams)[];
 
-const ADVANCED_DEFAULTS = Object.fromEntries(
-  ADVANCED_FIELDS.map((field) => [field, DEFAULT_LIST_PARAMS[field]]),
-) as Pick<ListParams, (typeof ADVANCED_FIELDS)[number]>;
+const FILTER_DEFAULTS = Object.fromEntries(
+  FILTER_FIELDS.map((field) => [field, DEFAULT_LIST_PARAMS[field]]),
+) as Pick<ListParams, (typeof FILTER_FIELDS)[number]>;
+
+/** How many filters differ from the defaults, counting each category. */
+export function countFilters(params: ListParams): number {
+  const set = FILTER_FIELDS.filter((field) => field !== "categories" && params[field] !== DEFAULT_LIST_PARAMS[field]);
+  return set.length + (params.categories?.length ?? 0);
+}
 
 interface FilterSheetProps {
   open: boolean;
@@ -52,7 +59,6 @@ interface FilterSheetProps {
   params: ListParams;
   setParams: React.Dispatch<React.SetStateAction<ListParams>>;
 }
-
 
 /**
  * Sheet edits are held locally and committed only by Apply.
@@ -75,7 +81,7 @@ function useDraftParams(open: boolean, params: ListParams) {
   return [draft, setDraft] as const;
 }
 
-export function CategorySheet({ open, onOpenChange, params, setParams }: FilterSheetProps) {
+export function FilterSheet({ open, onOpenChange, params, setParams }: FilterSheetProps) {
   const [draft, setDraft] = useDraftParams(open, params);
   const apply = () => {
     setParams(draft);
@@ -86,72 +92,10 @@ export function CategorySheet({ open, onOpenChange, params, setParams }: FilterS
       <Sheet
         open={open}
         onOpenChange={onOpenChange}
-        title={t("list.sheet.categoriesTitle")}
+        title={t("list.filters")}
         footer={
           <>
-            <Button variant="outline" size="sm" onClick={() => setDraft((p) => ({ ...p, categories: null }))}>
-              {t("list.sheet.allCategories")}
-            </Button>
-            <Button size="sm" onClick={apply}>
-              {t("list.sheet.apply")}
-            </Button>
-          </>
-        }
-      >
-        <p className="mb-3 text-small leading-5 text-muted-foreground">
-          {t("list.sheet.categoriesDesc")}
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          {CATEGORIES.map((c: Category) => {
-            const selected = draft.categories?.includes(c) ?? false;
-            return (
-              <button
-                key={c}
-                onClick={() =>
-                  setDraft((p) => {
-                    const cur = p.categories ?? [];
-                    return {
-                      ...p,
-                      categories: selected
-                        ? cur.filter((x) => x !== c)
-                        : cur.length === CATEGORIES.length - 1
-                          ? null
-                          : [...cur, c],
-                    };
-                  })
-                }
-                aria-pressed={selected}
-                className={cn(
-                  "tap-44 rounded-full border px-2.5 py-1 text-small transition-colors duration-150 pointer-coarse:px-3.5 pointer-coarse:py-2",
-                  selected
-                    ? "border-accent/40 bg-accent/15 text-accent"
-                    : "border-border bg-surface text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {categoryLabel(c)}
-              </button>
-            );
-          })}
-        </div>
-      </Sheet>
-  );
-}
-
-export function AdvancedSearchSheet({ open, onOpenChange, params, setParams }: FilterSheetProps) {
-  const [draft, setDraft] = useDraftParams(open, params);
-  const apply = () => {
-    setParams(draft);
-    onOpenChange(false);
-  };
-  const t = useT();
-  return (
-      <Sheet
-        open={open}
-        onOpenChange={onOpenChange}
-        title={t("list.sheet.advancedTitle")}
-        footer={
-          <>
-            <Button variant="outline" size="sm" onClick={() => setDraft((p) => ({ ...p, ...ADVANCED_DEFAULTS }))}>
+            <Button variant="outline" size="sm" onClick={() => setDraft((p) => ({ ...p, ...FILTER_DEFAULTS }))}>
               {t("list.sheet.reset")}
             </Button>
             <Button size="sm" onClick={apply}>
@@ -161,6 +105,43 @@ export function AdvancedSearchSheet({ open, onOpenChange, params, setParams }: F
         }
       >
         <div className="space-y-5">
+          <div role="group" aria-label={t("list.categories")}>
+            <p className="text-small font-medium text-muted-foreground">{t("list.categories")}</p>
+            <p className="mb-2 mt-0.5 text-caption text-faint-foreground">{t("list.sheet.categoriesDesc")}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {CATEGORIES.map((c: Category) => {
+                const selected = draft.categories?.includes(c) ?? false;
+                return (
+                  <button
+                    key={c}
+                    onClick={() =>
+                      setDraft((p) => {
+                        const cur = p.categories ?? [];
+                        return {
+                          ...p,
+                          categories: selected
+                            ? cur.filter((x) => x !== c)
+                            : cur.length === CATEGORIES.length - 1
+                              ? null
+                              : [...cur, c],
+                        };
+                      })
+                    }
+                    aria-pressed={selected}
+                    className={cn(
+                      "tap-44 rounded-full border px-2.5 py-1 text-small transition-colors duration-150 pointer-coarse:px-3.5 pointer-coarse:py-2",
+                      selected
+                        ? "border-accent/40 bg-accent/15 text-accent"
+                        : "border-border bg-surface text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {categoryLabel(c)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div>
             <label className="mb-1.5 block text-small font-medium text-muted-foreground">
               {t("list.sheet.minRating")}

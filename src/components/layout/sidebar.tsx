@@ -11,9 +11,11 @@ import {
   Newspaper,
   Settings,
   Ellipsis,
+  Compass,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useT, type TKey } from "../../lib/i18n";
+import { isFeed } from "../../lib/list-modes";
 import { Sheet } from "../ui/sheet";
 import { ThemeToggle } from "./theme-toggle";
 import { UserButton } from "./user-button";
@@ -29,12 +31,15 @@ export const NAV: { to: string; labelKey: TKey; icon: typeof Home; end?: boolean
   { to: "/news", labelKey: "nav.news", icon: Newspaper },
 ];
 
-export function Sidebar() {
+const BOTTOM_BAR = ["/", "/favorites", "/history", "/downloads"];
+
+export function Sidebar({ onOpenPalette }: { onOpenPalette: () => void }) {
   const t = useT();
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
-  const primary = NAV.filter((item) => ["/", "/favorites", "/downloads"].includes(item.to));
-  const secondary = [...NAV.filter((item) => !primary.includes(item)), { to: "/settings", labelKey: "nav.settings" as TKey, icon: Settings }];
+  const primary = BOTTOM_BAR.flatMap((to) => NAV.find((item) => item.to === to) ?? []);
+  // The other feeds are tabs in the header.
+  const secondary = [...NAV.filter((item) => !primary.includes(item) && !isFeed(item.to)), { to: "/settings", labelKey: "nav.settings" as TKey, icon: Settings }];
   const navLink = "flex min-h-11 items-center gap-3 rounded-lg px-3 text-small font-medium transition-colors";
 
   return (
@@ -63,10 +68,10 @@ export function Sidebar() {
         </div>
       </nav>
 
-      <nav aria-label="Primary" className="mobile-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-elevated md:hidden">
+      <nav aria-label="Primary" className="mobile-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-elevated md:hidden">
         {primary.map(({ to, labelKey, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end} aria-label={t(labelKey)}
-            className={({ isActive }) => cn("flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 text-caption transition-colors", isActive ? "text-accent" : "text-muted-foreground")}>
+            className={({ isActive }) => cn("flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 text-caption transition-colors", isActive || (to === "/" && isFeed(pathname)) ? "text-accent" : "text-muted-foreground")}>
             <Icon size={20} /><span className="max-w-full truncate px-1">{t(labelKey)}</span>
           </NavLink>
         ))}
@@ -85,6 +90,10 @@ export function Sidebar() {
           ))}
         </nav>
         <div className="mt-4 space-y-1 border-t border-border pt-4">
+          <button className={cn(navLink, "w-full text-muted-foreground hover:bg-surface-2")}
+            onClick={() => { setMoreOpen(false); onOpenPalette(); }}>
+            <Compass size={20} /><span className="max-w-full truncate px-1">{t("header.jumpTo")}</span>
+          </button>
           <UserButton rowClassName={cn(navLink, "text-muted-foreground hover:bg-surface-2")} onClick={() => setMoreOpen(false)} />
           <ThemeToggle rowClassName={cn(navLink, "w-full text-muted-foreground hover:bg-surface-2")} />
         </div>

@@ -113,13 +113,12 @@ test("popular offers no filter the feed cannot honour", async ({ page }) => {
   await page.goto("/popular");
   await expect(page.locator("[data-load-more]")).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Search galleries", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Category filters" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Advanced search" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Filters" })).toHaveCount(0);
 
-  // Home still has all three.
+  // Home still has both.
   await page.goto("/");
   await expect(page.getByRole("combobox", { name: "Search galleries", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Category filters" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Filters" })).toBeVisible();
 });
 
 // Rotation changes the column count and the row height at once, so keeping the

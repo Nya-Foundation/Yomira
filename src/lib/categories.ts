@@ -1,5 +1,5 @@
 import type { Category } from "./types";
-import { useSettings } from "./settings";
+import { useLightTheme } from "./use-light-theme";
 
 /** Eh category badge colors — lib constant, not design tokens. */
 export const CATEGORY_COLORS: Record<Category, string> = {
@@ -68,7 +68,7 @@ export const NAMESPACE_COLORS_LIGHT: Record<string, string> = {
 
 /** Badge colours for the active theme. */
 export function useBadgeColors() {
-  const light = useSettings((s) => s.settings.theme) === "light";
+  const light = useLightTheme();
   const cats = light ? CATEGORY_COLORS_LIGHT : CATEGORY_COLORS;
   const names = light ? NAMESPACE_COLORS_LIGHT : NAMESPACE_COLORS;
   return {
