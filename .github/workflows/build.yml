@@ -164,3 +164,43 @@ jobs:
           path: release-assets/*
           if-no-files-found: error
           retention-days: 14
+
+  # The Xcode project is generated on every build: nothing in it is customized,
+  # and src-tauri/Info.ios.plist is merged into it by the CLI.
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.2.18
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87 # stable
+        with:
+          toolchain: 1.92.0
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri -> target
+          key: ios-arm64
+      - run: brew install xcodegen
+      - run: bun install --frozen-lockfile
+      - name: Stamp release version
+        if: inputs.release-version != ''
+        env:
+          RELEASE_VERSION: ${{ inputs.release-version }}
+        run: node scripts/release/version.mjs "$RELEASE_VERSION"
+      - run: bun run tauri ios init --ci
+      - name: Build unsigned IPA
+        run: bun run tauri ios build --target aarch64 --no-sign --ci -- --locked
+      - name: Collect packages
+        run: node scripts/release/assets.mjs ios-arm64 src-tauri/gen/apple/build release-assets
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-ios-arm64
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14

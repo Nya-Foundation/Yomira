@@ -104,6 +104,25 @@ The release manifest permits cleartext HTTP only for the bundled application
 origin and the loopback image server. Requests to the site go through the Rust
 HTTPS client. A debug-only resource permits LAN addresses for development.
 
+## iOS
+
+Build on macOS with Xcode and XcodeGen. The Xcode project in
+`src-tauri/gen/apple/` is generated and not tracked; put iOS settings in
+`src-tauri/Info.ios.plist`, which the CLI merges into it.
+
+```sh
+brew install xcodegen
+rustup target add aarch64-apple-ios
+bun run tauri ios init --ci
+bun run tauri ios build --target aarch64 --no-sign --ci -- --locked
+```
+
+The unsigned package is `src-tauri/gen/apple/build/arm64/Yomira.ipa`, for
+iOS 14 and later. iOS installs it only after it is signed on the way in, for
+example by AltStore or SideStore with a free Apple ID, which must re-sign it
+every 7 days. iOS suspends the app shortly after it leaves the screen, so
+downloads continue only while Yomira is open.
+
 ## CI builds
 
 CI builds every platform for pull requests that change more than frontend

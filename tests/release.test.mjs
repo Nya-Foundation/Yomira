@@ -50,7 +50,7 @@ test('publication rejects partial, empty and wrong-version assets and produces c
   for (const name of expectedAssets('1.0.0')) writeFileSync(join(assets, name), 'fixture');
   assert.throws(() => verifyAssets(assets, '1.0.1'), /do not match/);
   verifyAssets(assets, '1.0.0');
-  assert.equal(readFileSync(join(assets, 'SHA256SUMS'), 'utf8').trim().split('\n').length, 6);
+  assert.equal(readFileSync(join(assets, 'SHA256SUMS'), 'utf8').trim().split('\n').length, 7);
   writeFileSync(join(assets, expectedAssets('1.0.0')[0]), '');
   assert.throws(() => verifyAssets(assets, '1.0.0'), /Empty/);
   assert.throws(() => verifyRelease({}, { nextRelease: { version: '1.0.1' }, env: { RELEASE_VERSION: '1.0.0' }, cwd: root }), /changed/);

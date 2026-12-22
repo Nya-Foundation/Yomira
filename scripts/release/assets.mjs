@@ -10,6 +10,7 @@ const formats = {
   'macos-arm64': ['dmg'],
   'macos-x64': ['dmg'],
   'android-arm': ['apk'],
+  'ios-arm64': ['ipa'],
 };
 
 export function expectedAssets(version) {
