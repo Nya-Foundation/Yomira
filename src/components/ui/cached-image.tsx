@@ -64,7 +64,10 @@ export function CachedImage({
         style={style}
       >
         <button
-          onClick={() => {
+          onClick={(event) => {
+            // Retrying a thumbnail inside a link should keep the current page.
+            event.preventDefault();
+            event.stopPropagation();
             setFailed(null);
             setAttempt((n) => n + 1);
           }}

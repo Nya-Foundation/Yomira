@@ -10,6 +10,21 @@ async function openPreview(page: import("@playwright/test").Page) {
   return previews;
 }
 
+test("retrying a failed preview reloads the image without opening the reader", async ({ page }) => {
+  const previews = await openPreview(page);
+  const tile = previews.getByRole("link", { name: "Page 25", exact: true });
+  const image = tile.locator("img");
+  // Break only this element so a retry can load the original demo thumbnail.
+  await image.evaluate((img: HTMLImageElement) => { img.src = "data:image/png,broken"; });
+  await previews.getByRole("button", { name: "Retry loading Page 25" }).click();
+
+  await expect(page).toHaveURL(/\/gallery\/1\/255z$/);
+  await expect(image).toBeVisible();
+  await image.evaluate((img: HTMLImageElement) => img.decode());
+  await tile.click();
+  await expect(page).toHaveURL(/\/read\/1\/255z\?p=24$/);
+});
+
 test("returning from the reader keeps the selected preview group", async ({ page }) => {
   const previews = await openPreview(page);
   await previews.getByRole("link", { name: "Page 25", exact: true }).click();
