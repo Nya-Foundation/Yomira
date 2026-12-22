@@ -32,6 +32,7 @@ import { useSettings, applyTheme, applyDensity, applyDisplayScale } from "./lib/
 import { I18nProvider, useT } from "./lib/i18n";
 import { imageBaseReady, initImageSource } from "./lib/image-source";
 import { isEditableTarget } from "./lib/utils";
+import { useLightTheme } from "./lib/use-light-theme";
 import { useZoomShortcuts } from "./lib/use-zoom-shortcuts";
 import { hasWindowFullscreen, toggleFullscreen } from "./lib/use-fullscreen";
 import { syncAppLock, useLockOnLeave } from "./lib/app-lock";
@@ -71,6 +72,7 @@ export default function App() {
   useEffect(syncAppLock, []);
   useUpdateNotice(loaded);
   const theme = useSettings((s) => s.settings.theme);
+  const lightTheme = useLightTheme();
   const density = useSettings((s) => s.settings.density);
   const displayScale = useSettings((s) => s.settings.displayScale);
 
@@ -105,7 +107,7 @@ export default function App() {
       applyDensity(density);
       applyDisplayScale(displayScale);
     }
-  }, [loaded, theme, density, displayScale]);
+  }, [loaded, theme, lightTheme, density, displayScale]);
 
   // global keyboard shortcuts
   useEffect(() => {

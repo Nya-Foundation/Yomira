@@ -36,3 +36,25 @@ test("a favorite keeps its note when it moves to another collection, and is only
   await page.getByRole("menuitem", { name: "Remove from favorites" }).click();
   await expect(page.getByRole("button", { name: "Favorite", exact: true })).toBeVisible();
 });
+
+test("favorites can be searched, and going back keeps the search and the collection", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("exviewer.favorites", JSON.stringify([
+      { gid: 1000001, slot: 0, note: "", time: 3 }, { gid: 1000014, slot: 0, note: "", time: 2 }, { gid: 1000027, slot: 1, note: "", time: 1 },
+    ])),
+  );
+  await page.goto("/favorites");
+  const cards = page.locator("main a[href^='/gallery/']");
+  await expect(cards).toHaveCount(3);
+  await page.getByRole("button", { name: /^To read/ }).click();
+  await expect(cards).toHaveCount(2);
+  await page.getByRole("searchbox", { name: "Search favorites" }).fill("orchard");
+  await expect(cards).toHaveCount(1);
+  await cards.click();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("Golden Orchard of Yesterday");
+
+  await page.getByRole("button", { name: "Go back" }).click();
+  await expect(page.getByRole("searchbox", { name: "Search favorites" })).toHaveValue("orchard");
+  await expect(page.getByRole("button", { name: /^To read/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(cards).toHaveCount(1);
+});

@@ -55,6 +55,15 @@ test("a theme remembered by an older build still applies", () => {
   expect(classes.has("light")).toBe(true);
 });
 
+test("the system theme is asked for, not remembered", () => {
+  for (const matches of [true, false]) {
+    Object.assign(globalThis, { matchMedia: () => ({ matches }) });
+    stored.set("exviewer.paint", JSON.stringify({ theme: "system" }));
+    applyRememberedPaint();
+    expect(classes.has("light")).toBe(matches);
+  }
+});
+
 test("unreadable storage must not break the first paint", () => {
   stubDom({
     getItem() {

@@ -84,10 +84,11 @@ function ThemePicker() {
   return (
     <Select
       aria-label={t("settings.general.theme")}
-          value={theme}
+      value={theme}
       onChange={(e) => update({ theme: e.target.value as AppSettings["theme"] })}
       className="w-40"
     >
+      <option value="system">{t("settings.general.themeSystem")}</option>
       <option value="dark">{t("settings.general.dark")}</option>
       <option value="light">{t("settings.general.light")}</option>
     </Select>

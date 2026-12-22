@@ -14,11 +14,11 @@ use crate::download::spider::MAX_CONCURRENCY;
 
 /// Match the native window frame to the app's theme. Nothing to do on a phone.
 #[tauri::command]
-pub async fn set_window_theme(window: tauri::WebviewWindow, dark: bool) {
+pub async fn set_window_theme(window: tauri::WebviewWindow, dark: bool, follow_system: bool) {
     #[cfg(desktop)]
-    crate::window_theme::apply(&window, dark);
+    crate::window_theme::apply(&window, dark, follow_system);
     #[cfg(not(desktop))]
-    let _ = (window, dark);
+    let _ = (window, dark, follow_system);
 }
 
 /// Whether a PIN is set, and how long until another attempt is accepted.

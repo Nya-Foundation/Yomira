@@ -1,73 +1,117 @@
-import { nextListPage } from "../lib/pagination";
-import { infiniteGridProps, LIST_CACHE } from "../lib/infinite-grid";
-import { ScrollRow } from "../components/layout/page-chrome";
-import type { ListPage } from "../lib/types";
-import { useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { getFavorites, checkSignIn, isNotSignedIn, type FavoriteSort } from "../lib/api";
-import { cn } from "../lib/utils";
-import { SEGMENTED, segmentClass } from "../components/ui/tabs";
+import { Inbox } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { GalleryGrid } from "../components/gallery/gallery-grid";
 import { GalleryViewToggle } from "../components/gallery/view-toggle";
+import { PageToolbar, ScrollRow } from "../components/layout/page-chrome";
+import { GhostLink } from "../components/ui/button";
 import { EmptyState } from "../components/ui/empty-state";
 import { FilterChip } from "../components/ui/filter-chip";
+import { SearchInput } from "../components/ui/search-input";
+import { SEGMENTED, segmentClass } from "../components/ui/tabs";
+import { checkSignIn, getFavorites, isNotSignedIn, type FavoriteSort } from "../lib/api";
 import { FAVORITE_SLOTS } from "../lib/categories";
 import { useFavoriteCollections } from "../lib/favorite-collections";
-import { GhostLink } from "../components/ui/button";
-import { Inbox } from "lucide-react";
-import type { FavoriteItem } from "../lib/types";
 import { useT } from "../lib/i18n";
+import { infiniteGridProps, LIST_CACHE } from "../lib/infinite-grid";
+import { nextListPage } from "../lib/pagination";
+import type { ListPage } from "../lib/types";
+import { useDebounced } from "../lib/use-debounced";
+import { cn } from "../lib/utils";
+
+interface FavoritesView {
+  slot: number | null;
+  sort: FavoriteSort;
+  search: string;
+}
+
+/** Kept in the address, so going back from a gallery returns to the same collection. */
+function useFavoritesView() {
+  const [params, setParams] = useSearchParams();
+  const slot = params.get("slot");
+  const view: FavoritesView = {
+    slot: slot === null ? null : Number(slot),
+    sort: params.get("sort") === "p" ? "p" : "f",
+    search: params.get("q") ?? "",
+  };
+  const update = (key: "slot" | "sort" | "q", value: string) =>
+    setParams((previous) => {
+      if (value) previous.set(key, value);
+      else previous.delete(key);
+      return previous;
+    }, { replace: true });
+  return [view, update] as const;
+}
 
 export function FavoritesPage() {
   const t = useT();
-  const [slot, setSlot] = useState<number | null>(null);
-  const [sort, setSort] = useState<FavoriteSort>("f");
+  const [view, update] = useFavoritesView();
+  const { slot, sort } = view;
+  const [searchInput, setSearchInput] = useState(view.search);
+  const search = useDebounced(searchInput.trim(), 700);
   const collections = useFavoriteCollections((s) => s.collections);
+
+  useEffect(() => {
+    if (search !== view.search) update("q", search);
+    // Only typing sets the search; the address follows it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-        <GalleryViewToggle />
-        <div className={cn(SEGMENTED, "shrink-0 p-0.5")}>
-          {(["f", "p"] as const).map((s) => (
-            <button
-              key={s}
-              onClick={() => setSort(s)}
-              aria-pressed={sort === s}
-              className={cn("h-7.5 px-2.5", segmentClass(sort === s))}
-            >
-              {s === "f" ? t("favorites.sort.favorited") : t("favorites.sort.posted")}
-            </button>
-          ))}
+      <PageToolbar>
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchInput
+            className="min-w-full flex-1 sm:min-w-40"
+            label={t("favorites.search")}
+            value={searchInput}
+            onValueChange={setSearchInput}
+            onKeyDown={(event) => event.key === "Enter" && update("q", searchInput.trim())}
+          />
+          <div className={cn(SEGMENTED, "shrink-0 p-0.5")}>
+            {(["f", "p"] as const).map((s) => (
+              <button
+                key={s}
+                onClick={() => update("sort", s === "f" ? "" : s)}
+                aria-pressed={sort === s}
+                className={cn("h-7.5 px-2.5 pointer-coarse:h-10", segmentClass(sort === s))}
+              >
+                {s === "f" ? t("favorites.sort.favorited") : t("favorites.sort.posted")}
+              </button>
+            ))}
+          </div>
+          <GalleryViewToggle />
         </div>
         <ScrollRow>
-          <FilterChip active={slot === null} onClick={() => setSlot(null)} label={t("favorites.all")} />
+          <FilterChip active={slot === null} onClick={() => update("slot", "")} label={t("favorites.all")} />
           {Array.from({ length: FAVORITE_SLOTS }, (_, i) => (
             <FilterChip
               key={i}
               active={slot === i}
-              onClick={() => setSlot(i)}
+              onClick={() => update("slot", String(i))}
               label={collections[i]?.name || `${i + 1}`}
               count={collections[i]?.count}
             />
           ))}
         </ScrollRow>
-      </div>
-      <OnlineFavorites slot={slot} sort={sort} />
+      </PageToolbar>
+      <OnlineFavorites {...view} />
     </div>
   );
 }
 
-function OnlineFavorites({ slot, sort }: { slot: number | null; sort: FavoriteSort }) {
+function OnlineFavorites({ slot, sort, search }: FavoritesView) {
   const t = useT();
   const { data: signedIn } = useQuery({ queryKey: ["signin"], queryFn: checkSignIn });
   const remember = useFavoriteCollections((s) => s.remember);
 
   const query = useInfiniteQuery({
-    queryKey: ["favorites", slot, sort],
+    queryKey: ["favorites", slot, sort, search],
     queryFn: async ({ pageParam }) => {
-      const page = await getFavorites(pageParam, slot, sort);
-      remember(page.collections);
+      const page = await getFavorites(pageParam, slot, sort, search);
+      // The counts beside a search may cover only its matches.
+      if (!search) remember(page.collections);
       return page;
     },
     initialPageParam: 0 as ListPage,
@@ -76,10 +120,7 @@ function OnlineFavorites({ slot, sort }: { slot: number | null; sort: FavoriteSo
     ...LIST_CACHE,
   });
 
-  const items = (query.data?.pages.flatMap((p) => p.items) ?? []) as FavoriteItem[];
-  const needSignIn = query.isError && isNotSignedIn(query.error);
-
-  if (needSignIn) {
+  if (query.isError && isNotSignedIn(query.error)) {
     return (
       <div className="flex flex-1 p-4">
         <EmptyState
@@ -92,20 +133,20 @@ function OnlineFavorites({ slot, sort }: { slot: number | null; sort: FavoriteSo
     );
   }
 
-
+  const [emptyTitle, emptyDescription] = search
+    ? [t("favorites.noMatch"), t("favorites.noMatchDesc")]
+    : signedIn === false
+      ? [t("favorites.demoEmpty"), t("favorites.demoEmptyDesc")]
+      : [t("favorites.empty"), t("favorites.emptyDesc")];
   return (
     <GalleryGrid
       className="flex-1"
-      scrollKey={`favorites|${slot ?? "all"}|${sort}`}
-      galleries={items}
+      scrollKey={`favorites|${slot ?? "all"}|${sort}|${search}`}
+      galleries={query.data?.pages.flatMap((page) => page.items) ?? []}
       {...infiniteGridProps(query)}
-      emptyTitle={signedIn === false ? t("favorites.demoEmpty") : t("favorites.empty")}
-      emptyDescription={
-        signedIn === false
-          ? t("favorites.demoEmptyDesc")
-          : t("favorites.emptyDesc")
-      }
-      emptyAction={<GhostLink to="/">{t("favorites.browse")}</GhostLink>}
+      emptyTitle={emptyTitle}
+      emptyDescription={emptyDescription}
+      emptyAction={search ? undefined : <GhostLink to="/">{t("favorites.browse")}</GhostLink>}
     />
   );
 }

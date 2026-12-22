@@ -29,3 +29,20 @@ test("a saved search restores its keyword and its filters", async ({ page }) => 
   await expect(input).toHaveValue("language:english");
   await expect(categories).toContainText("1");
 });
+
+test("a saved search deleted by mistake comes back whole", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.getItem("exviewer.quicksearch") ??
+      localStorage.setItem("exviewer.quicksearch", JSON.stringify([
+        { id: 1, name: "Good manga", keyword: "garden", categories: "Manga", minRating: 4, minPages: -1, maxPages: -1, time: 1 },
+      ])),
+  );
+  await page.goto("/");
+  const chip = page.getByRole("button", { name: "Apply quick search Good manga" });
+  await page.getByRole("button", { name: "Delete quick search Good manga" }).click();
+  await expect(chip).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await chip.click();
+  await expect(page.getByRole("combobox", { name: "Search galleries", exact: true })).toHaveValue("garden");
+  await expect(page.getByRole("button", { name: "Filters (2)" })).toBeVisible();
+});

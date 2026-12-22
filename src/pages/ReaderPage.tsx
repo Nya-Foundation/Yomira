@@ -11,7 +11,8 @@ import { useWakeLock } from "../lib/use-wake-lock";
 import { ReaderToolbar } from "../components/reader/toolbar";
 import { Button } from "../components/ui/button";
 import { Spinner } from "../components/ui/spinner";
-import { getDownloadedGallery, getGalleryDetail } from "../lib/api";
+import { getDownloadedGallery, getGalleryDetail, recordDownloadHistory } from "../lib/api";
+import { errorCopy, siteMessage } from "../lib/api/errors";
 import { useT } from "../lib/i18n";
 import { readProgress, saveProgress } from "../lib/reading-progress";
 import { useSettings } from "../lib/settings";
@@ -60,6 +61,11 @@ function ReaderSession() {
     void queryClient.invalidateQueries({ queryKey: ["downloaded-gallery", gidNum, token] });
   }, offline);
   const pageCount = detailQuery.data?.pages ?? 0;
+
+  const openedOffline = offline && !!detailQuery.data;
+  useEffect(() => {
+    if (openedOffline) void recordDownloadHistory(gidNum).catch(() => {});
+  }, [openedOffline, gidNum]);
 
   const [index, setIndex] = useState(() => {
     const fromUrl = searchParams.get("p");
@@ -144,7 +150,9 @@ function ReaderSession() {
   if (detailQuery.isError || pageCount === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 bg-background px-6 text-center">
-        <p className="text-small text-muted-foreground">{t(offline ? "reader.offlineUnavailable" : "reader.loadFailed")}</p>
+        <p role="alert" className="max-w-sm text-small text-muted-foreground">
+          {offline ? t("reader.offlineUnavailable") : siteMessage(detailQuery.error) ?? t(errorCopy(detailQuery.error).desc)}
+        </p>
         <Button variant="outline" onClick={() => void detailQuery.refetch()}>{t("common.retry")}</Button>
         <Link to={offline ? "/downloads" : "/"} className="text-small font-medium text-accent hover:underline">
           {t(offline ? "reader.backDownloads" : "reader.backHome")}

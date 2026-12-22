@@ -45,6 +45,7 @@ import { filterSummary, filtersToSave, hasFilters, isAlreadySaved, isSavedActive
 import { useMediaQuery } from "../lib/use-media-query";
 import { useToastedMutation } from "../lib/use-toasted-mutation";
 import { cn } from "../lib/utils";
+import { toast } from "../stores/toast";
 
 export function GalleryListPage({ mode }: { mode: ListMode }) {
   const t = useT();
@@ -97,10 +98,14 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
     invalidateKeys: [["quick-searches"]],
   });
   const removeQuick = useToastedMutation({
-    mutationFn: ({ id }: { id: number; name: string }) => deleteQuickSearch(id),
-    successMessage: (_data, vars) => t("list.quickDeleted", { name: vars.name }),
+    mutationFn: ({ id }: QuickSearch) => deleteQuickSearch(id),
     errorMessage: t("list.quickDeleteFailed"),
     invalidateKeys: [["quick-searches"]],
+    onSuccess: (_data, deleted) =>
+      toast.success(t("list.quickDeleted", { name: deleted.name }), undefined, {
+        label: t("common.undo"),
+        onSelect: () => addQuick.mutate(deleted),
+      }),
   });
 
   useEffect(() => {
@@ -360,7 +365,7 @@ export function GalleryListPage({ mode }: { mode: ListMode }) {
                 {q.name}
               </button>
               <button
-                onClick={() => removeQuick.mutate({ id: q.id, name: q.name })}
+                onClick={() => removeQuick.mutate(q)}
                 aria-label={t("list.deleteQuickSearch", { name: q.name })}
                 className="flex h-full items-center justify-center rounded-full p-0.5 pr-1.5 text-faint-foreground opacity-0 pointer-coarse:min-h-0 pointer-coarse:min-w-8 pointer-coarse:opacity-100 transition-opacity hover:text-danger focus:opacity-100 group-hover/chip:opacity-100"
               >

@@ -1,14 +1,14 @@
 import { Moon, Sun } from "lucide-react";
 import { useSettings } from "../../lib/settings";
 import { useT } from "../../lib/i18n";
+import { useLightTheme } from "../../lib/use-light-theme";
 import { Tooltip } from "../ui/tooltip";
 
 /** Theme switch: an icon in the rail, or a labeled row when given `rowClassName`. */
 export function ThemeToggle({ rowClassName }: { rowClassName?: string }) {
-  const theme = useSettings((s) => s.settings.theme);
   const update = useSettings((s) => s.update);
   const t = useT();
-  const isDark = theme !== "light";
+  const isDark = !useLightTheme();
   const label = isDark ? t("theme.toLight") : t("theme.toDark");
   const Icon = isDark ? Sun : Moon;
   const toggle = () => update({ theme: isDark ? "light" : "dark" });
